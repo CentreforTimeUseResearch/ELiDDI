@@ -13,6 +13,7 @@ The Respondent wants to record what they did in a period with no Entry on the cu
 5. **Panel open (new)**: on release, the provisional block stays and the shared details panel opens with start and end filled in and the activity empty. ![Panel](../screens/create-entry/05-panel-open.png)
 6. **Adjusting (new)**: while the panel is open, the provisional block can still be changed by pointer, like a saved Entry: it shows a start handle and an end handle, dragging one changes only that edge, and pressing the block's body and dragging moves it, keeping its length. The same limits apply as when painting it (neighbours on single-choice Dimensions, day edges, "now", 10-minute minimum), but no saved Entry is trimmed: a draft stops at its neighbours instead. The panel's start and end times follow on release; editing the panel's time fields moves the block likewise. A press on empty time away from the block paints a fresh block, replacing it. Escape or pointer cancel mid-drag puts the block back as it was before that drag.
 7. **Saved**: Save is enabled once an Activity is chosen; saving turns the block into an Entry and closes the panel. ![Saved](../screens/create-entry/06-saved.png)
+   In a `weekday_weekend` study, saving the first Entry of a day also tells the Respondent the deadline for completing that day (see [navigate](navigate.md#day-restriction-study-setting)). The notice is polite, does not take focus and does not block the next gesture.
 8. **Cancelled**: Escape, Cancel or dismissing the panel removes the provisional block; the Diary is unchanged. ![Cancelled](../screens/create-entry/07-cancelled.png)
 
 A plain click or tap (press and release without moving past one slot) creates a default-length block (30 minutes, proposed) starting at the clicked slot, clamped to free space, and goes straight to state 5. A plain click on the provisional block itself leaves it as it is. If less than 10 minutes is free there, nothing is created and the limit is signalled.
@@ -47,6 +48,7 @@ The server-rendered form has one card per 10-minute slot, each with a control pe
 - [ ] Release a created block, drag its start earlier, then drag its end later: both changes are kept, on the block and in the panel.
 - [ ] Pressing the provisional block's body and dragging moves it, keeping its length; a plain click on it changes nothing; a press on empty time elsewhere paints a new block.
 - [ ] Dragging the provisional block never changes a saved Entry; it stops at its neighbours (single-choice), the day edges and "now".
+- [ ] In a `weekday_weekend` study, saving the first Entry of a day shows that day's deadline without moving focus or blocking further entry.
 - [ ] Escape, Cancel or dismissal leaves no trace of the block and does not change the Diary.
 - [ ] Touch scrolling is never blocked by the create gesture.
 - [ ] Holding a create drag near the edge of the horizontal timeline scrolls it, the end time keeps updating, and scrolling stops on release, cancel or leaving the edge.

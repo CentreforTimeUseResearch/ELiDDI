@@ -16,9 +16,26 @@ The Respondent wants to see or complete a different Diary day, switch Dimension,
 
 A Diary day runs from the 04:00 boundary ([ADR 0001](../../adr/0001-day-boundary-not-midnight.md)); "today" before 04:00 is still the previous Diary day.
 
+## Day restriction (study setting)
+
+A study can limit which days a Respondent may fill in (`general.day_restriction`, epic #294). With no restriction, or `mode: any`, everything above applies unchanged. Otherwise only **permitted days** can be reached, by every control: the date dialog lists only them, Previous / Next step to the previous / next permitted day (and are disabled, with a text reason, when there is none), and a typed or scripted date that is not permitted is refused and the control reset. A Respondent can still view a Diary they have completed.
+
+- **`fixed`**: exactly two dates set by the researcher, the same for every Respondent, filled in in any order. A fixed day may be in the future; until it arrives it is listed but cannot be opened, and the dialog says so ("opens on Tuesday 10 March"). No window, no deletion.
+- **`weekday_weekend`**: one weekday Diary and one weekend Diary (Saturday and Sunday by Diary day; public holidays are not special).
+  - **Window**: only today, yesterday and the day before are permitted (`window_hours`, default 48). A day's **deadline** is the start of Diary day D+3 (04:00 on that day with the default boundary). An optional **cut-off date** is the latest Diary day that can be filled.
+  - **Lock**: once a weekday Diary is complete only weekend days are permitted, and once a weekend Diary is complete only weekdays. When both are complete the Respondent is told they have finished and no further day is offered.
+  - **Several in progress**: while neither kind is complete the Respondent may have several Diaries in progress. Completing one discards the other in-progress Diaries of its kind; the Respondent is told which, before they submit, and can cancel.
+  - **Expiry**: an incomplete Diary whose deadline has passed is deleted from this device when the diary next opens, and while it is open when the deadline passes. A completed Diary is never deleted. The server copy (with server accounts) is kept. The Respondent starts again on a permitted day.
+  - **Notices**: when the first Entry of a day is saved the Respondent is told the deadline for completing it. The deadline stays visible for each in-progress day (placement is an experiment; mobile screen space is the constraint). When the diary opens, any in-progress day that will be deleted is named with its deadline.
+- **Nothing to fill in**: when no day is permitted the page says why (finished, fixed day not yet arrived, cut-off passed, nothing left in the window) instead of showing an empty picker.
+
+The device clock is trusted; there is no server-side check of the window.
+
 ## Baseline behaviour without JavaScript
 
 The page is a single form for one day. Chunk anchors (8 blocks of 3 hours) and per-card skip links (10 minutes, 1 hour) move within the day. Choosing a different day is done by the study's own link or deployment, not by the form.
+
+With a day restriction other than `any` there is no form: a plain form cannot enforce it, so the page is generated as for `generateHtmlFallback: false` (an empty `<el-dynamic-timeline>`).
 
 ## Enhanced behaviour with JavaScript
 
@@ -35,12 +52,13 @@ The page is a single form for one day. Chunk anchors (8 blocks of 3 hours) and p
 - Changing day announces "Showing Sunday 8 November, 3 of 6 timelines started" (or "..., diary complete") through a polite live region, however the day was changed. **Focus is not moved** by the day buttons: it stays on the one pressed, so Previous or Next can be pressed again without finding them each time. (An earlier version of this flow moved focus to a day heading; with repeated stepping that ejects the keyboard user from the control on every press.) After the date dialog, focus returns to the date button.
 - The date dialog is a native `<dialog>` with Escape to close and focus return to the date button.
 - Desktop: the Dimension row labels are a vertical `role="tablist"` named "Dimensions"; the current Dimension's `tab` is `aria-selected` and the one Tab stop; Down/Up move and select (wrapping), Home/End go to the ends. Narrow screens: the Dimension picker is a native `<select>` named "Dimension", which already exposes its role and value and the arrow keys; it keeps keyboard focus as the Dimension changes (a tab list would not fit six names on a phone).
+- Day restriction notices (deadline, deletion warning, finished / nothing-to-fill messages) are in a polite live region (`role="status"`), never take focus, and state the deadline as a full date and time, never by colour or position alone. The warning shown before completing a day that discards others is a labelled dialog, not a blocking `alert()`: focus goes to its safe choice (cancel) and returns to the control that opened it.
 - Zoom buttons announce the new level ("Zoom 125%"; at the limits, "the closest view" / "the whole day is showing"), and hand focus to the other button when the one pressed disables itself at a limit.
 
 ## Acceptance criteria
 
 - [ ] Previous, Next and the date picker all switch Diary day and keep entered data.
-- [ ] Future days cannot be reached by any control.
+- [ ] Future days cannot be reached by any control (except a fixed day of a `fixed` study, which is listed but opens only on its day).
 - [ ] The date picker lists each known day with its status, and respects the 04:00 day boundary.
 - [ ] Text in the top bar is at least 16px (dropdown, menu links) or 11px (date, "change"); the small layout works from 360px wide with no second row.
 - [ ] Unsaved edits are never lost silently by navigating.
@@ -48,3 +66,13 @@ The page is a single form for one day. Chunk anchors (8 blocks of 3 hours) and p
 - [ ] Zoom keeps the visible centre of the axis.
 - [ ] Every day change is announced; focus stays on the button used, and returns to the date button after the date dialog.
 - [ ] Without JavaScript, chunk anchors and skip links move through the whole day.
+- [ ] With no `day_restriction`, or `mode: any`, nothing in this flow changes.
+- [ ] With a restriction, the date dialog, Previous / Next and any typed or scripted date allow only permitted days; Previous / Next say why they are disabled.
+- [ ] `fixed`: exactly the two configured days are permitted, in any order, with no window and no deletion.
+- [ ] `weekday_weekend`: only today, yesterday and the day before are permitted, never a day after the cut-off date, with 03:59 and 04:00 on the boundary behaving as the day before and the day after.
+- [ ] `weekday_weekend`: completing a weekday permits only weekend days and vice versa; with both complete nothing is permitted and the Respondent is told they have finished.
+- [ ] Completing a day that would discard other in-progress days of its kind names them first and can be cancelled without changing anything.
+- [ ] An incomplete day past its deadline is removed from this device on the next open (and while open), a completed day never is, and the server copy is left alone.
+- [ ] The deadline is shown when the first Entry of a day is saved, stays visible for each in-progress day, and any day about to be deleted is named with its deadline when the diary opens; none of these move focus or interrupt entry.
+- [ ] When no day is permitted, the page says why.
+- [ ] With a restriction other than `any`, no no-JavaScript form is generated.

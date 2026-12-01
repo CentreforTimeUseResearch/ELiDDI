@@ -24,6 +24,28 @@ _Avoid_: Shadow (the internal code name for this — fine in implementation, but
 **Respondent**:
 The person filling in the diary. Every other term here is defined from their point of view — they're the implicit actor behind every Entry.
 
+## Day restriction
+
+Optional, per study (`general.day_restriction`). Limits which Diary days a Respondent may fill in. Without it, any day up to today may be filled in. Behaviour: [navigate flow](docs/design/flows/navigate.md#day-restriction-study-setting).
+
+**Day restriction**:
+A study setting that limits which days a Respondent can record: `any` (no limit), `fixed` (two days chosen by the researcher) or `weekday_weekend` (one weekday and one weekend day, each within a window).
+
+**Permitted day**:
+A Diary day the Respondent may open and fill in under the study's Day restriction right now. Which days are permitted changes with the date and with which Diaries are complete.
+
+**Window**:
+Under `weekday_weekend`, the days a Respondent may still fill in: today, yesterday and the day before (`window_hours`, default 48).
+
+**Deadline**:
+The moment a Diary day leaves the Window: the start of Diary day D+3, i.e. 04:00 with the default Day boundary. An incomplete Diary past its Deadline is expired.
+
+**Cut-off date**:
+The latest Diary day a study allows to be filled in. Set per study; the Window still applies to it.
+
+**Expired day**:
+An incomplete Diary past its Deadline. It is removed from the Respondent's device; any server copy is kept. A completed Diary never expires.
+
 ## Server accounts
 
 Optional, per study (`general.server_accounts`; see [ADR 0007](docs/adr/0007-server-sync-model.md)). Without it a Respondent's Diary lives only in their browser.

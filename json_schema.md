@@ -80,6 +80,24 @@ These are ELiDDI-specific extensions (not in the upstream O-TUD spec), all optio
 | `server_accounts` (#206)             | boolean, absent = `false` | `true` = Respondents log in to the ELiDDI backend and their Diary follows them between devices (`docs/adr/0007-server-sync-model.md`). Requires `backend_url`. With it off nothing changes: the Diary lives only in the browser.                                                                                         |
 | `backend_url` (#206)                 | string, `http(s)://…`     | Base URL of the ELiDDI backend, e.g. `https://diary.example.org`. A path prefix is allowed and a trailing slash does not matter. Only used when `server_accounts` is `true`; required then (an `if`/`then` in the `general` definition), otherwise ignored.                                                              |
 
+### `general.day_restriction` (epic #294)
+
+Optional object limiting which Diary days a Respondent may fill in. Absent, or `mode: "any"`, behaves exactly as before. Behaviour is specified in `docs/design/flows/navigate.md` (the schema only describes the setting; nothing reads it yet).
+
+| Field          | Type                                     | Meaning                                                                                                                                                                             |
+| -------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mode`         | `"any"`, `"fixed"`, `"weekday_weekend"`  | Required. `any`: no limit. `fixed`: exactly the two days in `fixed_days`, any order, no window. `weekday_weekend`: one weekday Diary and one weekend Diary, each within the window. |
+| `fixed_days`   | array of exactly 2 distinct `YYYY-MM-DD` | `fixed` only, required there. The same two days for every Respondent.                                                                                                               |
+| `window_hours` | integer, multiple of 24, at least 24     | `weekday_weekend` only. How far back a Diary day stays fillable. Absent = 48: today, yesterday and the day before.                                                                  |
+| `cutoff_date`  | `YYYY-MM-DD`                             | `weekday_weekend` only. The latest Diary day that can be filled in; the window still applies to it. Absent = no latest day.                                                         |
+
+A field that does not belong to the chosen `mode` is rejected rather than ignored, as is any unknown field. Dates are checked for shape and month/day range, not for existing (`2026-02-31` passes). Any `mode` other than `any` means no no-JS form is generated (issue #311).
+
+```json
+"day_restriction": { "mode": "fixed", "fixed_days": ["2026-03-10", "2026-03-14"] }
+"day_restriction": { "mode": "weekday_weekend", "window_hours": 48, "cutoff_date": "2026-04-30" }
+```
+
 **`server_accounts` and the no-JS form.** A plain HTML form cannot log in, so with `server_accounts: true` `generate_no_js.js` skips the no-JS form (the same minimal output as `generateHtmlFallback: false`), whatever `generateHtmlFallback` says.
 
 ## Critical files

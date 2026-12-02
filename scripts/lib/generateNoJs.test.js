@@ -155,6 +155,53 @@ describe('buildDiaryHtml', () => {
     expect(parse(html).querySelector('form')).not.toBeNull();
   });
 
+  // #311, epic #294: a plain form cannot limit which days are filled in
+  describe('with a day restriction', () => {
+    const MINIMAL = (json) =>
+      `<script>GLOBALS = {DATA: ${json.replaceAll('<', BACKSLASH + 'u003c')} }; </script><el-dynamic-timeline></el-dynamic-timeline>`;
+
+    it.each([
+      ['fixed', { mode: 'fixed', fixed_days: ['2026-03-10', '2026-03-14'] }],
+      ['weekday_weekend', { mode: 'weekday_weekend' }],
+      [
+        'weekday_weekend with a window and cut-off',
+        { mode: 'weekday_weekend', window_hours: 48, cutoff_date: '2026-04-30' },
+      ],
+    ])('emits no no-JS form for %s, even if the fallback is asked for', (_name, restriction) => {
+      const json = withConfig((config) => {
+        config.general.day_restriction = restriction;
+        config.general.accessibility.generateHtmlFallback = true;
+      });
+
+      expect(buildDiaryHtml(json)).toBe(MINIMAL(json));
+    });
+
+    it('emits no no-JS form when the fallback setting is absent either', () => {
+      const json = withConfig((config) => {
+        config.general.day_restriction = { mode: 'weekday_weekend' };
+        delete config.general.accessibility.generateHtmlFallback;
+      });
+
+      expect(buildDiaryHtml(json)).toBe(MINIMAL(json));
+    });
+
+    it('still emits the form for mode any', () => {
+      const html = buildDiaryHtml(
+        withConfig((config) => {
+          config.general.day_restriction = { mode: 'any' };
+        })
+      );
+
+      expect(parse(html).querySelector('form')).not.toBeNull();
+    });
+
+    it('still emits the form when there is no restriction', () => {
+      const html = buildDiaryHtml(withConfig(() => {}));
+
+      expect(parse(html).querySelector('form')).not.toBeNull();
+    });
+  });
+
   // a config is researcher-authored and can be injected at deploy time
   it('embeds the config so that a "</script>" in any label cannot end the block', () => {
     const json = withConfig((config) => {

@@ -91,7 +91,7 @@ Optional object limiting which Diary days a Respondent may fill in. Absent, or `
 | `window_hours` | integer, multiple of 24, at least 24     | `weekday_weekend` only. How far back a Diary day stays fillable. Absent = 48: today, yesterday and the day before.                                                                  |
 | `cutoff_date`  | `YYYY-MM-DD`                             | `weekday_weekend` only. The latest Diary day that can be filled in; the window still applies to it. Absent = no latest day.                                                         |
 
-A field that does not belong to the chosen `mode` is rejected rather than ignored, as is any unknown field. Dates are checked for shape and month/day range, not for existing (`2026-02-31` passes). Any `mode` other than `any` means no no-JS form is generated (issue #311).
+A field that does not belong to the chosen `mode` is rejected rather than ignored, as is any unknown field. Dates are checked for shape and month/day range, not for existing (`2026-02-31` passes). Any `mode` other than `any` means no no-JS form is generated (a plain form cannot limit the days), whatever `accessibility.generateHtmlFallback` says: `generate_no_js.js` emits the same minimal output as for `generateHtmlFallback: false`.
 
 ```json
 "day_restriction": { "mode": "fixed", "fixed_days": ["2026-03-10", "2026-03-14"] }

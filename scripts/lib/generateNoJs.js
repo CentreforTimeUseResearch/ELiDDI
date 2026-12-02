@@ -221,6 +221,13 @@ function generateGlobalsScript(configJson) {
   return `<script>GLOBALS = {DATA: ${configJson.replace(/</g, '\\u003c')} }; </script>`;
 }
 
+// does the study limit which days can be filled in? Absent, or mode 'any', does
+// not (the same reading as appConfig.dayRestriction() in the JS layer)
+function hasDayRestriction(config) {
+  const mode = config.general?.day_restriction?.mode;
+  return Boolean(mode) && mode !== 'any';
+}
+
 // configJson: the study config as JSON text (config/config.json, or the
 // ACTIONS_ENV deploy input). Throws if it isn't valid JSON.
 export function buildDiaryHtml(configJson) {
@@ -230,10 +237,14 @@ export function buildDiaryHtml(configJson) {
   // absent or true = generate the no-JS fallback (progressive enhancement);
   // only an explicit false skips it, so configs predating this flag are unaffected.
   // With server accounts on it is skipped too: a plain form cannot log in, so
-  // it could only submit a Diary the backend would refuse.
+  // it could only submit a Diary the backend would refuse. And with a day
+  // restriction (general.day_restriction, any mode but 'any'): a plain form
+  // cannot limit which days are filled in, so it would let a Respondent record
+  // a day the study does not allow.
   if (
     config.general?.accessibility?.generateHtmlFallback === false ||
-    config.general?.server_accounts === true
+    config.general?.server_accounts === true ||
+    hasDayRestriction(config)
   ) {
     // the JS layer only needs GLOBALS plus an empty mount point to render into
     return `${html}<el-dynamic-timeline></el-dynamic-timeline>`;

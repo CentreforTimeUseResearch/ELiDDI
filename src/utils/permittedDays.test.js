@@ -6,6 +6,7 @@ import {
   diaryDateKeyAt,
   getDayDeadline,
   getPermittedDays,
+  isDayExpired,
   isDayPermitted,
 } from './permittedDays';
 
@@ -346,5 +347,69 @@ describe('inputs', () => {
 
     expect(() => getPermittedDays(restriction, diaries, at(20), BOUNDARY)).not.toThrow();
     expect(restriction.fixed_days).toEqual([key(14), key(10)]);
+  });
+});
+
+// #312: the rule the sync layer (and, later, the deletion in #307) share
+describe('isDayExpired', () => {
+  const restriction = { mode: 'weekday_weekend' };
+
+  it('is false before the deadline and true from it, on the Day boundary', () => {
+    const diary = inProgress(10)[key(10)];
+
+    expect(isDayExpired(restriction, diary, key(10), at(13, 3, 59), BOUNDARY)).toBe(false);
+    expect(isDayExpired(restriction, diary, key(10), at(13, 4, 0), BOUNDARY)).toBe(true);
+  });
+
+  it('is never true for a completed Diary, however old', () => {
+    const diary = complete(10)[key(10)];
+
+    expect(isDayExpired(restriction, diary, key(10), at(28), BOUNDARY)).toBe(false);
+  });
+
+  it('counts a Diary that was never started as expired too (there is nothing to keep, but nothing to show)', () => {
+    expect(isDayExpired(restriction, undefined, key(10), at(20), BOUNDARY)).toBe(true);
+  });
+
+  it('follows window_hours', () => {
+    const diary = inProgress(10)[key(10)];
+    const longer = { mode: 'weekday_weekend', window_hours: 72 };
+
+    expect(isDayExpired(restriction, diary, key(10), at(13, 4, 0), BOUNDARY)).toBe(true);
+    expect(isDayExpired(longer, diary, key(10), at(13, 4, 0), BOUNDARY)).toBe(false);
+    expect(isDayExpired(longer, diary, key(10), at(14, 4, 0), BOUNDARY)).toBe(true);
+  });
+
+  it.each([
+    ['fixed', { mode: 'fixed', fixed_days: [key(10), key(14)] }],
+    ['any', { mode: 'any' }],
+    ['no restriction', undefined],
+  ])('is always false under %s', (_name, other) => {
+    expect(isDayExpired(other, inProgress(10)[key(10)], key(10), at(28), BOUNDARY)).toBe(false);
+  });
+
+  // the two answers to "can this day still be filled in?" must agree, or a day could
+  // be shown by the date picker and deleted by the next open
+  it('is exactly when an in-progress day stops being open in getPermittedDays', () => {
+    for (let day = 1; day <= 20; day++) {
+      for (const [hour, minute] of [
+        [3, 59],
+        [4, 0],
+        [12, 0],
+      ]) {
+        const now = at(day, hour, minute);
+        const open = getPermittedDays(restriction, {}, now, BOUNDARY)
+          .filter((d) => d.state === DAY_STATE.OPEN)
+          .map((d) => d.dateKey);
+        for (let probe = 1; probe <= day; probe++) {
+          if (key(probe) > diaryDateKeyAt(now, BOUNDARY)) {
+            continue; // a day that has not begun is neither open nor expired
+          }
+          const expired = isDayExpired(restriction, undefined, key(probe), now, BOUNDARY);
+
+          expect(expired).toBe(!open.includes(key(probe)));
+        }
+      }
+    }
   });
 });

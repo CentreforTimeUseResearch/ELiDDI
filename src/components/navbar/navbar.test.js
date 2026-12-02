@@ -805,6 +805,34 @@ describe('Navbar day controls under a day restriction', () => {
     expect(next(el).getAttribute('aria-label')).toBe('Next day, Saturday 14 March');
   });
 
+  it('reads the deadline of a started day with its status, for screen readers', () => {
+    restrict({ mode: 'weekday_weekend' });
+    appStore.dispatch({ type: SWITCH_DATE, payload: key(10) });
+    appStore.dispatch({
+      type: ADD_ENTRY,
+      payload: {
+        date: key(10),
+        dimensionIndex: 0,
+        id: 0,
+        startOffsetMins: 0,
+        endOffsetMins: 10,
+        activity: 'x',
+      },
+    });
+
+    const el = mount();
+
+    expect(el.querySelector('.day-status').textContent).toBe(
+      'In progress, complete by 04:00 on Friday 13 March'
+    );
+  });
+
+  it('says only the status for a day not started, and without a restriction', () => {
+    restrict({ mode: 'weekday_weekend' });
+    appStore.dispatch({ type: SWITCH_DATE, payload: key(10) });
+    expect(mount().querySelector('.day-status').textContent).toBe('Not started');
+  });
+
   it('without a restriction Previous is never disabled, as before', () => {
     restrict({ mode: 'any' });
     appStore.dispatch({ type: SWITCH_DATE, payload: key(9) });

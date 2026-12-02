@@ -32,15 +32,37 @@ export function daysToWarnAbout(store, now = new Date()) {
 
 const pad = (number) => String(number).padStart(2, '0');
 
-// "Monday 9 March will be deleted at 04:00 on Thursday 12 March unless you
-// complete it." The deadline's own clock time and day, local, as the Respondent
-// sees them
-export function deadlineMessage(dateKey, deadline) {
+// the deadline's own clock time and day, local, as the Respondent sees them:
+// { time: '04:00', deadlineDay: 'Thursday 12 March' }
+export function deadlineParts(deadline) {
   const moment = new Date(deadline);
-  const deadlineDay = `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
+  const dayKey = `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
+  return {
+    time: `${pad(moment.getHours())}:${pad(moment.getMinutes())}`,
+    deadlineDay: formatDateKeyAsLongDate(dayKey),
+  };
+}
+
+// On opening: "Monday 9 March will be deleted at 04:00 on Thursday 12 March
+// unless you complete it."
+export function deadlineMessage(dateKey, deadline) {
   return t('deadline.warning', {
     day: formatDateKeyAsLongDate(dateKey),
-    time: `${pad(moment.getHours())}:${pad(moment.getMinutes())}`,
-    deadlineDay: formatDateKeyAsLongDate(deadlineDay),
+    ...deadlineParts(deadline),
   });
+}
+
+// When the first Entry of a day is saved: "You have started Monday 9 March.
+// Complete it by 04:00 on Thursday 12 March, or it will be deleted."
+export function startedMessage(dateKey, deadline) {
+  return t('deadline.started', {
+    day: formatDateKeyAsLongDate(dateKey),
+    ...deadlineParts(deadline),
+  });
+}
+
+// The line that stays above the timelines for the day showing: "Complete this
+// day by 04:00 on Thursday 12 March"
+export function deadlineLine(deadline) {
+  return t('deadline.line', deadlineParts(deadline));
 }

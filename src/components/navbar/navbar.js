@@ -8,6 +8,7 @@ import { formatDateKeyAsDDMMYYYY, formatDateKeyAsLongDate } from '../../utils/ti
 import { announce, ensureAnnouncer } from '../../utils/announce';
 import { adjacentDay, restrictedDays, stepDay } from '../../utils/navigation';
 import { getDayStatus } from '../../utils/dayStatus';
+import { daysToWarnAbout, deadlineParts } from '../../utils/deadlineWarning';
 import { appSyncStatus, SYNC_STATUS } from '../../sync/syncStatus';
 import { accounts, dimensions } from '../../config/appConfig';
 import { requestLogout } from '../../sync/appSync';
@@ -90,7 +91,7 @@ export class Navbar extends TinyBase {
     const { currentDate, diaries } = this.store.getState();
     this.querySelector('.date-text').innerHTML =
       `<span class="date-label">${t('navbar.selectedDay')}</span>${formatDateKeyAsDDMMYYYY(currentDate)} <u>${t('navbar.changeDate')}</u>`;
-    this.querySelector('.day-status').textContent = getDayStatus(diaries[currentDate]);
+    this.querySelector('.day-status').textContent = this.dayStatusText(currentDate, diaries);
     this.updateDayButtons();
     // however the day changed (a button, the date picker, anything else) it is
     // said, as focus stays where it was: the buttons stay in reach to be
@@ -99,6 +100,19 @@ export class Navbar extends TinyBase {
       this.shownDate = currentDate;
       announce(getDayAnnouncement(currentDate, diaries[currentDate]));
     }
+  }
+
+  // the day's status, and under a weekday_weekend restriction when a started
+  // day must be completed by. Read with the date, not drawn: there is no room
+  // for it in the bar (the line above the timelines shows it)
+  dayStatusText(currentDate, diaries) {
+    const status = getDayStatus(diaries[currentDate]);
+    const day = daysToWarnAbout(this.store).find(({ dateKey }) => dateKey === currentDate);
+    if (!day) {
+      return status;
+    }
+    const { time, deadlineDay } = deadlineParts(day.deadline);
+    return t('navbar.statusWithDeadline', { status, time, deadlineDay });
   }
 
   // names each button for where it goes, and says why Previous / Next are off

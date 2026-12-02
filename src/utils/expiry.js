@@ -10,7 +10,7 @@ import { onHalfMinuteTick } from './nowTicker';
 // What counts as expired is utils/permittedDays.js isDayExpired, the one rule
 // the date picker, the sync layer and this share.
 
-const hasEntries = (diary) =>
+export const hasEntries = (diary) =>
   (diary?.timelines ?? []).some((timeline) => Array.isArray(timeline) && timeline.length > 0);
 
 // The dates of the Diaries that have expired and have something in them to

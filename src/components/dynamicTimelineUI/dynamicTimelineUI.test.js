@@ -11,14 +11,17 @@ import {
   HIDE_PANEL,
   SET_DESKTOP_LAYOUT,
   ADD_ENTRY,
+  ADD_TIMELINE,
   CLEAR_DIARY,
   SET_COMPLETE,
   SWITCH_DATE,
 } from '../../store/actionTypes';
 
-// what renderStack() mounted, leaving out the view-only note above it
+// what renderStack() mounted, leaving out the notices above it
 const stackOf = (el) =>
-  el.stackContainer.innerHTML.replace(/<p id="view-only-note"[^>]*><\/p>/, '');
+  el.stackContainer.innerHTML
+    .replace(/<p id="view-only-note"[^>]*><\/p>/, '')
+    .replace(/<div id="deadline-notice"[^>]*><\/div>/, '');
 
 describe('DynamicTimelineUI', () => {
   beforeEach(() => {
@@ -424,7 +427,7 @@ describe('DynamicTimelineUI', () => {
       const note = el.querySelector('#view-only-note');
       expect(note.hidden).toBe(false);
       expect(note.textContent).toBe('This day is complete, so it cannot be changed.');
-      expect(note.nextElementSibling.localName).toBe('el-timeline-stack');
+      expect(note.parentElement.lastElementChild.localName).toBe('el-timeline-stack');
     });
 
     it('says nothing for a day that can be changed, or without a restriction', () => {
@@ -460,6 +463,185 @@ describe('DynamicTimelineUI', () => {
       expect(document.querySelector('.announcer').textContent).toContain(
         'This day is complete, so it cannot be reset.'
       );
+    });
+  });
+
+  // #308, epic #294: on opening, say which started days will be deleted at
+  // their deadline unless completed
+  describe('the deadline warning on opening', () => {
+    const realGlobals = globalThis.GLOBALS;
+    const NOW = new Date(2026, 2, 11, 12, 0); // Wednesday 11 March 2026, noon
+    const key = (day) => `2026-03-${String(day).padStart(2, '0')}`;
+
+    function restrict(restriction) {
+      globalThis.GLOBALS = {
+        DATA: {
+          ...realGlobals.DATA,
+          general: { ...realGlobals.DATA.general, day_restriction: restriction },
+        },
+      };
+    }
+
+    function start(day) {
+      appStore.dispatch({
+        type: ADD_ENTRY,
+        payload: {
+          date: key(day),
+          dimensionIndex: 0,
+          id: 0,
+          startOffsetMins: 0,
+          endOffsetMins: 10,
+          activity: 'x',
+        },
+      });
+    }
+
+    function opened() {
+      const el = document.createElement('el-dynamic-timeline');
+      el.render();
+      el.onboardingDialogActions = { open: vi.fn(), close: vi.fn() };
+      el.dateDialogActions = { open: vi.fn(), close: vi.fn() };
+      el.resetDialogActions = { open: vi.fn(), close: vi.fn() };
+      el.shortcutsDialogActions = { open: vi.fn(), close: vi.fn() };
+      el.onStoreUpdate();
+      return el;
+    }
+
+    const said = () => document.querySelector('.announcer')?.textContent ?? '';
+    const notice = (el) => el.querySelector('#deadline-notice');
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(NOW);
+      [9, 10, 11].forEach((day) =>
+        appStore.dispatch({ type: CLEAR_DIARY, payload: { date: key(day) } })
+      );
+      document.body.innerHTML = '';
+    });
+
+    afterEach(() => {
+      globalThis.GLOBALS = realGlobals;
+      vi.useRealTimers();
+      [9, 10, 11].forEach((day) =>
+        appStore.dispatch({ type: CLEAR_DIARY, payload: { date: key(day) } })
+      );
+    });
+
+    it('names a started day and the exact moment it will be deleted, aloud and in a notice', () => {
+      restrict({ mode: 'weekday_weekend' });
+      start(10);
+
+      const el = opened();
+
+      const message =
+        'Tuesday 10 March will be deleted at 04:00 on Friday 13 March unless you complete it.';
+      expect(said()).toContain(message);
+      expect(notice(el).hidden).toBe(false);
+      expect(notice(el).textContent).toContain(message);
+    });
+
+    it('names every started day, soonest deadline first', () => {
+      restrict({ mode: 'weekday_weekend' });
+      start(11);
+      start(9);
+
+      const el = opened();
+
+      const lines = [...notice(el).querySelectorAll('p')].map((p) => p.textContent);
+      expect(lines).toEqual([
+        'Monday 9 March will be deleted at 04:00 on Thursday 12 March unless you complete it.',
+        'Wednesday 11 March will be deleted at 04:00 on Saturday 14 March unless you complete it.',
+      ]);
+    });
+
+    it('says nothing for a day that is complete, a day with nothing in it, or an empty diary', () => {
+      restrict({ mode: 'weekday_weekend' });
+      start(9);
+      appStore.dispatch({ type: SET_COMPLETE, payload: { date: key(9) } });
+      appStore.dispatch({ type: ADD_TIMELINE, payload: { dimensionIndex: 0, date: key(10) } });
+
+      const el = opened();
+
+      expect(notice(el).hidden).toBe(true);
+      expect(said()).toBe('');
+    });
+
+    it.each([
+      ['fixed', { mode: 'fixed', fixed_days: [key(10), key(14)] }],
+      ['any', { mode: 'any' }],
+      ['no restriction', undefined],
+    ])('says nothing under %s', (_name, restriction) => {
+      restrict(restriction);
+      start(10);
+
+      const el = opened();
+
+      expect(notice(el).hidden).toBe(true);
+      expect(said()).toBe('');
+    });
+
+    it('does not say it again on later updates, even for a day started since', () => {
+      restrict({ mode: 'weekday_weekend' });
+      start(10);
+      const el = opened();
+      document.querySelector('.announcer').textContent = '';
+
+      start(11);
+      el.onStoreUpdate();
+
+      expect(said()).toBe('');
+      expect(notice(el).textContent).not.toContain('Wednesday 11 March');
+    });
+
+    it('takes a day off the notice once it is completed', () => {
+      restrict({ mode: 'weekday_weekend' });
+      start(10);
+      start(11);
+      const el = opened();
+
+      appStore.dispatch({ type: SET_COMPLETE, payload: { date: key(10) } });
+      el.onStoreUpdate();
+
+      const lines = [...notice(el).querySelectorAll('p')].map((p) => p.textContent);
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain('Wednesday 11 March');
+    });
+
+    it('goes when dismissed, and stays away on later updates', () => {
+      restrict({ mode: 'weekday_weekend' });
+      start(10);
+      const el = opened();
+
+      el.onClick({ target: el.querySelector('[data-dismiss-deadline]') });
+      el.onStoreUpdate();
+
+      expect(notice(el).hidden).toBe(true);
+    });
+
+    it('does not take focus', () => {
+      restrict({ mode: 'weekday_weekend' });
+      start(10);
+      const before = document.activeElement;
+
+      opened();
+
+      expect(document.activeElement).toBe(before);
+    });
+
+    it('says it again for the next Respondent, when the login dialog has been up between', () => {
+      restrict({ mode: 'weekday_weekend' });
+      start(10);
+      const el = opened();
+      el.accounts = { enabled: true, backendUrl: 'x' };
+      el.loginDialogActions = { open: vi.fn(), close: vi.fn() };
+      el.isLoginRequired = () => true;
+      el.onStoreUpdate();
+      document.querySelector('.announcer').textContent = '';
+
+      el.isLoginRequired = () => false;
+      el.onStoreUpdate();
+
+      expect(said()).toContain('Tuesday 10 March will be deleted');
     });
   });
 });

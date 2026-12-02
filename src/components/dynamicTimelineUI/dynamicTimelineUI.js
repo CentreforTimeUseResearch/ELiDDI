@@ -20,6 +20,8 @@ import {
 import { watchDesktopBreakpoint } from '../../utils/breakpoint';
 import { keepOnReachableDay } from '../../utils/navigation';
 import { keepExpiryCurrent } from '../../utils/expiry';
+import { daysToWarnAbout, deadlineMessage } from '../../utils/deadlineWarning';
+import { escapeHtml } from '../../utils/html';
 import { isDiaryViewOnly } from '../../utils/viewOnly';
 import { announce } from '../../utils/announce';
 import { accounts as serverAccounts } from '../../config/appConfig';
@@ -39,6 +41,10 @@ export class DynamicTimelineUI extends TinyBase {
   accounts = serverAccounts();
   stackContainer;
   isDesktopLayout;
+  // the deadline warning (#308): shown once each time the diary opens
+  warnedOnOpen = false;
+  deadlineDays = []; // the days it named
+  deadlineDismissed = false;
 
   constructor() {
     super();
@@ -63,6 +69,8 @@ export class DynamicTimelineUI extends TinyBase {
       // a tablet left asleep can wake after its login has run out
       this.listen(document, 'visibilitychange', () => appSession.check());
     }
+    // the dismiss button of the deadline notice, which renderStack() remakes
+    this.listen(this, 'click', (event) => this.onClick(event));
     this.onStoreUpdate();
   }
 
@@ -80,6 +88,15 @@ export class DynamicTimelineUI extends TinyBase {
   onStoreUpdate() {
     const { onboarding, uipanel, isDesktopLayout } = this.store.getState();
     const loginRequired = this.isLoginRequired();
+    // "when the diary opens": the first time it can be seen, which with server
+    // accounts is when the Respondent's own diary has arrived after login
+    if (loginRequired) {
+      this.warnedOnOpen = false;
+      this.deadlineDays = [];
+    } else if (!this.warnedOnOpen) {
+      this.warnedOnOpen = true;
+      this.showDeadlineWarnings();
+    }
     this.toggleAttribute('data-login-required', loginRequired);
     if (this.accounts.enabled) {
       if (loginRequired) {
@@ -122,6 +139,45 @@ export class DynamicTimelineUI extends TinyBase {
       this.renderStack();
     }
     this.syncViewOnlyNote();
+    this.syncDeadlineNotice();
+  }
+
+  onClick(event) {
+    if (event.target.closest?.('[data-dismiss-deadline]')) {
+      this.deadlineDismissed = true;
+      this.syncDeadlineNotice();
+    }
+  }
+
+  // On opening, says which started days will be deleted at their deadline
+  // unless completed (utils/deadlineWarning.js): aloud, politely, and in the
+  // notice above the timelines until it is dismissed. Nothing moves focus
+  showDeadlineWarnings() {
+    const days = daysToWarnAbout(this.store);
+    this.deadlineDays = days.map(({ dateKey }) => dateKey);
+    this.deadlineDismissed = false;
+    if (days.length > 0) {
+      announce(days.map(({ dateKey, deadline }) => deadlineMessage(dateKey, deadline)).join(' '));
+    }
+  }
+
+  // the notice above the timelines: the days named on opening that are still
+  // incomplete and still there (a day completed or deleted since is no longer
+  // at risk, so it goes from the notice)
+  syncDeadlineNotice() {
+    const notice = this.querySelector('#deadline-notice');
+    if (!notice) {
+      return;
+    }
+    const days = this.deadlineDismissed
+      ? []
+      : daysToWarnAbout(this.store).filter(({ dateKey }) => this.deadlineDays.includes(dateKey));
+    notice.hidden = days.length === 0;
+    notice.innerHTML =
+      days.length === 0
+        ? ''
+        : `${days.map(({ dateKey, deadline }) => `<p>${escapeHtml(deadlineMessage(dateKey, deadline))}</p>`).join('')}
+           <button type="button" class="reset-to-div deadline-dismiss" data-dismiss-deadline>${escapeHtml(t('deadline.dismiss'))}</button>`;
   }
 
   // A completed Diary under a weekday_weekend day restriction is view-only
@@ -159,7 +215,9 @@ export class DynamicTimelineUI extends TinyBase {
   // touches the rest of the tree (el-nav-bar, the dialogs), unlike
   // re-running the whole render() would
   renderStack() {
-    const note = '<p id="view-only-note" class="view-only-note" role="status" hidden></p>';
+    const note =
+      '<p id="view-only-note" class="view-only-note" role="status" hidden></p>' +
+      '<div id="deadline-notice" class="deadline-notice" hidden></div>';
     this.stackContainer.innerHTML =
       note +
       (this.isDesktopLayout

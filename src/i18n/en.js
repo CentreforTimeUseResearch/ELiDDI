@@ -121,6 +121,13 @@ export default {
   'validationPanel.confirm.intro': 'These checks are not met:',
   'validationPanel.confirm.submitAnyway': 'Submit anyway',
   'validationPanel.confirm.goBack': 'Go back',
+  'validationPanel.discard.title': 'Complete this day and delete the others?',
+  'validationPanel.discard.intro':
+    'You can complete only one {kind} day. Completing this one deletes the {kind} days you started but did not finish:',
+  'validationPanel.discard.confirm': 'Complete and delete',
+  'validationPanel.discard.goBack': 'Go back',
+  'dayKind.weekday': 'weekday',
+  'dayKind.weekend': 'weekend',
   'validationPanel.failure.unauthorized':
     'Your login has run out. Log in again, then press Diary complete again. Your Diary has not been lost.',
   'validationPanel.failure.network':

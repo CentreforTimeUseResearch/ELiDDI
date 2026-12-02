@@ -5,6 +5,7 @@ import {
   dayKind,
   diaryDateKeyAt,
   getDayDeadline,
+  daysDiscardedByCompleting,
   getPermittedDays,
   isDayExpired,
   isDayPermitted,
@@ -411,5 +412,61 @@ describe('isDayExpired', () => {
         }
       }
     }
+  });
+});
+
+// #305: completing a day deletes the other started days of its kind
+describe('daysDiscardedByCompleting', () => {
+  const restriction = { mode: 'weekday_weekend' };
+  const started = (...days) =>
+    Object.fromEntries(
+      days.map((day) => [
+        key(day),
+        {
+          timelines: [[{ id: 0, startOffsetMins: 0, endOffsetMins: 10, activity: 'x' }]],
+          status: DIARY_STATUS.IN_PROGRESS,
+        },
+      ])
+    );
+  // Mon 9, Tue 10, Wed 11 are weekdays; Sat 14 and Sun 15 are weekend days
+
+  it('names the other started weekdays when a weekday is completed, oldest first', () => {
+    const diaries = { ...started(11, 9, 10) };
+
+    expect(daysDiscardedByCompleting(restriction, diaries, key(10))).toEqual([key(9), key(11)]);
+  });
+
+  it('names the other started weekend days when a weekend day is completed', () => {
+    const diaries = { ...started(14, 15, 9) };
+
+    expect(daysDiscardedByCompleting(restriction, diaries, key(15))).toEqual([key(14)]);
+  });
+
+  it('leaves out the day being completed, complete days, the other kind and days with nothing in them', () => {
+    const diaries = {
+      ...started(10, 14),
+      ...complete(9),
+      [key(11)]: { timelines: [[]], status: DIARY_STATUS.IN_PROGRESS },
+    };
+
+    expect(daysDiscardedByCompleting(restriction, diaries, key(10))).toEqual([]);
+  });
+
+  it('is empty for a day already complete', () => {
+    expect(
+      daysDiscardedByCompleting(restriction, { ...complete(10), ...started(11) }, key(10))
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['fixed', { mode: 'fixed', fixed_days: [key(9), key(10)] }],
+    ['any', { mode: 'any' }],
+    ['no restriction', undefined],
+  ])('is empty under %s', (_name, other) => {
+    expect(daysDiscardedByCompleting(other, started(9, 10), key(10))).toEqual([]);
+  });
+
+  it('copes with no diaries', () => {
+    expect(daysDiscardedByCompleting(restriction, undefined, key(10))).toEqual([]);
   });
 });

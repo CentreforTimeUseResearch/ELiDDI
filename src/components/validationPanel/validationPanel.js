@@ -4,11 +4,13 @@ import crossIconSource from '../../assets/icons/cross-252.svg?raw';
 import '../dialogWidget/dialogWidget';
 
 import { TinyBase } from '../base';
-import { HIDE_PANEL, SET_COMPLETE } from '../../store/actionTypes';
+import { HIDE_PANEL, REMOVE_DIARIES, SET_COMPLETE } from '../../store/actionTypes';
 import { DIARY_STATUS } from '../../store/diaryStatus';
 import { canSubmit, validateDiary } from '../../validation/validateDiary';
 import { getSubmitTarget, submitDiary } from '../../submission/submitDiary';
-import { studyConfig, primaryRedirectUrl } from '../../config/appConfig';
+import { dayRestriction, studyConfig, primaryRedirectUrl } from '../../config/appConfig';
+import { dayKind, daysDiscardedByCompleting } from '../../utils/permittedDays';
+import { formatDateKeyAsLongDate } from '../../utils/time';
 import { t } from '../../i18n/i18n';
 import { escapeHtml } from '../../utils/html';
 
@@ -41,6 +43,11 @@ function describeFailure({ reason, status }) {
 // submission marks the Diary complete (and redirects, if the study has a
 // primary_redirect_url); a failed one says so and leaves it in progress so the
 // Respondent can try again.
+//
+// Under a weekday_weekend day restriction, completing a day also deletes the
+// other days of its kind that were started but not finished. The Respondent is
+// told which first, in a second dialog whose focus starts on Go back; nothing is
+// deleted unless the submission succeeds (#305).
 export class ValidationPanel extends TinyBase {
   // render() builds the shell once; the list is redrawn as the Diary changes
   static renderOnce = true;
@@ -48,6 +55,9 @@ export class ValidationPanel extends TinyBase {
   store = super.getStore();
   isOpen = false;
   confirmDialogActions;
+  discardDialogActions;
+  discardPending = []; // the days the dialog is asking about
+  discardOnSubmit = []; // the days confirmed, to be deleted once the submission succeeds
   isConfirming = false;
   isSending = false;
   submitError; // { date, text } of the last failed submission
@@ -75,6 +85,15 @@ export class ValidationPanel extends TinyBase {
         this.confirmDialogActions.close();
         this.isConfirming = false;
         this.submit();
+      }
+    });
+    this.listen(this.querySelector('#discard-dialog'), 'click', (event) => {
+      if (event.target.closest('[data-confirm-discard]')) {
+        this.discardDialogActions.close();
+        this.isConfirming = false;
+        this.discardOnSubmit = this.discardPending;
+        this.discardPending = [];
+        this.confirmSoftChecksThenSubmit(this.getResults());
       }
     });
     this.listen(document, 'keydown', (event) => {
@@ -183,6 +202,38 @@ export class ValidationPanel extends TinyBase {
   onCompleteClick() {
     const results = this.getResults();
     if (!canSubmit(results)) return;
+    this.discardOnSubmit = [];
+    const { diaries, currentDate } = this.store.getState();
+    const discards = daysDiscardedByCompleting(dayRestriction(), diaries, currentDate);
+    if (discards.length > 0) {
+      this.askAboutDiscard(discards, currentDate);
+      return;
+    }
+    this.confirmSoftChecksThenSubmit(results);
+  }
+
+  // names the days that completing this one would delete, and waits. Their
+  // dates go in as text, not markup
+  askAboutDiscard(dates, currentDate) {
+    this.discardPending = dates;
+    const kind = t(`dayKind.${dayKind(currentDate)}`);
+    this.querySelector('.validation-discard-intro').textContent = t(
+      'validationPanel.discard.intro',
+      { kind }
+    );
+    const list = this.querySelector('.validation-discard-days');
+    list.replaceChildren(
+      ...dates.map((date) => {
+        const item = document.createElement('li');
+        item.textContent = formatDateKeyAsLongDate(date);
+        return item;
+      })
+    );
+    this.isConfirming = true;
+    this.discardDialogActions.open();
+  }
+
+  confirmSoftChecksThenSubmit(results) {
     const failedSoft = results.filter((result) => result.level === 'soft' && !result.passed);
     if (failedSoft.length === 0) {
       this.submit();
@@ -202,6 +253,8 @@ export class ValidationPanel extends TinyBase {
     if (this.isSending) return;
     // the day being viewed can change while the request is out
     const { diaries, currentDate: date } = this.store.getState();
+    const discard = this.discardOnSubmit;
+    this.discardOnSubmit = [];
     this.isSending = true;
     this.submitError = undefined;
     this.updateActions(this.getResults());
@@ -211,6 +264,10 @@ export class ValidationPanel extends TinyBase {
     this.isSending = false;
     if (result.ok) {
       this.store.dispatch({ type: SET_COMPLETE, payload: { date } });
+      if (discard.length > 0) {
+        // the days confirmed: gone from this device (the server keeps its copy)
+        this.store.dispatch({ type: REMOVE_DIARIES, payload: { dates: discard } });
+      }
       const redirectUrl = primaryRedirectUrl();
       if (redirectUrl) this.redirect(redirectUrl);
     } else {
@@ -267,6 +324,22 @@ export class ValidationPanel extends TinyBase {
           onRequestClose: () => {
             this.isConfirming = false;
             this.confirmDialogActions.close();
+          },
+        })}></el-dialog>
+        <el-dialog id="discard-dialog" ${this.setProps({
+          registerDialogActions: (actions) => {
+            this.discardDialogActions = actions;
+          },
+          content: `<h4>${t('validationPanel.discard.title')}</h4>
+            <p class="validation-discard-intro"></p>
+            <ul class="validation-discard-days"></ul>
+            <button type="button" class="validation-confirm" data-confirm-discard>${t('validationPanel.discard.confirm')}</button>`,
+          closeLabel: t('validationPanel.discard.goBack'),
+          autofocusClose: true,
+          onRequestClose: () => {
+            this.isConfirming = false;
+            this.discardPending = [];
+            this.discardDialogActions.close();
           },
         })}></el-dialog>
       </section>`;

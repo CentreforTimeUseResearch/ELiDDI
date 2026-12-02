@@ -81,6 +81,32 @@ export function isDayExpired(restriction, diary, dateKey, now, dayBoundaryMins) 
   return now.getTime() >= getDayDeadline(restriction, dateKey, dayBoundaryMins);
 }
 
+// has this Diary anything in it? (a Timeline slot may be null or empty)
+export const hasEntries = (diary) =>
+  (diary?.timelines ?? []).some((timeline) => Array.isArray(timeline) && timeline.length > 0);
+
+// Completing a day under weekday_weekend makes every other incomplete Diary of
+// its kind (weekday or weekend) no longer permitted, so they are discarded from
+// this device when it is submitted (epic #294, #305): the Diaries that would go
+// -> [dateKey] oldest first, only those with something in them to lose. Nothing
+// under fixed, any or no restriction; nothing for a Diary already complete.
+export function daysDiscardedByCompleting(restriction, diaries, dateKey) {
+  if (restriction?.mode !== 'weekday_weekend' || isComplete(diaries, dateKey)) {
+    return [];
+  }
+  const kind = dayKind(dateKey);
+  return Object.entries(diaries ?? {})
+    .filter(
+      ([other, diary]) =>
+        other !== dateKey &&
+        dayKind(other) === kind &&
+        diary?.status !== DIARY_STATUS.COMPLETE &&
+        hasEntries(diary)
+    )
+    .map(([other]) => other)
+    .sort();
+}
+
 const isComplete = (diaries, dateKey) => diaries?.[dateKey]?.status === DIARY_STATUS.COMPLETE;
 
 function item(restriction, dateKey, state, dayBoundaryMins) {

@@ -1,0 +1,350 @@
+import { describe, it, expect } from 'vitest';
+import { DIARY_STATUS } from '../store/diaryStatus';
+import {
+  DAY_STATE,
+  dayKind,
+  diaryDateKeyAt,
+  getDayDeadline,
+  getPermittedDays,
+  isDayPermitted,
+} from './permittedDays';
+
+const BOUNDARY = 240; // 04:00
+
+// local-time dates, like the app's own clock. March 2026: the 9th is a Monday,
+// the 14th a Saturday, the 15th a Sunday
+const at = (day, hour = 12, minute = 0, month = 3) => new Date(2026, month - 1, day, hour, minute);
+const key = (day) => `2026-03-${String(day).padStart(2, '0')}`;
+const complete = (...days) =>
+  Object.fromEntries(
+    days.map((day) => [key(day), { timelines: [], status: DIARY_STATUS.COMPLETE }])
+  );
+const inProgress = (...days) =>
+  Object.fromEntries(
+    days.map((day) => [key(day), { timelines: [[]], status: DIARY_STATUS.IN_PROGRESS }])
+  );
+
+const weekdayWeekend = { mode: 'weekday_weekend' };
+const keys = (days, state) =>
+  days.filter((day) => !state || day.state === state).map((day) => day.dateKey);
+
+describe('diaryDateKeyAt', () => {
+  it('is the same calendar day from the Day boundary on', () => {
+    expect(diaryDateKeyAt(at(10, 4, 0), BOUNDARY)).toBe(key(10));
+  });
+
+  it('is still the previous Diary day one minute before the boundary', () => {
+    expect(diaryDateKeyAt(at(10, 3, 59), BOUNDARY)).toBe(key(9));
+  });
+
+  it('crosses a month end', () => {
+    expect(diaryDateKeyAt(new Date(2026, 2, 1, 2, 0), BOUNDARY)).toBe('2026-02-28');
+  });
+});
+
+describe('dayKind', () => {
+  it.each([
+    [9, 'weekday'],
+    [13, 'weekday'],
+    [14, 'weekend'],
+    [15, 'weekend'],
+    [16, 'weekday'],
+  ])('2026-03-%i is a %s', (day, kind) => {
+    expect(dayKind(key(day))).toBe(kind);
+  });
+});
+
+describe('no restriction', () => {
+  it.each([[undefined], [null], [{ mode: 'any' }]])('%j returns null: any day is allowed', (r) => {
+    expect(getPermittedDays(r, {}, at(10), BOUNDARY)).toBeNull();
+  });
+
+  it('allows any day up to today, and not a later one', () => {
+    expect(isDayPermitted(undefined, {}, at(10), BOUNDARY, key(1))).toBe(true);
+    expect(isDayPermitted(undefined, {}, at(10), BOUNDARY, key(10))).toBe(true);
+    expect(isDayPermitted(undefined, {}, at(10), BOUNDARY, key(11))).toBe(false);
+  });
+
+  it('treats the Day boundary as the start of today', () => {
+    expect(isDayPermitted({ mode: 'any' }, {}, at(10, 3, 59), BOUNDARY, key(10))).toBe(false);
+    expect(isDayPermitted({ mode: 'any' }, {}, at(10, 4, 0), BOUNDARY, key(10))).toBe(true);
+  });
+});
+
+describe('fixed', () => {
+  const fixed = { mode: 'fixed', fixed_days: [key(14), key(10)] };
+
+  it('lists exactly the two days, oldest first, whatever order they were given in', () => {
+    const days = getPermittedDays(fixed, {}, at(20), BOUNDARY);
+
+    expect(keys(days)).toEqual([key(10), key(14)]);
+  });
+
+  it('has no window and no deadline: a long-past fixed day is still open', () => {
+    const days = getPermittedDays(fixed, {}, at(30), BOUNDARY);
+
+    expect(days.map((day) => [day.state, day.deadline, day.kind])).toEqual([
+      [DAY_STATE.OPEN, null, null],
+      [DAY_STATE.OPEN, null, null],
+    ]);
+  });
+
+  it('lists a day that has not arrived as upcoming, and does not permit it', () => {
+    const days = getPermittedDays(fixed, {}, at(12), BOUNDARY);
+
+    expect(days.map((day) => day.state)).toEqual([DAY_STATE.OPEN, DAY_STATE.UPCOMING]);
+    expect(isDayPermitted(fixed, {}, at(12), BOUNDARY, key(14))).toBe(false);
+    expect(isDayPermitted(fixed, {}, at(12), BOUNDARY, key(10))).toBe(true);
+  });
+
+  it('opens the fixed day at the Day boundary, not at midnight', () => {
+    expect(isDayPermitted(fixed, {}, at(14, 3, 59), BOUNDARY, key(14))).toBe(false);
+    expect(isDayPermitted(fixed, {}, at(14, 4, 0), BOUNDARY, key(14))).toBe(true);
+  });
+
+  it('allows the days in either order', () => {
+    expect(isDayPermitted(fixed, {}, at(20), BOUNDARY, key(14))).toBe(true);
+    expect(isDayPermitted(fixed, {}, at(20), BOUNDARY, key(10))).toBe(true);
+  });
+
+  it('marks a finished fixed day complete, and the other stays open', () => {
+    const days = getPermittedDays(fixed, complete(14), at(20), BOUNDARY);
+
+    expect(days.map((day) => day.state)).toEqual([DAY_STATE.OPEN, DAY_STATE.COMPLETE]);
+  });
+
+  it('permits no other day', () => {
+    expect(isDayPermitted(fixed, {}, at(20), BOUNDARY, key(11))).toBe(false);
+  });
+});
+
+describe('weekday_weekend window', () => {
+  it('offers today, yesterday and the day before, oldest first', () => {
+    // Wednesday 11th: Mon 9, Tue 10, Wed 11
+    const days = getPermittedDays(weekdayWeekend, {}, at(11), BOUNDARY);
+
+    expect(keys(days)).toEqual([key(9), key(10), key(11)]);
+    expect(days.every((day) => day.state === DAY_STATE.OPEN)).toBe(true);
+  });
+
+  it('does not offer a day before the window, or a future day', () => {
+    const days = getPermittedDays(weekdayWeekend, {}, at(11), BOUNDARY);
+
+    expect(keys(days)).not.toContain(key(8));
+    expect(keys(days)).not.toContain(key(12));
+  });
+
+  it('moves the window at the Day boundary, not at midnight', () => {
+    expect(keys(getPermittedDays(weekdayWeekend, {}, at(12, 3, 59), BOUNDARY))).toEqual([
+      key(9),
+      key(10),
+      key(11),
+    ]);
+    expect(keys(getPermittedDays(weekdayWeekend, {}, at(12, 4, 0), BOUNDARY))).toEqual([
+      key(10),
+      key(11),
+      key(12),
+    ]);
+  });
+
+  it('labels each day weekday or weekend', () => {
+    // Sunday 15th: Fri 13, Sat 14, Sun 15
+    const days = getPermittedDays(weekdayWeekend, {}, at(15), BOUNDARY);
+
+    expect(days.map((day) => day.kind)).toEqual(['weekday', 'weekend', 'weekend']);
+  });
+
+  it('uses window_hours: 24 means today and yesterday, 72 reaches three days back', () => {
+    expect(
+      keys(getPermittedDays({ ...weekdayWeekend, window_hours: 24 }, {}, at(11), BOUNDARY))
+    ).toEqual([key(10), key(11)]);
+    expect(
+      keys(getPermittedDays({ ...weekdayWeekend, window_hours: 72 }, {}, at(11), BOUNDARY))
+    ).toEqual([key(8), key(9), key(10), key(11)]);
+  });
+
+  it('drops an in-progress day that has left the window (it has expired)', () => {
+    const days = getPermittedDays(weekdayWeekend, inProgress(8, 11), at(11), BOUNDARY);
+
+    expect(keys(days)).toEqual([key(9), key(10), key(11)]);
+    expect(isDayPermitted(weekdayWeekend, inProgress(8), at(11), BOUNDARY, key(8))).toBe(false);
+  });
+});
+
+describe('weekday_weekend deadline', () => {
+  it('is the start of Diary day D+3, at the Day boundary', () => {
+    expect(getDayDeadline(weekdayWeekend, key(10), BOUNDARY)).toBe(at(13, 4, 0).getTime());
+  });
+
+  it('follows window_hours', () => {
+    expect(getDayDeadline({ ...weekdayWeekend, window_hours: 24 }, key(10), BOUNDARY)).toBe(
+      at(12, 4, 0).getTime()
+    );
+    expect(getDayDeadline({ ...weekdayWeekend, window_hours: 72 }, key(10), BOUNDARY)).toBe(
+      at(14, 4, 0).getTime()
+    );
+  });
+
+  it('is exactly when the day leaves the window', () => {
+    const justBefore = at(13, 3, 59);
+    const atDeadline = at(13, 4, 0);
+
+    expect(keys(getPermittedDays(weekdayWeekend, {}, justBefore, BOUNDARY))).toContain(key(10));
+    expect(keys(getPermittedDays(weekdayWeekend, {}, atDeadline, BOUNDARY))).not.toContain(key(10));
+  });
+
+  it('is on each listed open day', () => {
+    const days = getPermittedDays(weekdayWeekend, {}, at(11), BOUNDARY);
+
+    expect(days.map((day) => day.deadline)).toEqual([
+      at(12, 4, 0).getTime(),
+      at(13, 4, 0).getTime(),
+      at(14, 4, 0).getTime(),
+    ]);
+  });
+
+  it('stays at the Day boundary across a month and a year end', () => {
+    const across = new Date(getDayDeadline(weekdayWeekend, '2026-12-30', BOUNDARY));
+
+    expect([across.getFullYear(), across.getMonth(), across.getDate()]).toEqual([2027, 0, 2]);
+    expect([across.getHours(), across.getMinutes()]).toEqual([4, 0]);
+  });
+
+  // built from local date parts, never by adding 24 hours, so a clock change
+  // inside the window cannot move it off the boundary (in a time zone that has
+  // one; in others this is just the same check)
+  it('has the Day boundary as its local time of day for every day of the year', () => {
+    for (let dayOfYear = 0; dayOfYear < 366; dayOfYear++) {
+      const dateKey = new Date(Date.UTC(2026, 0, 1 + dayOfYear)).toISOString().slice(0, 10);
+      const deadline = new Date(getDayDeadline(weekdayWeekend, dateKey, BOUNDARY));
+
+      expect([deadline.getHours(), deadline.getMinutes()]).toEqual([4, 0]);
+    }
+  });
+
+  it('is null without a window (any, fixed, no restriction)', () => {
+    expect(getDayDeadline(undefined, key(10), BOUNDARY)).toBeNull();
+    expect(getDayDeadline({ mode: 'any' }, key(10), BOUNDARY)).toBeNull();
+    expect(getDayDeadline({ mode: 'fixed', fixed_days: [] }, key(10), BOUNDARY)).toBeNull();
+  });
+
+  it('honours a Day boundary that is not on the hour', () => {
+    const deadline = new Date(getDayDeadline(weekdayWeekend, key(10), 4 * 60 + 30));
+
+    expect([deadline.getHours(), deadline.getMinutes()]).toEqual([4, 30]);
+  });
+});
+
+describe('weekday_weekend cut-off date', () => {
+  it('never offers a day after it', () => {
+    const restriction = { ...weekdayWeekend, cutoff_date: key(10) };
+    const days = getPermittedDays(restriction, {}, at(11), BOUNDARY);
+
+    expect(keys(days)).toEqual([key(9), key(10)]);
+  });
+
+  it('keeps the window for the cut-off day itself, after it has passed', () => {
+    const restriction = { ...weekdayWeekend, cutoff_date: key(10) };
+
+    expect(keys(getPermittedDays(restriction, {}, at(12), BOUNDARY))).toEqual([key(10)]);
+    expect(keys(getPermittedDays(restriction, {}, at(13), BOUNDARY))).toEqual([]);
+  });
+
+  it('offers nothing before the Respondent can have reached the cut-off', () => {
+    const restriction = { ...weekdayWeekend, cutoff_date: key(1) };
+
+    expect(keys(getPermittedDays(restriction, {}, at(20), BOUNDARY))).toEqual([]);
+  });
+});
+
+describe('weekday_weekend lock', () => {
+  // Sunday 15th: Fri 13 (weekday), Sat 14 and Sun 15 (weekend)
+  const sunday = at(15);
+
+  it('offers both kinds while neither is complete', () => {
+    const days = getPermittedDays(weekdayWeekend, inProgress(13, 14), sunday, BOUNDARY);
+
+    expect(keys(days, DAY_STATE.OPEN)).toEqual([key(13), key(14), key(15)]);
+  });
+
+  it('after a weekday is complete, offers only weekend days', () => {
+    const days = getPermittedDays(weekdayWeekend, complete(13), sunday, BOUNDARY);
+
+    expect(keys(days, DAY_STATE.OPEN)).toEqual([key(14), key(15)]);
+    expect(keys(days, DAY_STATE.COMPLETE)).toEqual([key(13)]);
+  });
+
+  it('after a weekend day is complete, offers only weekdays', () => {
+    const days = getPermittedDays(weekdayWeekend, complete(14), sunday, BOUNDARY);
+
+    expect(keys(days, DAY_STATE.OPEN)).toEqual([key(13)]);
+    expect(keys(days, DAY_STATE.COMPLETE)).toEqual([key(14)]);
+  });
+
+  it('offers nothing to fill in once both are complete, but lists them to view', () => {
+    const days = getPermittedDays(weekdayWeekend, complete(13, 14), sunday, BOUNDARY);
+
+    expect(keys(days, DAY_STATE.OPEN)).toEqual([]);
+    expect(keys(days, DAY_STATE.COMPLETE)).toEqual([key(13), key(14)]);
+  });
+
+  it('keeps the lock after the complete day has left the window', () => {
+    // Fri 13 complete; on Tuesday 17 the window is Sun 15, Mon 16, Tue 17 and only the weekend day is offered
+    const days = getPermittedDays(weekdayWeekend, complete(13), at(17), BOUNDARY);
+
+    expect(keys(days, DAY_STATE.OPEN)).toEqual([key(15)]);
+    expect(keys(days, DAY_STATE.COMPLETE)).toEqual([key(13)]);
+  });
+
+  it('lists a complete day outside the window, so it can still be viewed', () => {
+    const days = getPermittedDays(weekdayWeekend, complete(2), at(11), BOUNDARY);
+
+    expect(keys(days, DAY_STATE.COMPLETE)).toEqual([key(2)]);
+    expect(isDayPermitted(weekdayWeekend, complete(2), at(11), BOUNDARY, key(2))).toBe(true);
+  });
+
+  it('lists a complete day with its kind and deadline', () => {
+    const [day] = getPermittedDays(weekdayWeekend, complete(13), sunday, BOUNDARY).filter(
+      (d) => d.state === DAY_STATE.COMPLETE
+    );
+
+    expect(day.kind).toBe('weekday');
+    expect(day.deadline).toBe(at(16, 4, 0).getTime());
+  });
+
+  it('does not count an in-progress day as complete', () => {
+    const days = getPermittedDays(weekdayWeekend, inProgress(13), sunday, BOUNDARY);
+
+    expect(keys(days, DAY_STATE.COMPLETE)).toEqual([]);
+  });
+});
+
+describe('isDayPermitted under weekday_weekend', () => {
+  // 7th is a Saturday, so with it complete only weekdays are fillable
+  it('permits open and complete days, and nothing else', () => {
+    const diaries = complete(7);
+
+    expect(isDayPermitted(weekdayWeekend, diaries, at(11), BOUNDARY, key(11))).toBe(true);
+    expect(isDayPermitted(weekdayWeekend, diaries, at(11), BOUNDARY, key(7))).toBe(true);
+    expect(isDayPermitted(weekdayWeekend, diaries, at(11), BOUNDARY, key(5))).toBe(false);
+    expect(isDayPermitted(weekdayWeekend, diaries, at(11), BOUNDARY, key(12))).toBe(false);
+  });
+});
+
+describe('inputs', () => {
+  it('copes with no diaries at all', () => {
+    expect(getPermittedDays(weekdayWeekend, undefined, at(11), BOUNDARY)).toHaveLength(3);
+  });
+
+  it('does not change the diaries or the restriction it is given', () => {
+    const diaries = complete(13);
+    const restriction = Object.freeze({
+      mode: 'fixed',
+      fixed_days: Object.freeze([key(14), key(10)]),
+    });
+    Object.freeze(diaries);
+
+    expect(() => getPermittedDays(restriction, diaries, at(20), BOUNDARY)).not.toThrow();
+    expect(restriction.fixed_days).toEqual([key(14), key(10)]);
+  });
+});

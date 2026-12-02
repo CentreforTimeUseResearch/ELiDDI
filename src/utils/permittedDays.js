@@ -1,0 +1,157 @@
+import { DIARY_STATUS } from '../store/diaryStatus';
+import { addDaysToDateKey } from './time';
+
+// Which Diary days a Respondent may fill in under the study's day restriction
+// (general.day_restriction, epic #294; behaviour in
+// docs/design/flows/navigate.md, terms in CONTEXT.md). Pure: everything it
+// needs (the restriction, the Diaries, the time, the Day boundary) is passed
+// in, so it is tested without a store, a DOM or a clock.
+//
+// A "day" below is a Diary day: a "YYYY-MM-DD" key, running from the Day
+// boundary (04:00 by default), not from midnight.
+
+export const DAY_STATE = Object.freeze({
+  // may be filled in now
+  OPEN: 'open',
+  // finished: can be looked at, and is what the weekday/weekend lock reads
+  COMPLETE: 'complete',
+  // a fixed day that has not arrived yet: listed, cannot be opened
+  UPCOMING: 'upcoming',
+});
+
+const DEFAULT_WINDOW_HOURS = 48;
+const HOURS_PER_DAY = 24;
+
+// the Diary day that `now` falls in. Local clock, like getCurrentDiaryDateKey
+// in time.js, but with the time and the boundary passed in
+export function diaryDateKeyAt(now, dayBoundaryMins) {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const calendarDay = `${year}-${month}-${day}`;
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  return nowMinutes < dayBoundaryMins ? addDaysToDateKey(calendarDay, -1) : calendarDay;
+}
+
+// 'weekday' or 'weekend' by the Diary day's own date (Saturday and Sunday are
+// weekend; public holidays are not special)
+export function dayKind(dateKey) {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const weekDay = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return weekDay === 0 || weekDay === 6 ? 'weekend' : 'weekday';
+}
+
+function windowDays(restriction) {
+  return Math.floor((restriction.window_hours ?? DEFAULT_WINDOW_HOURS) / HOURS_PER_DAY);
+}
+
+// the moment a weekday_weekend day stops being fillable: the start of Diary day
+// D + window + 1 (D+3, 04:00 with the defaults). Built from local date parts,
+// not by adding hours, so it stays at the Day boundary across a clock change.
+// Returns a timestamp, or null where the restriction has no deadline (any,
+// fixed)
+export function getDayDeadline(restriction, dateKey, dayBoundaryMins) {
+  if (restriction?.mode !== 'weekday_weekend') {
+    return null;
+  }
+  const [year, month, day] = addDaysToDateKey(dateKey, windowDays(restriction) + 1)
+    .split('-')
+    .map(Number);
+  return new Date(
+    year,
+    month - 1,
+    day,
+    Math.floor(dayBoundaryMins / 60),
+    dayBoundaryMins % 60
+  ).getTime();
+}
+
+const isComplete = (diaries, dateKey) => diaries?.[dateKey]?.status === DIARY_STATUS.COMPLETE;
+
+function item(restriction, dateKey, state, dayBoundaryMins) {
+  return {
+    dateKey,
+    state,
+    kind: restriction.mode === 'weekday_weekend' ? dayKind(dateKey) : null,
+    deadline: getDayDeadline(restriction, dateKey, dayBoundaryMins),
+  };
+}
+
+function fixedDays(restriction, diaries, today, dayBoundaryMins) {
+  return [...restriction.fixed_days].sort().map((dateKey) => {
+    let state = DAY_STATE.OPEN;
+    if (isComplete(diaries, dateKey)) {
+      state = DAY_STATE.COMPLETE;
+    } else if (dateKey > today) {
+      state = DAY_STATE.UPCOMING;
+    }
+    return item(restriction, dateKey, state, dayBoundaryMins);
+  });
+}
+
+function weekdayWeekendDays(restriction, diaries, today, dayBoundaryMins) {
+  const completeDays = Object.keys(diaries ?? {}).filter((dateKey) => isComplete(diaries, dateKey));
+  const completeKinds = new Set(completeDays.map(dayKind));
+
+  // today and the days before it that are still inside the window, oldest
+  // first, never after the cut-off date
+  const open = [];
+  for (let back = windowDays(restriction); back >= 0; back--) {
+    const dateKey = addDaysToDateKey(today, -back);
+    if (restriction.cutoff_date && dateKey > restriction.cutoff_date) {
+      continue;
+    }
+    // the lock: a complete weekday leaves only weekend days, and the reverse
+    if (completeKinds.has(dayKind(dateKey))) {
+      continue;
+    }
+    open.push(dateKey);
+  }
+
+  const days = [
+    ...completeDays.map((dateKey) => [dateKey, DAY_STATE.COMPLETE]),
+    ...open.map((dateKey) => [dateKey, DAY_STATE.OPEN]),
+  ];
+  return days
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([dateKey, state]) => item(restriction, dateKey, state, dayBoundaryMins));
+}
+
+// The days a Respondent can see in the date picker under `restriction`, oldest
+// first, each `{ dateKey, state, kind, deadline }` (state: DAY_STATE; kind:
+// 'weekday' | 'weekend' under weekday_weekend, else null; deadline: timestamp
+// or null).
+//
+// Returns null when there is no restriction (absent, or mode 'any'): any day up
+// to today is allowed and the list cannot be enumerated. Use isDayPermitted to
+// ask about one day without caring which case it is.
+//
+// - fixed: exactly the two fixed_days, in any order, no window; a day that has
+//   not arrived is UPCOMING.
+// - weekday_weekend: every complete Diary (to view), plus the days inside the
+//   window that are still fillable. Once one kind is complete only the other
+//   kind is fillable; with both complete nothing is OPEN. Days that have left
+//   the window are not listed (their Diary, if incomplete, has expired).
+//
+// diaries is the store's { [dateKey]: { status, ... } }; now a Date;
+// dayBoundaryMins the Day boundary in minutes after midnight.
+export function getPermittedDays(restriction, diaries, now, dayBoundaryMins) {
+  const today = diaryDateKeyAt(now, dayBoundaryMins);
+  if (restriction?.mode === 'fixed') {
+    return fixedDays(restriction, diaries, today, dayBoundaryMins);
+  }
+  if (restriction?.mode === 'weekday_weekend') {
+    return weekdayWeekendDays(restriction, diaries, today, dayBoundaryMins);
+  }
+  return null;
+}
+
+// May this Diary day be opened right now? (UPCOMING days may not.) Without a
+// restriction that is any day up to today.
+export function isDayPermitted(restriction, diaries, now, dayBoundaryMins, dateKey) {
+  const days = getPermittedDays(restriction, diaries, now, dayBoundaryMins);
+  if (days === null) {
+    return dateKey <= diaryDateKeyAt(now, dayBoundaryMins);
+  }
+  return days.some((day) => day.dateKey === dateKey && day.state !== DAY_STATE.UPCOMING);
+}

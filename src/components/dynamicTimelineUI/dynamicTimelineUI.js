@@ -19,6 +19,7 @@ import {
 } from '../../store/actionTypes';
 import { watchDesktopBreakpoint } from '../../utils/breakpoint';
 import { keepOnReachableDay } from '../../utils/navigation';
+import { keepExpiryCurrent } from '../../utils/expiry';
 import { isDiaryViewOnly } from '../../utils/viewOnly';
 import { announce } from '../../utils/announce';
 import { accounts as serverAccounts } from '../../config/appConfig';
@@ -46,7 +47,10 @@ export class DynamicTimelineUI extends TinyBase {
   connectedCallback() {
     super.connectedCallback();
     this.registerCleanup(this.store.subscribe(this.onStoreUpdate.bind(this)));
-    // under a day restriction, never stay on a day that cannot be opened
+    // under a weekday_weekend restriction an incomplete day past its deadline is
+    // deleted from this device, now and as the clock passes it; then, under any
+    // day restriction, never stay on a day that cannot be opened
+    this.registerCleanup(keepExpiryCurrent(this.store));
     this.registerCleanup(keepOnReachableDay(this.store));
     this.registerCleanup(
       watchDesktopBreakpoint((matches) =>

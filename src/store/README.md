@@ -76,6 +76,8 @@ Combines these top-level reducers:
 
 A `Diary` is `{ timelines: Timeline[], status }`, where `Timeline` is one Dimension's array of `{ startOffsetMins, endOffsetMins, id, activity }` Entry objects, and `status` is a `DIARY_STATUS` value (`diaryStatus.js`) — always a number.
 
+**Expired days.** Under a `weekday_weekend` day restriction an incomplete Diary past its deadline is deleted from the device with `REMOVE_DIARIES` (`{ dates }`), dispatched by `src/utils/expiry.js` when the diary opens, whenever the store changes and every half minute. The reducer never removes a completed Diary. It is the only action that removes a Diary's date from `diaries` (Reset empties one but keeps it), which the sync layer relies on to keep the server's copy (ADR 0007, "Expired days").
+
 **View-only Diaries.** Under a `weekday_weekend` day restriction a completed Diary is view-only (`src/utils/viewOnly.js`, epic #294): the `diaries` reducer ignores `ADD_ENTRY`, `UPDATE_ENTRY`, `DELETE_ENTRY`, `CLEAR_DIARY` and `RESET_STATUS` for it, and `ADD_TIMELINE` for a Timeline that already exists, so a completed Diary can never go back to in progress. `SET_COMPLETE` and `REPLACE_STATE` are not edits and still apply. Under `fixed` and `any` nothing changes. The Timelines and Reset say why in words; the reducer is what makes it true whatever dispatches.
 
 Entry `id`s are unique only within one date's Timeline (every date has an entry `0`), so anything holding an id must not carry it across a date switch — see `Timeline.dropSelectionFromPreviousDate`.

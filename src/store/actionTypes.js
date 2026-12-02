@@ -25,6 +25,9 @@ export const UPDATE_ENTRY = 'UPDATE_ENTRY';
 export const DELETE_ENTRY = 'DELETE_ENTRY';
 
 export const CLEAR_DIARY = 'CLEAR_DIARY';
+// Removes whole Diaries (their dates) from the store: an expired day, under a
+// weekday_weekend day restriction (src/utils/expiry.js)
+export const REMOVE_DIARIES = 'REMOVE_DIARIES';
 export const RESET_STATUS = 'RESET_STATUS';
 export const SET_COMPLETE = 'SET_COMPLETE';
 

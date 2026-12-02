@@ -126,7 +126,7 @@ Under a `weekday_weekend` day restriction (epic #294) an incomplete Diary that h
 
 What the sync layer does instead (`src/sync/syncManager.js`):
 
-- **What is sent** is the store's Diaries over the Diaries the server last held (the last answer to a `GET`, a `409`, or a successful `PUT`). A push therefore never deletes a day. Nothing else removes a Diary from the store (Reset empties one but keeps its date), so a date the server has and the store lacks is an expired one by construction; there is no list of expired days to keep in step.
+- **What is sent** is the store's Diaries over the Diaries the server last held (the last answer to a `GET`, a `409`, or a successful `PUT`). A push therefore never deletes a day. Nothing else removes a Diary from the store (Reset empties one but keeps its date), so a date the server has and the store lacks is an expired one by construction; there is no list of expired days to keep in step. Expiry itself is the `REMOVE_DIARIES` action (#307), dispatched by `src/utils/expiry.js`.
 - **What is taken from the server** leaves out any Diary `isDayExpired` (`src/utils/permittedDays.js`) says has expired: it is not put in the store at login, and is not merged or reported as replaced on a `409`. The same pure function is what removes a day from the device (#307), so the two cannot disagree.
 - The per-date fingerprints (`base`) still cover every day the server holds, so a later merge can tell which side changed what.
 - With no restriction, or `fixed` or `any`, `isExpired` is never true and none of this changes anything.

@@ -13,7 +13,10 @@ import { addDaysToDateKey } from './time';
 export const DAY_STATE = Object.freeze({
   // may be filled in now
   OPEN: 'open',
-  // finished: can be looked at, and is what the weekday/weekend lock reads
+  // finished: can be looked at, and is what the weekday/weekend lock reads.
+  // Under weekday_weekend it is view-only (navigate flow): an edit would
+  // return it to in progress, lifting the lock and risking its expiry. This
+  // module only says so; the timeline and store enforce it
   COMPLETE: 'complete',
   // a fixed day that has not arrived yet: listed, cannot be opened
   UPCOMING: 'upcoming',

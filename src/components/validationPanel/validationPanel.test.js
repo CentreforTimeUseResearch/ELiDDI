@@ -449,6 +449,153 @@ describe('ValidationPanel', () => {
       expect(panelEl.querySelector('.validation-soft-failures').textContent).toContain(name);
     });
 
+    // #305, epic #294: completing a day under weekday_weekend deletes the other
+    // started days of its kind, after asking. 2025-01-01 is a Wednesday, so the
+    // 2nd (Thursday) is another weekday and the 4th (Saturday) a weekend day.
+    describe('under weekday_weekend, with other started days of the same kind', () => {
+      const WEEKDAY_TOO = OTHER_DATE; // Thursday 2 January
+      const SATURDAY = '2025-01-04';
+      const discardDialog = () => panelEl.querySelector('#discard-dialog dialog');
+      const isDiscardOpen = () => discardDialog().hasAttribute('open');
+      const days = () => Object.keys(appStore.getState().diaries);
+      const settle = () => new Promise((resolve) => setTimeout(resolve));
+      const general = GLOBALS.DATA.general;
+
+      beforeEach(() => {
+        general.day_restriction = { mode: 'weekday_weekend' };
+        setValidation(HARD_ONLY);
+        appStore.dispatch({ type: CLEAR_DIARY, payload: { date: SATURDAY } });
+        open();
+        addEntry(DATE, 0, 'Working');
+        addEntry(WEEKDAY_TOO, 0, 'Reading');
+        addEntry(SATURDAY, 0, 'Gardening');
+      });
+
+      afterEach(() => {
+        delete general.day_restriction;
+        appStore.dispatch({ type: CLEAR_DIARY, payload: { date: SATURDAY } });
+      });
+
+      it('asks first, naming the days and the kind, and sends nothing yet', () => {
+        button().click();
+
+        expect(isDiscardOpen()).toBe(true);
+        expect(fetchStub).not.toHaveBeenCalled();
+        const listed = [...panelEl.querySelectorAll('.validation-discard-days li')];
+        expect(listed.map((li) => li.textContent)).toEqual(['Thursday 2 January']);
+        expect(panelEl.querySelector('.validation-discard-intro').textContent).toContain(
+          'only one weekday day'
+        );
+      });
+
+      it('starts focus on Go back, not on the button that deletes', () => {
+        expect(discardDialog().querySelector('[data-close]').hasAttribute('autofocus')).toBe(true);
+        expect(
+          discardDialog().querySelector('[data-confirm-discard]').hasAttribute('autofocus')
+        ).toBe(false);
+      });
+
+      it('changes nothing when the Respondent goes back', async () => {
+        button().click();
+
+        discardDialog().querySelector('[data-close]').click();
+        await settle();
+
+        expect(isDiscardOpen()).toBe(false);
+        expect(fetchStub).not.toHaveBeenCalled();
+        expect(days()).toContain(WEEKDAY_TOO);
+        expect(appStore.getState().diaries[DATE].status).toBe(DIARY_STATUS.IN_PROGRESS);
+      });
+
+      it('is cancelled by Escape, which does not also close the panel', () => {
+        button().click();
+
+        discardDialog().dispatchEvent(new Event('cancel'));
+
+        expect(isDiscardOpen()).toBe(false);
+        expect(isOpen()).toBe(true);
+        expect(fetchStub).not.toHaveBeenCalled();
+      });
+
+      it('submits, completes the day and then deletes the other day of its kind, and only that', async () => {
+        button().click();
+
+        panelEl.querySelector('[data-confirm-discard]').click();
+        await settle();
+
+        expect(isDiscardOpen()).toBe(false);
+        expect(fetchStub).toHaveBeenCalledTimes(1);
+        expect(appStore.getState().diaries[DATE].status).toBe(DIARY_STATUS.COMPLETE);
+        expect(days()).not.toContain(WEEKDAY_TOO);
+        expect(days()).toContain(SATURDAY); // the other kind is untouched
+      });
+
+      it('deletes nothing when the submission fails', async () => {
+        fetchStub.mockResolvedValue({ ok: false, status: 500 });
+        button().click();
+
+        panelEl.querySelector('[data-confirm-discard]').click();
+        await settle();
+
+        expect(appStore.getState().diaries[DATE].status).toBe(DIARY_STATUS.IN_PROGRESS);
+        expect(days()).toContain(WEEKDAY_TOO);
+      });
+
+      it('goes on to the soft-check question after it, and deletes only once that is answered', async () => {
+        setValidation(WITH_SOFT);
+        button().click();
+
+        panelEl.querySelector('[data-confirm-discard]').click();
+        await settle();
+
+        expect(isConfirmOpen()).toBe(true);
+        expect(fetchStub).not.toHaveBeenCalled();
+        expect(days()).toContain(WEEKDAY_TOO);
+
+        panelEl.querySelector('[data-confirm-submit]').click();
+        await settle();
+
+        expect(fetchStub).toHaveBeenCalledTimes(1);
+        expect(days()).not.toContain(WEEKDAY_TOO);
+      });
+
+      it('does not ask when the other day of its kind has nothing in it, or is already complete', async () => {
+        appStore.dispatch({ type: CLEAR_DIARY, payload: { date: WEEKDAY_TOO } });
+
+        button().click();
+        await settle();
+
+        expect(isDiscardOpen()).toBe(false);
+        expect(fetchStub).toHaveBeenCalledTimes(1);
+      });
+
+      it('does not ask for a weekend day when only weekdays are started', async () => {
+        appStore.dispatch({ type: CLEAR_DIARY, payload: { date: SATURDAY } });
+        appStore.dispatch({ type: SWITCH_DATE, payload: SATURDAY });
+        addEntry(SATURDAY, 0, 'Gardening');
+
+        button().click();
+        await settle();
+
+        expect(isDiscardOpen()).toBe(false);
+        expect(fetchStub).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ['fixed', { mode: 'fixed', fixed_days: [DATE, WEEKDAY_TOO] }],
+        ['any', { mode: 'any' }],
+      ])('does not ask under %s', async (_name, restriction) => {
+        general.day_restriction = restriction;
+
+        button().click();
+        await settle();
+
+        expect(isDiscardOpen()).toBe(false);
+        expect(fetchStub).toHaveBeenCalledTimes(1);
+        expect(days()).toContain(WEEKDAY_TOO);
+      });
+    });
+
     describe('after submitting', () => {
       const status = () => panelEl.querySelector('.validation-submit-status');
       const statusOf = (date) => appStore.getState().diaries[date].status;

@@ -125,7 +125,7 @@ export class DialogWidget extends TinyBase {
                   this.props?.dismissible === false
                     ? ''
                     : `<div class="dialog-actions">
-                      <button class="reset-to-div" data-close>${this.props?.closeLabel ?? t('dialog.close')}</button>
+                      <button class="reset-to-div" data-close${this.props?.autofocusClose ? ' autofocus' : ''}>${this.props?.closeLabel ?? t('dialog.close')}</button>
                 </div>`
                 }
             </div>

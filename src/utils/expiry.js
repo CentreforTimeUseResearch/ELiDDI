@@ -1,7 +1,7 @@
 import { dayRestriction } from '../config/appConfig';
 import { REMOVE_DIARIES } from '../store/actionTypes';
 import { getDayBoundaryInMinutes } from './time';
-import { isDayExpired } from './permittedDays';
+import { hasEntries, isDayExpired } from './permittedDays';
 import { onHalfMinuteTick } from './nowTicker';
 
 // Under a weekday_weekend day restriction (epic #294) an incomplete Diary that
@@ -10,8 +10,8 @@ import { onHalfMinuteTick } from './nowTicker';
 // What counts as expired is utils/permittedDays.js isDayExpired, the one rule
 // the date picker, the sync layer and this share.
 
-export const hasEntries = (diary) =>
-  (diary?.timelines ?? []).some((timeline) => Array.isArray(timeline) && timeline.length > 0);
+// kept as an export here too: it began life in this module
+export { hasEntries };
 
 // The dates of the Diaries that have expired and have something in them to
 // delete. A Diary with no Entries is left: it holds nothing, and removing it

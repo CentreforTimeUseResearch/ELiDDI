@@ -116,3 +116,69 @@ describe('config server accounts setting', () => {
     expect(validate(withGeneral({ server_accounts }))).not.toEqual([]);
   });
 });
+
+// #302: the optional per-study day restriction (epic #294)
+describe('config general.day_restriction', () => {
+  const validate = createConfigValidator(schema);
+  const withRestriction = (day_restriction) => ({
+    ...data,
+    general: { ...data.general, day_restriction },
+  });
+  const fixed = { mode: 'fixed', fixed_days: ['2026-03-10', '2026-03-14'] };
+
+  it('is optional: the committed config, which has none, is valid', () => {
+    expect(data.general.day_restriction).toBeUndefined();
+    expect(validate(data)).toEqual([]);
+  });
+
+  it.each([
+    ['any', { mode: 'any' }],
+    ['fixed', fixed],
+    ['fixed in either order', { mode: 'fixed', fixed_days: ['2026-03-14', '2026-03-10'] }],
+    ['weekday_weekend with nothing else', { mode: 'weekday_weekend' }],
+    [
+      'weekday_weekend with a window and cut-off',
+      { mode: 'weekday_weekend', window_hours: 48, cutoff_date: '2026-04-30' },
+    ],
+    ['weekday_weekend with a 72 hour window', { mode: 'weekday_weekend', window_hours: 72 }],
+  ])('accepts %s', (_name, restriction) => {
+    expect(validate(withRestriction(restriction))).toEqual([]);
+  });
+
+  it.each([
+    ['no mode', {}],
+    ['an unknown mode', { mode: 'weekends' }],
+    ['an unknown field', { mode: 'any', note: 'x' }],
+    ['fixed without fixed_days', { mode: 'fixed' }],
+    ['fixed with one day', { mode: 'fixed', fixed_days: ['2026-03-10'] }],
+    [
+      'fixed with three days',
+      { mode: 'fixed', fixed_days: ['2026-03-10', '2026-03-11', '2026-03-12'] },
+    ],
+    ['fixed with the same day twice', { mode: 'fixed', fixed_days: ['2026-03-10', '2026-03-10'] }],
+    ['fixed with a window', { ...fixed, window_hours: 48 }],
+    ['fixed with a cut-off', { ...fixed, cutoff_date: '2026-04-30' }],
+    ['weekday_weekend with fixed_days', { mode: 'weekday_weekend', fixed_days: fixed.fixed_days }],
+    ['any with fixed_days', { mode: 'any', fixed_days: fixed.fixed_days }],
+    ['any with a window', { mode: 'any', window_hours: 48 }],
+    ['any with a cut-off', { mode: 'any', cutoff_date: '2026-04-30' }],
+    ['a window that is not a multiple of 24', { mode: 'weekday_weekend', window_hours: 36 }],
+    ['a window of zero', { mode: 'weekday_weekend', window_hours: 0 }],
+    ['a fractional window', { mode: 'weekday_weekend', window_hours: 48.5 }],
+    ['a window given as text', { mode: 'weekday_weekend', window_hours: '48' }],
+    ['a cut-off that is not a date', { mode: 'weekday_weekend', cutoff_date: '30/04/2026' }],
+    ['a month of 13', { mode: 'weekday_weekend', cutoff_date: '2026-13-01' }],
+    [
+      'a fixed day given with a time',
+      { mode: 'fixed', fixed_days: ['2026-03-10T04:00', '2026-03-14'] },
+    ],
+  ])('rejects %s', (_name, restriction) => {
+    expect(validate(withRestriction(restriction))).not.toEqual([]);
+  });
+
+  it('names the field in the problem', () => {
+    const problems = validate(withRestriction({ mode: 'fixed' }));
+
+    expect(problems.join(' ')).toContain('fixed_days');
+  });
+});

@@ -84,6 +84,9 @@
           "pattern": "^https?://[^\\s/?#]+(/[^\\s?#]*)?$",
           "description": "ELiDDI-specific extension. Base URL of the ELiDDI backend, e.g. https://diary.example.org (a path prefix is allowed, a trailing slash does not matter). Only used when server_accounts is true."
         },
+        "day_restriction": {
+          "$ref": "#/definitions/dayRestriction"
+        },
         "fallbackToCSV": {
           "type": "boolean"
         },
@@ -91,6 +94,66 @@
           "$ref": "#/definitions/accessibility"
         }
       }
+    },
+    "dateKey": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+      "description": "A Diary day as YYYY-MM-DD. The pattern checks the shape and the month and day ranges, not that the day exists (2026-02-31 passes)."
+    },
+    "dayRestriction": {
+      "type": "object",
+      "required": ["mode"],
+      "additionalProperties": false,
+      "description": "ELiDDI-specific extension (epic #294; behaviour in docs/design/flows/navigate.md). Limits which Diary days a Respondent may fill in. Absent, or mode 'any', = no limit, exactly as before. Any other mode means no no-JS HTML form is generated.",
+      "properties": {
+        "mode": {
+          "enum": ["any", "fixed", "weekday_weekend"],
+          "description": "any: no limit. fixed: exactly the two days in fixed_days, in any order, no window. weekday_weekend: one weekday Diary and one weekend Diary, each within the window."
+        },
+        "fixed_days": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/dateKey" },
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "description": "mode 'fixed' only, required there: the two Diary days, the same for every Respondent."
+        },
+        "window_hours": {
+          "type": "integer",
+          "minimum": 24,
+          "multipleOf": 24,
+          "description": "mode 'weekday_weekend' only: how far back a Diary day stays fillable (today and the days before it, 24 hours each). Absent = 48, i.e. today, yesterday and the day before."
+        },
+        "cutoff_date": {
+          "$ref": "#/definitions/dateKey",
+          "description": "mode 'weekday_weekend' only: the latest Diary day that can be filled in. Absent = no latest day."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "fixed" } }, "required": ["mode"] },
+          "then": {
+            "required": ["fixed_days"],
+            "not": { "anyOf": [{ "required": ["window_hours"] }, { "required": ["cutoff_date"] }] }
+          }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "weekday_weekend" } }, "required": ["mode"] },
+          "then": { "not": { "required": ["fixed_days"] } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "any" } }, "required": ["mode"] },
+          "then": {
+            "not": {
+              "anyOf": [
+                { "required": ["fixed_days"] },
+                { "required": ["window_hours"] },
+                { "required": ["cutoff_date"] }
+              ]
+            }
+          }
+        }
+      ]
     },
     "accessibility": {
       "type": "object",

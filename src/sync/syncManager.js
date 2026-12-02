@@ -11,6 +11,14 @@
 // The diary never waits for the network: the local copy is written first, and
 // the server follows. Everything outside (store, session, storage, fetch,
 // timers) is passed in so it can be tested without a browser.
+//
+// Expired days (#312, epic #294). Under a weekday_weekend day restriction an
+// incomplete Diary that has left its window is removed from the device, but the
+// server keeps its copy. Nothing else removes a Diary from the store (Reset
+// empties one but keeps its date), so a date the server has and the store lacks
+// is, by construction, an expired one. So: what is sent is the store's Diaries
+// over the server's last known ones (a push never deletes a day), and a server
+// Diary that has expired is not put in the store, nor merged, nor reported.
 
 import { REPLACE_STATE } from '../store/actionTypes';
 import {
@@ -59,6 +67,9 @@ export function createSync({
   debounceMs = 2000,
   retryStartMs = 5000,
   retryMaxMs = 60000,
+  // (date, diary) -> has this Diary expired (permittedDays.js isDayExpired)?
+  // Without a day restriction nothing does
+  isExpired = () => false,
 }) {
   let active = null; // the Respondent whose diary is in the store
   let epoch = 0; // bumped whenever a login is superseded, so stale answers are dropped
@@ -76,10 +87,25 @@ export function createSync({
     return SYNCED_KEYS.some((key) => now[key] !== before[key]);
   };
 
+  // the server's Diaries minus the expired ones: what the store may be given
+  const withoutExpired = (diaries) =>
+    Object.fromEntries(Object.entries(diaries).filter(([date, diary]) => !isExpired(date, diary)));
+  const liveOnly = (synced) => ({ ...synced, diaries: withoutExpired(synced.diaries) });
+
+  // what to send for `synced` (the store's onboarding and Diaries): the store's
+  // Diaries over what the server last held, so a day the store no longer has
+  // (an expired one) is kept on the server rather than deleted by the push
+  const outgoing = (entry, synced) => ({
+    onboarding: synced.onboarding,
+    diaries: { ...entry.serverDiaries, ...synced.diaries },
+  });
+
   // --- the active Respondent -------------------------------------------------
 
   // Puts a Respondent's diary in the store and starts saving and watching it.
-  // copy: { state, revision, dirty }; the store gets storePayload(copy)
+  // copy: { state, revision, dirty, base, serverDiaries }; the store gets
+  // storePayload(copy). serverDiaries: every Diary the server holds, expired or
+  // not ({} when it has none, or is not known yet - then needsLoad stops a push)
   function attach(id, token, copy) {
     store.dispatch({ type: REPLACE_STATE, payload: storePayload(copy) });
     const entry = {
@@ -88,6 +114,7 @@ export function createSync({
       revision: copy.revision,
       dirty: copy.dirty,
       base: copy.base ?? {},
+      serverDiaries: copy.serverDiaries ?? {},
       refs: syncedRefs(),
       pushTimer: null,
       retryTimer: null,
@@ -169,11 +196,12 @@ export function createSync({
     status.set(SYNC_STATUS.SAVING);
 
     const sent = syncedRefs();
+    const sentToServer = outgoing(entry, sent);
     const result = await pushState({
       ...requestOptions(entry.token),
       baseRevision: entry.revision,
       stateVersion: STATE_VERSION,
-      state: sent,
+      state: sentToServer,
     });
     entry.pushing = false;
     releaseInflight();
@@ -184,7 +212,8 @@ export function createSync({
     switch (result.kind) {
       case 'ok':
         entry.revision = result.revision;
-        entry.base = baseOf(sent.diaries);
+        entry.base = baseOf(sentToServer.diaries);
+        entry.serverDiaries = sentToServer.diaries;
         entry.conflicts = 0;
         retryDelay = retryStartMs;
         entry.dirty = hasChangedSince(sent);
@@ -223,12 +252,17 @@ export function createSync({
         status.set(server.outdated ? SYNC_STATUS.OUTDATED : SYNC_STATUS.REJECTED);
         return;
       }
-      const { state: merged, replacedLocal } = mergeStates(syncedRefs(), server.synced, entry.base);
+      const { state: merged, replacedLocal } = mergeStates(
+        syncedRefs(),
+        liveOnly(server.synced),
+        entry.base
+      );
       saveBackup(storage, entry.id, replacedLocal);
       if (hasAny(replacedLocal)) {
         status.setNotice(noticeAbout(replacedLocal, status.getNotice()));
       }
       entry.base = baseOf(server.synced.diaries);
+      entry.serverDiaries = server.synced.diaries;
       const { currentDate, onboardingStep } = store.getState();
       store.dispatch({ type: REPLACE_STATE, payload: { ...merged, currentDate, onboardingStep } });
     }
@@ -278,6 +312,7 @@ export function createSync({
       revision: entry.revision,
       dirty: entry.dirty,
       base: entry.base,
+      serverDiaries: entry.serverDiaries,
     };
   }
 
@@ -367,12 +402,13 @@ export function createSync({
 
     if (!local || !local.dirty) {
       // nothing here the server lacks: take its copy
-      const state = { ...pick(local?.state, DEVICE_KEYS), ...server.synced };
+      const state = { ...pick(local?.state, DEVICE_KEYS), ...liveOnly(server.synced) };
       attach(id, token, {
         state,
         revision: result.revision,
         dirty: false,
         base: baseOf(server.synced.diaries),
+        serverDiaries: server.synced.diaries,
       });
       status.set(SYNC_STATUS.SAVED);
       return;
@@ -380,7 +416,7 @@ export function createSync({
 
     const { state: merged, replacedLocal } = mergeStates(
       syncedWithDefaults(local.state),
-      server.synced,
+      liveOnly(server.synced),
       local.base
     );
     saveBackup(storage, id, replacedLocal);
@@ -394,6 +430,7 @@ export function createSync({
         revision: result.revision,
         dirty: true,
         base: baseOf(server.synced.diaries), // what the server holds at that revision
+        serverDiaries: server.synced.diaries,
       })
     );
   }
@@ -412,7 +449,7 @@ export function createSync({
       return;
     }
     active = null;
-    const toSend = syncedRefs();
+    const toSend = outgoing(leaving, syncedRefs());
     detach(leaving);
     store.dispatch({ type: REPLACE_STATE, payload: {} });
 

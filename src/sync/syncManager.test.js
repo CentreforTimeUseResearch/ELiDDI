@@ -6,7 +6,13 @@ import { createSession } from '../auth/session';
 import { createStore } from '../store/store';
 import { eliddiReducer } from '../store/eliddiReducer';
 import { STATE_VERSION, STORAGE_KEY } from '../store/persistence';
-import { ADD_ENTRY, DISMISS_ONBOARDING, SET_COMPLETE, SWITCH_DATE } from '../store/actionTypes';
+import {
+  ADD_ENTRY,
+  DISMISS_ONBOARDING,
+  REPLACE_STATE,
+  SET_COMPLETE,
+  SWITCH_DATE,
+} from '../store/actionTypes';
 
 const BACKEND = 'https://diary.example.org';
 const FUTURE = new Date(Date.now() + 60 * 60 * 1000).toISOString();
@@ -117,7 +123,7 @@ const addEntry = (store, date, activity, id = 0) =>
 const activityOn = (store, date) =>
   store.getState().diaries[date]?.timelines[0]?.map((e) => e.activity);
 
-function setup() {
+function setup({ isExpired } = {}) {
   const store = createStore(eliddiReducer);
   const storage = memoryStorage();
   const server = fakeServer();
@@ -139,6 +145,7 @@ function setup() {
     fetchFn: server.fetchFn,
     setTimer: timers.setTimer,
     clearTimer: timers.clearTimer,
+    isExpired,
   });
   sync.start();
 
@@ -168,8 +175,8 @@ function setup() {
       storage.setItem(`${STORAGE_KEY}.${id}.sync`, JSON.stringify({ revision, dirty, base }));
     },
     // a burst of work, then the quiet period that sends it
-    async editAndWait(date, activity) {
-      addEntry(store, date, activity);
+    async editAndWait(date, activity, id = 0) {
+      addEntry(store, date, activity, id);
       await timers.advance(2000);
     },
   };
@@ -1219,5 +1226,154 @@ describe('settle (before logging out)', () => {
     await w.logout();
 
     expect(await w.sync.settle()).toBe(true);
+  });
+});
+
+// #312, epic #294: under a weekday_weekend day restriction an incomplete Diary
+// past its deadline leaves the device but the server keeps its copy. The sync
+// layer is told which Diaries have expired (isExpired); nothing else removes a
+// day from the store, so a day the server has and the store lacks is one of those.
+describe('an expired day', () => {
+  const expired = new Set();
+  const isExpired = (date) => expired.has(date);
+  const onServer = (id = 'A') => w.server.snapshots.get(id)?.state.diaries;
+  const activitiesOnServer = (date, id = 'A') =>
+    onServer(id)?.[date]?.timelines[0]?.map((e) => e.activity);
+
+  beforeEach(() => {
+    expired.clear();
+    expired.add(DAY);
+    w = setup({ isExpired });
+  });
+
+  it('is not put on the device from the server, and nothing is sent for it', async () => {
+    w.server.set(
+      'A',
+      { onboarding: true, diaries: { [DAY]: diaryWith('Old'), [OTHER_DAY]: diaryWith('Now') } },
+      { revision: 3 }
+    );
+
+    await w.login('A');
+
+    expect(Object.keys(w.store.getState().diaries)).toEqual([OTHER_DAY]);
+    expect(w.server.puts()).toHaveLength(0);
+    expect(w.status.get()).toBe(SYNC_STATUS.SAVED);
+  });
+
+  it('stays on the server when the next change is sent', async () => {
+    w.server.set(
+      'A',
+      { onboarding: true, diaries: { [DAY]: diaryWith('Old'), [OTHER_DAY]: diaryWith('Now') } },
+      { revision: 3 }
+    );
+    await w.login('A');
+
+    await w.editAndWait(OTHER_DAY, 'More', 1);
+
+    expect(w.server.puts()).toHaveLength(1);
+    expect(activitiesOnServer(DAY)).toEqual(['Old']);
+    expect(activitiesOnServer(OTHER_DAY)).toEqual(['Now', 'More']);
+  });
+
+  it('stays on the server when this device drops it, as expiry does', async () => {
+    expired.clear();
+    w.server.set(
+      'A',
+      { onboarding: true, diaries: { [DAY]: diaryWith('Old'), [OTHER_DAY]: diaryWith('Now') } },
+      { revision: 3 }
+    );
+    await w.login('A');
+    expect(activityOn(w.store, DAY)).toEqual(['Old']);
+
+    // the day is removed from the device, which is what expiring it does
+    expired.add(DAY);
+    w.store.dispatch({
+      type: REPLACE_STATE,
+      payload: { onboarding: true, diaries: { [OTHER_DAY]: diaryWith('Now') } },
+    });
+    await w.timers.advance(2000);
+
+    expect(w.server.puts()).toHaveLength(1);
+    expect(activitiesOnServer(DAY)).toEqual(['Old']);
+    expect(w.meta('A').base[DAY]).toBe(fingerprint(diaryWith('Old')));
+  });
+
+  it('is neither merged nor reported when this device had unsent changes', async () => {
+    w.seedCopy('A', { diaries: { [OTHER_DAY]: diaryWith('Mine') } }, { revision: 1, dirty: true });
+    w.server.set(
+      'A',
+      { onboarding: true, diaries: { [DAY]: diaryWith('Old'), [OTHER_DAY]: diaryWith('Theirs') } },
+      { revision: 3 }
+    );
+
+    await w.login('A');
+
+    expect(Object.keys(w.store.getState().diaries)).toEqual([OTHER_DAY]);
+    // the day both sides changed is reported, as always; the expired one is not
+    expect(w.status.getNotice().dates).toEqual([OTHER_DAY]);
+    expect(w.server.puts()).toHaveLength(1);
+    expect(activitiesOnServer(DAY)).toEqual(['Old']);
+  });
+
+  it('is kept when another device saved first and the two are merged', async () => {
+    await w.login('A');
+    // another device saved while this one had no idea
+    w.server.set(
+      'A',
+      { onboarding: true, diaries: { [DAY]: diaryWith('Old'), [OTHER_DAY]: diaryWith('Theirs') } },
+      { revision: 5 }
+    );
+
+    await w.editAndWait('2026-08-22', 'Mine');
+
+    expect(Object.keys(w.store.getState().diaries).sort()).toEqual([OTHER_DAY, '2026-08-22']);
+    expect(activitiesOnServer(DAY)).toEqual(['Old']);
+    expect(activitiesOnServer('2026-08-22')).toEqual(['Mine']);
+    expect(w.status.getNotice()).toBeNull();
+  });
+
+  it('is still on the server after logging out', async () => {
+    expired.clear();
+    w.server.set(
+      'A',
+      { onboarding: true, diaries: { [DAY]: diaryWith('Old'), [OTHER_DAY]: diaryWith('Now') } },
+      { revision: 3 }
+    );
+    await w.login('A');
+    expired.add(DAY);
+    w.store.dispatch({
+      type: REPLACE_STATE,
+      payload: { onboarding: true, diaries: { [OTHER_DAY]: diaryWith('Now') } },
+    });
+
+    await w.logout();
+
+    expect(activitiesOnServer(DAY)).toEqual(['Old']);
+  });
+
+  it('is kept on the server by settle() too, before logging out', async () => {
+    expired.clear();
+    w.server.set('A', { onboarding: true, diaries: { [DAY]: diaryWith('Old') } }, { revision: 3 });
+    await w.login('A');
+    expired.add(DAY);
+    w.store.dispatch({ type: REPLACE_STATE, payload: { onboarding: true, diaries: {} } });
+
+    const settled = await w.sync.settle();
+
+    expect(settled).toBe(true);
+    expect(activitiesOnServer(DAY)).toEqual(['Old']);
+  });
+
+  it('adopts a day that isExpired does not name', async () => {
+    expired.clear(); // nothing has expired
+    w.server.set(
+      'A',
+      { onboarding: true, diaries: { [DAY]: diaryWith('Done', 100) } },
+      { revision: 3 }
+    );
+
+    await w.login('A');
+
+    expect(activityOn(w.store, DAY)).toEqual(['Done']);
   });
 });

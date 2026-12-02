@@ -69,6 +69,18 @@ export function getDayDeadline(restriction, dateKey, dayBoundaryMins) {
   ).getTime();
 }
 
+// Has this Diary expired? Under weekday_weekend, an incomplete Diary whose
+// deadline has passed: it has left the window and is removed from the
+// Respondent's device (#307), but the server's copy is kept (#312). A completed
+// Diary never expires. The same answer as getPermittedDays leaving the day out
+// of its list. diary is the store's { timelines, status } (or undefined)
+export function isDayExpired(restriction, diary, dateKey, now, dayBoundaryMins) {
+  if (restriction?.mode !== 'weekday_weekend' || diary?.status === DIARY_STATUS.COMPLETE) {
+    return false;
+  }
+  return now.getTime() >= getDayDeadline(restriction, dateKey, dayBoundaryMins);
+}
+
 const isComplete = (diaries, dateKey) => diaries?.[dateKey]?.status === DIARY_STATUS.COMPLETE;
 
 function item(restriction, dateKey, state, dayBoundaryMins) {

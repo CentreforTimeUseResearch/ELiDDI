@@ -120,6 +120,19 @@ Final submission (`POST /submit`, `ELiDDI_backend#7`) does not depend on the syn
 - **Backend** (`ELiDDI_backend#6`): the `diary_states` table already has `revision` and `state`; it needs `state_version` added (a migration), and the two endpoints above.
 - **Not changed:** the no-JS form cannot log in, so with accounts on it is turned off or warns (#206).
 
+## Expired days (day restriction, #312)
+
+Under a `weekday_weekend` day restriction (epic #294) an incomplete Diary that has left its window is removed from the Respondent's device, but **the server keeps its copy** (decided with the researcher: the front-end copy is deleted, the backend is not). The sync rules above would have undone that: `PUT /state` carries the whole set, so a push without the day deletes it from the server, and the per-date merge, which keeps a day found on only one side, would bring it straight back onto the device.
+
+What the sync layer does instead (`src/sync/syncManager.js`):
+
+- **What is sent** is the store's Diaries over the Diaries the server last held (the last answer to a `GET`, a `409`, or a successful `PUT`). A push therefore never deletes a day. Nothing else removes a Diary from the store (Reset empties one but keeps its date), so a date the server has and the store lacks is an expired one by construction; there is no list of expired days to keep in step.
+- **What is taken from the server** leaves out any Diary `isDayExpired` (`src/utils/permittedDays.js`) says has expired: it is not put in the store at login, and is not merged or reported as replaced on a `409`. The same pure function is what removes a day from the device (#307), so the two cannot disagree.
+- The per-date fingerprints (`base`) still cover every day the server holds, so a later merge can tell which side changed what.
+- With no restriction, or `fixed` or `any`, `isExpired` is never true and none of this changes anything.
+
+Consequences: expiry is the same on every device, because it is a function of the date, the Diary's status and the clock; a device that has not been opened for days shows the day for as long as it takes to open it, then drops it; and a completed Diary never expires, so it is always synced both ways.
+
 ## Open questions
 
 - **Idle timeout and token lifetime** for shared devices: 30 minutes idle and 12 hours are proposals. Lausanne to confirm.

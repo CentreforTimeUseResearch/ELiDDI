@@ -28,6 +28,22 @@ el-dynamic-timeline {
     display: none !important;
   }
 
+  /* "This day is complete, so it cannot be changed": above the timelines,
+     in the flow, so it pushes them down rather than covering them */
+  .view-only-note {
+    flex: none;
+    margin: 0;
+    padding: var(--space-xs) var(--space-sm);
+    font-size: 16px;
+    color: var(--color-ink);
+    background: var(--color-canvas-parchment);
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  .view-only-note[hidden] {
+    display: none;
+  }
+
   #stack-container {
     display: flex;
     flex-direction: column;

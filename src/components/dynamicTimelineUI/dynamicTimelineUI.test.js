@@ -11,7 +11,14 @@ import {
   HIDE_PANEL,
   SET_DESKTOP_LAYOUT,
   ADD_ENTRY,
+  CLEAR_DIARY,
+  SET_COMPLETE,
+  SWITCH_DATE,
 } from '../../store/actionTypes';
+
+// what renderStack() mounted, leaving out the view-only note above it
+const stackOf = (el) =>
+  el.stackContainer.innerHTML.replace(/<p id="view-only-note"[^>]*><\/p>/, '');
 
 describe('DynamicTimelineUI', () => {
   beforeEach(() => {
@@ -88,7 +95,7 @@ describe('DynamicTimelineUI', () => {
 
       el.renderStack();
 
-      expect(el.stackContainer.innerHTML).toBe('<el-timeline-stack></el-timeline-stack>');
+      expect(stackOf(el)).toBe('<el-timeline-stack></el-timeline-stack>');
     });
 
     it('mounts el-horizontal-timeline-stack when isDesktopLayout is true', () => {
@@ -97,9 +104,7 @@ describe('DynamicTimelineUI', () => {
 
       el.renderStack();
 
-      expect(el.stackContainer.innerHTML).toBe(
-        '<el-horizontal-timeline-stack></el-horizontal-timeline-stack>'
-      );
+      expect(stackOf(el)).toBe('<el-horizontal-timeline-stack></el-horizontal-timeline-stack>');
     });
   });
 
@@ -192,23 +197,19 @@ describe('DynamicTimelineUI', () => {
 
       el.onStoreUpdate();
 
-      expect(el.stackContainer.innerHTML).toBe(
-        '<el-horizontal-timeline-stack></el-horizontal-timeline-stack>'
-      );
+      expect(stackOf(el)).toBe('<el-horizontal-timeline-stack></el-horizontal-timeline-stack>');
     });
 
     it('swaps from the vertical to the horizontal stack when isDesktopLayout turns true', () => {
       appStore.dispatch({ type: SET_DESKTOP_LAYOUT, payload: false });
       const el = createUnmounted();
       el.onStoreUpdate();
-      expect(el.stackContainer.innerHTML).toBe('<el-timeline-stack></el-timeline-stack>');
+      expect(stackOf(el)).toBe('<el-timeline-stack></el-timeline-stack>');
 
       appStore.dispatch({ type: SET_DESKTOP_LAYOUT, payload: true });
       el.onStoreUpdate();
 
-      expect(el.stackContainer.innerHTML).toBe(
-        '<el-horizontal-timeline-stack></el-horizontal-timeline-stack>'
-      );
+      expect(stackOf(el)).toBe('<el-horizontal-timeline-stack></el-horizontal-timeline-stack>');
     });
 
     it('does not re-render the stack container on an update where isDesktopLayout is unchanged', () => {
@@ -367,6 +368,98 @@ describe('DynamicTimelineUI', () => {
 
       expect(el.loginDialogActions.open).not.toHaveBeenCalled();
       expect(el.loginDialogActions.close).not.toHaveBeenCalled();
+    });
+  });
+
+  // #318, epic #294: a completed Diary under a weekday_weekend day restriction
+  // is view-only; the page says so above the timelines, and Reset cannot clear it
+  describe('a completed Diary under a weekday_weekend restriction', () => {
+    const realGlobals = globalThis.GLOBALS;
+    const DAY = '2020-01-01';
+
+    function restrict(restriction) {
+      globalThis.GLOBALS = {
+        DATA: {
+          ...realGlobals.DATA,
+          general: { ...realGlobals.DATA.general, day_restriction: restriction },
+        },
+      };
+    }
+
+    function rendered() {
+      const el = document.createElement('el-dynamic-timeline');
+      el.render();
+      el.renderStack();
+      return el;
+    }
+
+    beforeEach(() => {
+      appStore.dispatch({ type: SWITCH_DATE, payload: DAY });
+      appStore.dispatch({ type: CLEAR_DIARY, payload: { date: DAY } });
+      appStore.dispatch({
+        type: ADD_ENTRY,
+        payload: {
+          date: DAY,
+          dimensionIndex: 0,
+          id: 1,
+          startOffsetMins: 0,
+          endOffsetMins: 10,
+          activity: 'x',
+        },
+      });
+      appStore.dispatch({ type: SET_COMPLETE, payload: { date: DAY } });
+    });
+
+    afterEach(() => {
+      globalThis.GLOBALS = realGlobals; // first: CLEAR_DIARY is refused while view-only
+      appStore.dispatch({ type: CLEAR_DIARY, payload: { date: DAY } });
+    });
+
+    it('says so above the timelines', () => {
+      restrict({ mode: 'weekday_weekend' });
+      const el = rendered();
+
+      el.syncViewOnlyNote();
+
+      const note = el.querySelector('#view-only-note');
+      expect(note.hidden).toBe(false);
+      expect(note.textContent).toBe('This day is complete, so it cannot be changed.');
+      expect(note.nextElementSibling.localName).toBe('el-timeline-stack');
+    });
+
+    it('says nothing for a day that can be changed, or without a restriction', () => {
+      restrict({ mode: 'any' });
+      const el = rendered();
+
+      el.syncViewOnlyNote();
+
+      expect(el.querySelector('#view-only-note').hidden).toBe(true);
+      expect(el.querySelector('#view-only-note').textContent).toBe('');
+    });
+
+    it('clears the note when the Respondent moves to a day that can be changed', () => {
+      restrict({ mode: 'weekday_weekend' });
+      const el = rendered();
+      el.syncViewOnlyNote();
+
+      appStore.dispatch({ type: SWITCH_DATE, payload: '2020-01-02' });
+      el.syncViewOnlyNote();
+
+      expect(el.querySelector('#view-only-note').hidden).toBe(true);
+    });
+
+    it('does not clear the Diary on Reset, closes the dialog and says why', () => {
+      restrict({ mode: 'weekday_weekend' });
+      appStore.dispatch({ type: SHOW_PANEL, payload: 'reset' });
+      const el = rendered();
+
+      el.clearCurrentDiary();
+
+      expect(appStore.getState().diaries[DAY].timelines[0]).toHaveLength(1);
+      expect(appStore.getState().uipanel).toBeUndefined();
+      expect(document.querySelector('.announcer').textContent).toContain(
+        'This day is complete, so it cannot be reset.'
+      );
     });
   });
 });

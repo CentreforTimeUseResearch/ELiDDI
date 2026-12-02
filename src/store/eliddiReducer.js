@@ -1,6 +1,7 @@
 import { combineReducers } from './store';
 import { DIARY_STATUS } from './diaryStatus';
 import { getCurrentDiaryDateKey } from '../utils/time';
+import { isDiaryViewOnly } from '../utils/viewOnly';
 import { PERSISTED_KEYS } from './persistence';
 import {
   RESET_ONBOARDING,
@@ -177,10 +178,29 @@ const diary = (state = { timelines: [], status: DIARY_STATUS.IN_PROGRESS }, acti
   };
 };
 
+// the actions that change a Diary's Entries or put it back in progress. A
+// view-only Diary (utils/viewOnly.js: completed, under a weekday_weekend day
+// restriction) refuses them, whatever dispatches them. SET_COMPLETE and
+// REPLACE_STATE are not here: finishing a Diary, and a login or server
+// snapshot replacing the state wholesale, are not edits
+const EDITS = new Set([ADD_ENTRY, UPDATE_ENTRY, DELETE_ENTRY, CLEAR_DIARY, RESET_STATUS]);
+
 // all Diaries, keyed by date (YYYY-MM-DD)
 const diaries = (state = {}, action) => {
   const dateKey = action?.payload?.date;
   if (!dateKey) return state;
+  if (EDITS.has(action.type) && isDiaryViewOnly(state[dateKey])) {
+    return state;
+  }
+  // ADD_TIMELINE empties a Timeline, so it is refused for one that exists; a
+  // Timeline that is missing may still be made (the Timeline asks for it)
+  if (
+    action.type === ADD_TIMELINE &&
+    isDiaryViewOnly(state[dateKey]) &&
+    state[dateKey].timelines[action.payload.dimensionIndex]
+  ) {
+    return state;
+  }
   switch (action?.type) {
     case ADD_TIMELINE:
     case ADD_ENTRY:

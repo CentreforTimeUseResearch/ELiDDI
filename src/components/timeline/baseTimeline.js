@@ -11,6 +11,9 @@ import { EntryCommands, formatOverlapMessage } from './entryCommands';
 import { SVGNS, MINUTES_PER_DAY, MIN_ENTRY_DURATION_MINS } from './timelineConstants';
 import { guardUnsavedEdits } from '../../utils/unsavedEdits';
 import { dimension, dimensions } from '../../config/appConfig';
+import { isDiaryViewOnly } from '../../utils/viewOnly';
+import { announce } from '../../utils/announce';
+import { t } from '../../i18n/i18n';
 
 const INDEX = 'index';
 
@@ -233,6 +236,8 @@ export class BaseTimeline extends TinyBase {
       isPanelOpen: () => this.store.getState().uipanel === 'details',
       isSingleChoice: () => this.isSingleChoiceDimension,
       getNowLimitMins: () => getNowLimitOffsetMins(this.currentDate),
+      isViewOnly: () => this.viewOnly,
+      onViewOnly: () => this.refuseIfViewOnly(),
       onOpenEntry: (entry) => this.openEntryFromKeyboard(entry),
       onCreateAt: (anchorMins) => this.createAtFromKeyboard(anchorMins),
       onShortcut: (shortcut) => this.onShortcut(shortcut),
@@ -288,6 +293,22 @@ export class BaseTimeline extends TinyBase {
     this.keyboard?.focusCursor();
   }
 
+  // A completed Diary under a weekday_weekend day restriction can be looked at
+  // but not changed (utils/viewOnly.js). The store refuses the changes anyway;
+  // this is what stops a gesture starting and tells the Respondent why
+  get viewOnly() {
+    return isDiaryViewOnly(this.store.getState().diaries?.[this.currentDate]);
+  }
+
+  // -> whether the Diary is view-only, saying so (politely, in words) when it is
+  refuseIfViewOnly() {
+    if (!this.viewOnly) {
+      return false;
+    }
+    announce(t('timeline.viewOnly'));
+    return true;
+  }
+
   // Enter on an Entry: the same as clicking it, then focus goes into the panel
   openEntryFromKeyboard(entry) {
     this.openEntryGuarded(entry, () => this.panelActions.focus?.());
@@ -297,6 +318,9 @@ export class BaseTimeline extends TinyBase {
   // Respondent is asked first if it would): the Timeline's own selection and
   // block change only then
   openEntryGuarded(entry, afterOpen) {
+    if (this.refuseIfViewOnly()) {
+      return;
+    }
     guardUnsavedEdits({ dimensionIndex: this.dimensionIndex }, () => {
       this.createPreview.hide(); // opening an Entry ends any new-Entry block
       this.selectedID = entry.id;
@@ -307,6 +331,9 @@ export class BaseTimeline extends TinyBase {
 
   // Enter on an empty slot: the same as clicking it -> whether anything opened
   createAtFromKeyboard(anchorMins) {
+    if (this.refuseIfViewOnly()) {
+      return false;
+    }
     const span = this.defaultSpanAt(anchorMins);
     if (!span) {
       this.createPreview.flashNoRoom(anchorMins);
@@ -339,6 +366,9 @@ export class BaseTimeline extends TinyBase {
   // opens the details panel for a new Entry spanning `span`, and keeps a
   // provisional block on the Timeline until the panel closes (saved or not)
   startNewEntry({ startOffsetMins, endOffsetMins, atLimit }) {
+    if (this.refuseIfViewOnly()) {
+      return;
+    }
     // only once nothing unsaved would be lost by it: the block and the
     // selection change then, not before
     guardUnsavedEdits({ dimensionIndex: this.dimensionIndex }, () => {
@@ -491,6 +521,11 @@ export class BaseTimeline extends TinyBase {
     // each controller acts only on its own kind of press (an Entry or a
     // handle -> resize; empty time -> create)
     this.listen(svg, 'pointerdown', (e) => {
+      // a press only starts a drag (create, move, resize) on a Diary that can be
+      // changed; on a view-only one a click still says why (onTimelineClick)
+      if (this.viewOnly) {
+        return;
+      }
       this.resizeController.onEntryPointerDown(e);
       this.createController.onPointerDown(e);
     });
@@ -515,9 +550,16 @@ export class BaseTimeline extends TinyBase {
     // touchstart/touchmove preventDefault() forces main-thread arbitration
     // and is honoured regardless - Pointer Events alone weren't enough (a
     // pointercancel fired on the first drag after a fresh long-press)
-    this.listen(svg, 'touchstart', (e) => this.resizeController.handleTouchStart(e), {
-      passive: false,
-    });
+    this.listen(
+      svg,
+      'touchstart',
+      (e) => {
+        if (!this.viewOnly) {
+          this.resizeController.handleTouchStart(e);
+        }
+      },
+      { passive: false }
+    );
     this.listen(
       svg,
       'touchmove',

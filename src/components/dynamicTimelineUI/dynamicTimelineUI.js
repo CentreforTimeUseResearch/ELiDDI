@@ -19,6 +19,8 @@ import {
 } from '../../store/actionTypes';
 import { watchDesktopBreakpoint } from '../../utils/breakpoint';
 import { keepOnReachableDay } from '../../utils/navigation';
+import { isDiaryViewOnly } from '../../utils/viewOnly';
+import { announce } from '../../utils/announce';
 import { accounts as serverAccounts } from '../../config/appConfig';
 import { appSession } from '../../auth/session';
 import { appSyncStatus, BLOCKS_DIARY } from '../../sync/syncStatus';
@@ -115,10 +117,33 @@ export class DynamicTimelineUI extends TinyBase {
       this.isDesktopLayout = isDesktopLayout;
       this.renderStack();
     }
+    this.syncViewOnlyNote();
+  }
+
+  // A completed Diary under a weekday_weekend day restriction is view-only
+  // (utils/viewOnly.js). Said in words above the timelines, not only by the
+  // controls being inert. The note is part of what renderStack() mounts, so it
+  // is looked for each time rather than kept
+  syncViewOnlyNote() {
+    const note = this.querySelector('#view-only-note');
+    if (!note) {
+      return;
+    }
+    const { diaries, currentDate } = this.store.getState();
+    const viewOnly = isDiaryViewOnly(diaries?.[currentDate]);
+    note.hidden = !viewOnly;
+    note.textContent = viewOnly ? t('timeline.viewOnly') : '';
   }
 
   // the Respondent confirmed the Navbar's Reset: empty the viewed day's Diary
   clearCurrentDiary() {
+    const { diaries, currentDate } = this.store.getState();
+    if (isDiaryViewOnly(diaries?.[currentDate])) {
+      // the store would refuse it; say so rather than close the dialog as if it had worked
+      this.store.dispatch({ type: HIDE_PANEL });
+      announce(t('resetDialog.viewOnly'));
+      return;
+    }
     this.store.dispatch({
       type: CLEAR_DIARY,
       payload: { date: this.store.getState().currentDate },
@@ -130,9 +155,12 @@ export class DynamicTimelineUI extends TinyBase {
   // touches the rest of the tree (el-nav-bar, the dialogs), unlike
   // re-running the whole render() would
   renderStack() {
-    this.stackContainer.innerHTML = this.isDesktopLayout
-      ? '<el-horizontal-timeline-stack></el-horizontal-timeline-stack>'
-      : '<el-timeline-stack></el-timeline-stack>';
+    const note = '<p id="view-only-note" class="view-only-note" role="status" hidden></p>';
+    this.stackContainer.innerHTML =
+      note +
+      (this.isDesktopLayout
+        ? '<el-horizontal-timeline-stack></el-horizontal-timeline-stack>'
+        : '<el-timeline-stack></el-timeline-stack>');
   }
 
   // only present when the study turns on server accounts; the Respondent cannot

@@ -65,6 +65,13 @@ el-date-picker {
     font-weight: bold;
   }
 
+  /* a fixed day that has not arrived: text saying when it opens, not a button */
+  .day-upcoming {
+    cursor: default;
+    display: flex;
+    align-items: center;
+  }
+
   .day-choice:focus-visible {
     outline: 2px solid var(--color-primary-focus);
     outline-offset: 2px;

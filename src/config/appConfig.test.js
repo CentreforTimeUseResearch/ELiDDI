@@ -8,6 +8,7 @@ import {
   language,
   primaryRedirectUrl,
   accounts,
+  dayRestriction,
 } from './appConfig';
 
 // vitest.setup.js provides the real config/config.json as GLOBALS; these
@@ -50,5 +51,36 @@ describe('appConfig', () => {
       DATA: { general: { server_accounts: true, backend_url: 'https://api.example.org/' } },
     };
     expect(accounts()).toEqual({ enabled: true, backendUrl: 'https://api.example.org' });
+  });
+
+  // epic #294
+  describe('dayRestriction', () => {
+    const withRestriction = (restriction) => {
+      globalThis.GLOBALS = {
+        DATA: { ...realGlobals.DATA, general: { ...realGlobals.DATA.general, ...restriction } },
+      };
+    };
+
+    it('is null when the config has none, which is the committed config', () => {
+      expect(dayRestriction()).toBeNull();
+    });
+
+    it('is null for mode any, so any and absent cannot be told apart by callers', () => {
+      withRestriction({ day_restriction: { mode: 'any' } });
+      expect(dayRestriction()).toBeNull();
+    });
+
+    it.each([
+      [{ mode: 'fixed', fixed_days: ['2026-03-10', '2026-03-14'] }],
+      [{ mode: 'weekday_weekend', cutoff_date: '2026-04-30' }],
+    ])('is the restriction itself for %j', (restriction) => {
+      withRestriction({ day_restriction: restriction });
+      expect(dayRestriction()).toBe(restriction);
+    });
+
+    it('tolerates a missing GLOBALS', () => {
+      globalThis.GLOBALS = undefined;
+      expect(dayRestriction()).toBeNull();
+    });
   });
 });

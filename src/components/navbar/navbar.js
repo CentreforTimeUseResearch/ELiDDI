@@ -4,14 +4,9 @@ import '../syncStatus/syncStatus.js';
 import { TinyBase } from '../base';
 import { RESET_ONBOARDING, SHOW_PANEL } from '../../store/actionTypes';
 import { DIARY_STATUS } from '../../store/diaryStatus';
-import {
-  formatDateKeyAsDDMMYYYY,
-  formatDateKeyAsLongDate,
-  addDaysToDateKey,
-  getCurrentDiaryDateKey,
-} from '../../utils/time';
+import { formatDateKeyAsDDMMYYYY, formatDateKeyAsLongDate } from '../../utils/time';
 import { announce, ensureAnnouncer } from '../../utils/announce';
-import { dayBefore, stepDay } from '../../utils/navigation';
+import { adjacentDay, restrictedDays, stepDay } from '../../utils/navigation';
 import { getDayStatus } from '../../utils/dayStatus';
 import { appSyncStatus, SYNC_STATUS } from '../../sync/syncStatus';
 import { accounts, dimensions } from '../../config/appConfig';
@@ -33,9 +28,13 @@ const MENU_ITEMS = [
   { label: 'navbar.menu.logout', buttonClass: 'logout-button', accountsOnly: true },
 ];
 
-// why Next day can't be used right now - shown as text (the title,
-// and a description the screen reader reads), not just by dimming the button
+// why Previous / Next day can't be used right now - shown as text (the title,
+// and a description the screen reader reads), not just by dimming the button.
+// Without a restriction Next is only ever off on today, which is a different
+// reason from a study's day restriction having no later day to open
 const NEXT_DAY_REASON = 'navbar.nextDayReason';
+const NEXT_DAY_REASON_RESTRICTED = 'navbar.nextDayReasonRestricted';
+const PREVIOUS_DAY_REASON = 'navbar.previousDayReason';
 
 export { getDayStatus };
 
@@ -92,7 +91,7 @@ export class Navbar extends TinyBase {
     this.querySelector('.date-text').innerHTML =
       `<span class="date-label">${t('navbar.selectedDay')}</span>${formatDateKeyAsDDMMYYYY(currentDate)} <u>${t('navbar.changeDate')}</u>`;
     this.querySelector('.day-status').textContent = getDayStatus(diaries[currentDate]);
-    this.updateDayButtons(currentDate, getCurrentDiaryDateKey());
+    this.updateDayButtons();
     // however the day changed (a button, the date picker, anything else) it is
     // said, as focus stays where it was: the buttons stay in reach to be
     // pressed again, and the picker's dialog returns focus to the date button
@@ -102,23 +101,34 @@ export class Navbar extends TinyBase {
     }
   }
 
-  // names each button for where it goes, and says why Next / Today are off
-  updateDayButtons(currentDate, today) {
+  // names each button for where it goes, and says why Previous / Next are off
+  updateDayButtons() {
+    const restricted = restrictedDays(this.store) !== null;
+    const previous = adjacentDay(this.store, -1);
+    const next = adjacentDay(this.store, 1);
+    this.setDayButton(
+      '.previous-day-button',
+      '.previous-day-reason',
+      previous === null,
+      PREVIOUS_DAY_REASON
+    );
     this.querySelector('.previous-day-button').setAttribute(
       'aria-label',
-      t('navbar.previousDayLabel', {
-        date: formatDateKeyAsLongDate(dayBefore(currentDate, today)),
-      })
+      previous === null
+        ? t('navbar.previousDayDisabledLabel')
+        : t('navbar.previousDayLabel', { date: formatDateKeyAsLongDate(previous) })
     );
-    const nextDisabled = currentDate >= today;
-    this.setDayButton('.next-day-button', '.next-day-reason', nextDisabled, NEXT_DAY_REASON);
+    this.setDayButton(
+      '.next-day-button',
+      '.next-day-reason',
+      next === null,
+      restricted ? NEXT_DAY_REASON_RESTRICTED : NEXT_DAY_REASON
+    );
     this.querySelector('.next-day-button').setAttribute(
       'aria-label',
-      nextDisabled
+      next === null
         ? t('navbar.nextDayDisabledLabel')
-        : t('navbar.nextDayLabel', {
-            date: formatDateKeyAsLongDate(addDaysToDateKey(currentDate, 1)),
-          })
+        : t('navbar.nextDayLabel', { date: formatDateKeyAsLongDate(next) })
     );
   }
 
@@ -231,7 +241,8 @@ export class Navbar extends TinyBase {
                 <span></span>
             </button>
             <div class="day-controls" role="group" aria-label="${t('navbar.changeDay')}">
-                <button class="day-button previous-day-button" type="button"><span aria-hidden="true">&lsaquo;</span></button>
+                <button class="day-button previous-day-button" type="button" aria-describedby="previous-day-reason-${this.instanceId}"><span aria-hidden="true">&lsaquo;</span></button>
+                <span id="previous-day-reason-${this.instanceId}" class="previous-day-reason sr-only"></span>
                 <button class="reset-to-div date-indicator change-date-button" type="button">
                     <span class="date-text"></span>
                     <span class="day-status"></span>

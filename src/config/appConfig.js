@@ -55,6 +55,14 @@ export function primaryRedirectUrl() {
   return data()?.general?.primary_redirect_url;
 }
 
+// general.day_restriction (epic #294): the study's limit on which Diary days
+// can be filled in, or null for none. Absent, or mode 'any', is none, so a
+// config that predates the setting behaves exactly as before
+export function dayRestriction() {
+  const restriction = data()?.general?.day_restriction;
+  return restriction && restriction.mode !== 'any' ? restriction : null;
+}
+
 // -> { enabled, backendUrl } for a study config. Accounts are off unless the
 // config explicitly says true (and names a backend), so a config that predates
 // the setting behaves exactly as before. Takes the config as an argument for

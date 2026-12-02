@@ -146,6 +146,7 @@ export default {
   'datePicker.label': 'Choose date:',
   'datePicker.daysLabel': 'Days in this diary',
   'datePicker.dayStatus': '{date}: {status}',
+  'datePicker.dayUpcoming': '{date}: not open yet, opens on {day}',
 
   'detailsPanel.save': 'Save',
   'detailsPanel.delete': 'Delete',
@@ -208,6 +209,9 @@ export default {
   'navbar.nextDayLabel': 'Next day, {date}',
   'navbar.nextDayDisabledLabel': 'Next day',
   'navbar.nextDayReason': "You can't fill in days that haven't happened",
+  'navbar.nextDayReasonRestricted': 'There is no later day you can open',
+  'navbar.previousDayDisabledLabel': 'Previous day',
+  'navbar.previousDayReason': 'There is no earlier day you can open',
   'navbar.status.complete': 'Complete',
   'navbar.status.inProgress': 'In progress',
   'navbar.status.notStarted': 'Not started',

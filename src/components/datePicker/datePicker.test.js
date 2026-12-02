@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DatePicker } from './datePicker';
 import { appStore } from '../../store/appStore';
 import {
@@ -153,6 +153,149 @@ describe('DatePicker', () => {
       });
 
       expect(Object.fromEntries(choices(el))['2026-08-21']).toBe('21/08/2026: In progress');
+    });
+  });
+});
+
+// epic #294, #304: under a study's day restriction the date dialog lists only
+// the days the study allows. March 2026: the 9th is a Monday, the 14th a Saturday.
+describe('DatePicker under a day restriction', () => {
+  const realGlobals = globalThis.GLOBALS;
+  const restrict = (restriction) => {
+    globalThis.GLOBALS = {
+      DATA: {
+        ...realGlobals.DATA,
+        general: { ...realGlobals.DATA.general, day_restriction: restriction },
+      },
+    };
+  };
+  const key = (day) => `2026-03-${String(day).padStart(2, '0')}`;
+  const mount = () => {
+    const el = document.createElement('el-date-picker');
+    document.body.appendChild(el);
+    return el;
+  };
+  const buttons = (el) => [...el.querySelectorAll('[data-day]')].map((b) => b.dataset.day);
+
+  beforeEach(() => {
+    if (!customElements.get('el-date-picker')) {
+      customElements.define('el-date-picker', DatePicker);
+    }
+    document.body.innerHTML = '';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 2, 12, 12, 0));
+    // the store is shared with the tests above: no day may be left complete,
+    // which would lock a kind of day out
+    Object.keys(appStore.getState().diaries).forEach((date) =>
+      appStore.dispatch({ type: CLEAR_DIARY, payload: { date } })
+    );
+    appStore.dispatch({ type: SWITCH_DATE, payload: key(10) });
+  });
+
+  afterEach(() => {
+    globalThis.GLOBALS = realGlobals;
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  describe('weekday_weekend', () => {
+    beforeEach(() => restrict({ mode: 'weekday_weekend' }));
+
+    it('lists today and the two days before, each with its status, and no other day', () => {
+      const el = mount();
+
+      expect(buttons(el)).toEqual([key(10), key(11), key(12)]);
+      expect(el.querySelector('[data-day="2026-03-11"]').textContent.trim()).toBe(
+        '11/03/2026: Not started'
+      );
+    });
+
+    it('has no native date input, which cannot offer just those days', () => {
+      const el = mount();
+
+      expect(el.querySelector('[data-date-picker]')).toBeNull();
+      expect(el.querySelector('input[type="date"]')).toBeNull();
+    });
+
+    it('marks the day showing', () => {
+      const el = mount();
+
+      expect(el.querySelector('[aria-current="date"]').dataset.day).toBe(key(10));
+    });
+
+    it('switches to a day when it is chosen', () => {
+      const el = mount();
+
+      el.querySelector('[data-day="2026-03-12"]').click();
+
+      expect(appStore.getState().currentDate).toBe(key(12));
+    });
+
+    it('refuses a day outside the window, even when scripted, and says why on the console', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const el = mount();
+
+      el.switchDate(key(1));
+      el.switchDate(key(13));
+
+      expect(appStore.getState().currentDate).toBe(key(10));
+      expect(error).toHaveBeenCalledWith('Cannot select a day the study does not allow');
+    });
+
+    it('lists a complete day that has left the window, so it can be looked at (a Saturday, so the weekdays stay open)', () => {
+      appStore.dispatch({ type: ADD_TIMELINE, payload: { dimensionIndex: 0, date: key(7) } });
+      appStore.dispatch({ type: SET_COMPLETE, payload: { date: key(7) } });
+
+      const el = mount();
+
+      expect(buttons(el)).toEqual([key(7), key(10), key(11), key(12)]);
+      expect(el.querySelector('[data-day="2026-03-07"]').textContent.trim()).toBe(
+        '07/03/2026: Complete'
+      );
+
+      appStore.dispatch({ type: CLEAR_DIARY, payload: { date: key(7) } });
+    });
+  });
+
+  describe('fixed', () => {
+    beforeEach(() => restrict({ mode: 'fixed', fixed_days: [key(14), key(10)] }));
+
+    it('lists the open day as a button and the day that has not arrived as text saying when it opens', () => {
+      const el = mount();
+
+      expect(buttons(el)).toEqual([key(10)]);
+      const items = [...el.querySelectorAll('.day-choices li')].map((li) => li.textContent.trim());
+      expect(items).toEqual([
+        '10/03/2026: Not started',
+        '14/03/2026: not open yet, opens on Saturday 14 March',
+      ]);
+    });
+
+    it('cannot switch to the day that has not arrived', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const el = mount();
+
+      el.switchDate(key(14));
+
+      expect(appStore.getState().currentDate).toBe(key(10));
+    });
+
+    it('lists both as buttons once the second has arrived', () => {
+      vi.setSystemTime(new Date(2026, 2, 14, 12, 0));
+
+      const el = mount();
+
+      expect(buttons(el)).toEqual([key(10), key(14)]);
+    });
+  });
+
+  describe('without a restriction', () => {
+    it('still has the native date input and the max', () => {
+      restrict({ mode: 'any' });
+
+      const el = mount();
+
+      expect(el.querySelector('[data-date-picker]').max).toBe('2026-03-12');
     });
   });
 });

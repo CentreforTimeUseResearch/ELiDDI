@@ -18,6 +18,7 @@ import {
   SET_DESKTOP_LAYOUT,
 } from '../../store/actionTypes';
 import { watchDesktopBreakpoint } from '../../utils/breakpoint';
+import { keepOnReachableDay } from '../../utils/navigation';
 import { accounts as serverAccounts } from '../../config/appConfig';
 import { appSession } from '../../auth/session';
 import { appSyncStatus, BLOCKS_DIARY } from '../../sync/syncStatus';
@@ -43,6 +44,8 @@ export class DynamicTimelineUI extends TinyBase {
   connectedCallback() {
     super.connectedCallback();
     this.registerCleanup(this.store.subscribe(this.onStoreUpdate.bind(this)));
+    // under a day restriction, never stay on a day that cannot be opened
+    this.registerCleanup(keepOnReachableDay(this.store));
     this.registerCleanup(
       watchDesktopBreakpoint((matches) =>
         this.store.dispatch({ type: SET_DESKTOP_LAYOUT, payload: matches })

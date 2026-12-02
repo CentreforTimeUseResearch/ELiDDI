@@ -1,7 +1,13 @@
 import { TinyBase } from '../base';
 import { HIDE_PANEL, SWITCH_DATE } from '../../store/actionTypes';
-import { getCurrentDiaryDateKey, formatDateKeyAsDDMMYYYY } from '../../utils/time';
+import {
+  getCurrentDiaryDateKey,
+  formatDateKeyAsDDMMYYYY,
+  formatDateKeyAsLongDate,
+} from '../../utils/time';
 import { getDayStatus } from '../../utils/dayStatus';
+import { isDateReachable, restrictedDays } from '../../utils/navigation';
+import { DAY_STATE } from '../../utils/permittedDays';
 import { guardUnsavedEdits } from '../../utils/unsavedEdits';
 import { t } from '../../i18n/i18n';
 import './datePicker.css';
@@ -46,6 +52,10 @@ export class DatePicker extends TinyBase {
   // the days this diary has (any entered, plus today), newest last, each with
   // its status - a native date input cannot show that
   daysMarkup() {
+    const restricted = restrictedDays(this.store);
+    if (restricted !== null) {
+      return this.restrictedDaysMarkup(restricted);
+    }
     const { diaries } = this.store.getState();
     const today = getCurrentDiaryDateKey();
     const days = [...new Set([...Object.keys(diaries ?? {}), today, this.currentDate])]
@@ -63,17 +73,43 @@ export class DatePicker extends TinyBase {
       .join('');
   }
 
+  // under a day restriction: exactly the days the study allows, each with its
+  // status. A fixed day that has not arrived is listed, but as text saying when
+  // it opens, not as a button
+  restrictedDaysMarkup(days) {
+    const { diaries } = this.store.getState();
+    return days
+      .map(({ dateKey, state }) => {
+        const date = formatDateKeyAsDDMMYYYY(dateKey);
+        if (state === DAY_STATE.UPCOMING) {
+          const label = t('datePicker.dayUpcoming', {
+            date,
+            day: formatDateKeyAsLongDate(dateKey),
+          });
+          return `<li><span class="day-choice day-upcoming">${label}</span></li>`;
+        }
+        const label = t('datePicker.dayStatus', { date, status: getDayStatus(diaries?.[dateKey]) });
+        return `<li><button type="button" class="reset-to-div day-choice" data-day="${dateKey}"${dateKey === this.currentDate ? ' aria-current="date"' : ''}>${label}</button></li>`;
+      })
+      .join('');
+  }
+
   switchDate(dateKey) {
     if (typeof dateKey !== 'string' || !dateKey) {
       console.error('Problem with date picker value');
       return;
     }
 
-    if (dateKey > getCurrentDiaryDateKey()) {
+    if (!isDateReachable(this.store, dateKey)) {
       // the max attribute keeps the native picker UI from offering future
       // dates, but a typed/scripted value can still get through - reject
-      // it and reset the input back to the last valid date
-      console.error('Cannot select a future date');
+      // it and reset the input back to the last valid date. Under a day
+      // restriction the same goes for any day the study does not allow
+      console.error(
+        restrictedDays(this.store) === null
+          ? 'Cannot select a future date'
+          : 'Cannot select a day the study does not allow'
+      );
       this.render();
       return;
     }
@@ -100,8 +136,11 @@ export class DatePicker extends TinyBase {
 
   render() {
     this.daysShown = this.daysMarkup();
-    this.innerHTML = `
-            <div class="el-form-group width-adjust">
+    // a native date input cannot offer just a set of days, so under a day
+    // restriction the list below is the only way to choose
+    const dateInput =
+      restrictedDays(this.store) === null
+        ? `<div class="el-form-group width-adjust">
                 <label class="el-label" for="date-picker">${t('datePicker.label')}</label>
                 <input
                   type="date"
@@ -112,7 +151,10 @@ export class DatePicker extends TinyBase {
                   value="${this.currentDate}"
                   max="${getCurrentDiaryDateKey()}"
                 />
-            </div>
+            </div>`
+        : '';
+    this.innerHTML = `
+            ${dateInput}
             <ul class="day-choices" aria-label="${t('datePicker.daysLabel')}">${this.daysShown}</ul>
         `;
     this.assignEventHandlers();

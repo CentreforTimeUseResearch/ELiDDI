@@ -706,3 +706,112 @@ describe('Navbar', () => {
     });
   });
 });
+
+// epic #294, #304: Previous and Next go to the nearest day the study allows,
+// and say in words when there is none. March 2026: the 9th is a Monday.
+describe('Navbar day controls under a day restriction', () => {
+  const realGlobals = globalThis.GLOBALS;
+  const restrict = (restriction) => {
+    globalThis.GLOBALS = {
+      DATA: {
+        ...realGlobals.DATA,
+        general: { ...realGlobals.DATA.general, day_restriction: restriction },
+      },
+    };
+  };
+  const key = (day) => `2026-03-${String(day).padStart(2, '0')}`;
+  const previous = (el) => el.querySelector('.previous-day-button');
+  const next = (el) => el.querySelector('.next-day-button');
+  const isDisabled = (button) => button.getAttribute('aria-disabled') === 'true';
+  const reasonOf = (el, button) =>
+    el.querySelector(`#${button.getAttribute('aria-describedby')}`)?.textContent;
+  const mount = () => {
+    const el = document.createElement('el-nav-bar');
+    document.body.appendChild(el);
+    return el;
+  };
+
+  beforeEach(() => {
+    if (!customElements.get('el-nav-bar')) {
+      customElements.define('el-nav-bar', Navbar);
+    }
+    document.body.innerHTML = '';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 2, 11, 12, 0)); // Wednesday
+    appStore.dispatch({ type: HIDE_PANEL });
+    // the store is shared with the tests above: no day may be left complete,
+    // which would lock a kind of day out
+    Object.keys(appStore.getState().diaries).forEach((date) =>
+      appStore.dispatch({ type: CLEAR_DIARY, payload: { date } })
+    );
+  });
+
+  afterEach(() => {
+    globalThis.GLOBALS = realGlobals;
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('weekday_weekend: Previous stops at the edge of the window, with the reason as text', () => {
+    restrict({ mode: 'weekday_weekend' });
+    appStore.dispatch({ type: SWITCH_DATE, payload: key(10) });
+    const el = mount();
+    expect(isDisabled(previous(el))).toBe(false);
+    expect(previous(el).getAttribute('aria-label')).toBe('Previous day, Monday 9 March');
+
+    previous(el).click();
+
+    expect(appStore.getState().currentDate).toBe(key(9));
+    expect(isDisabled(previous(el))).toBe(true);
+    expect(previous(el).getAttribute('aria-label')).toBe('Previous day');
+    expect(reasonOf(el, previous(el))).toBe('There is no earlier day you can open');
+    expect(previous(el).title).toBe('There is no earlier day you can open');
+  });
+
+  it('does nothing when Previous is disabled, however it is activated', () => {
+    restrict({ mode: 'weekday_weekend' });
+    appStore.dispatch({ type: SWITCH_DATE, payload: key(9) });
+    const el = mount();
+    const dispatch = vi.spyOn(appStore, 'dispatch');
+
+    previous(el).click();
+
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(appStore.getState().currentDate).toBe(key(9));
+  });
+
+  it('weekday_weekend: Next is off on today, saying there is no later day', () => {
+    restrict({ mode: 'weekday_weekend' });
+    appStore.dispatch({ type: SWITCH_DATE, payload: key(11) });
+
+    const el = mount();
+
+    expect(isDisabled(next(el))).toBe(true);
+    expect(reasonOf(el, next(el))).toBe('There is no later day you can open');
+  });
+
+  it('fixed: names the other fixed day, however far away, and goes to it', () => {
+    vi.setSystemTime(new Date(2026, 2, 20, 12, 0));
+    restrict({ mode: 'fixed', fixed_days: ['2026-03-10', '2026-03-14'] });
+    appStore.dispatch({ type: SWITCH_DATE, payload: '2026-03-14' });
+    const el = mount();
+
+    expect(previous(el).getAttribute('aria-label')).toBe('Previous day, Tuesday 10 March');
+    expect(isDisabled(next(el))).toBe(true);
+
+    previous(el).click();
+
+    expect(appStore.getState().currentDate).toBe('2026-03-10');
+    expect(next(el).getAttribute('aria-label')).toBe('Next day, Saturday 14 March');
+  });
+
+  it('without a restriction Previous is never disabled, as before', () => {
+    restrict({ mode: 'any' });
+    appStore.dispatch({ type: SWITCH_DATE, payload: key(9) });
+
+    const el = mount();
+
+    expect(isDisabled(previous(el))).toBe(false);
+    expect(reasonOf(el, previous(el))).toBe('');
+  });
+});

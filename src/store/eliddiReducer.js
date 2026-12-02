@@ -20,6 +20,7 @@ import {
   UPDATE_ENTRY,
   DELETE_ENTRY,
   CLEAR_DIARY,
+  REMOVE_DIARIES,
   RESET_STATUS,
   SET_COMPLETE,
   REPLACE_STATE,
@@ -185,8 +186,23 @@ const diary = (state = { timelines: [], status: DIARY_STATUS.IN_PROGRESS }, acti
 // snapshot replacing the state wholesale, are not edits
 const EDITS = new Set([ADD_ENTRY, UPDATE_ENTRY, DELETE_ENTRY, CLEAR_DIARY, RESET_STATUS]);
 
+// drops the Diaries for `dates`, but never a completed one (an expired day is
+// an incomplete one; a finished Diary is the Respondent's result and is kept)
+const withoutDiaries = (state, dates = []) => {
+  const doomed = dates.filter(
+    (date) => state[date] !== undefined && state[date].status !== DIARY_STATUS.COMPLETE
+  );
+  if (doomed.length === 0) {
+    return state;
+  }
+  return Object.fromEntries(Object.entries(state).filter(([date]) => !doomed.includes(date)));
+};
+
 // all Diaries, keyed by date (YYYY-MM-DD)
 const diaries = (state = {}, action) => {
+  if (action?.type === REMOVE_DIARIES) {
+    return withoutDiaries(state, action.payload?.dates);
+  }
   const dateKey = action?.payload?.date;
   if (!dateKey) return state;
   if (EDITS.has(action.type) && isDiaryViewOnly(state[dateKey])) {

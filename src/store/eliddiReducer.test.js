@@ -11,6 +11,7 @@ import {
   UPDATE_ENTRY,
   DELETE_ENTRY,
   CLEAR_DIARY,
+  REMOVE_DIARIES,
   REPLACE_STATE,
   SHOW_PANEL,
   SWITCH_DIMENSION,
@@ -430,5 +431,72 @@ describe('eliddiReducer - a completed Diary under a day restriction', () => {
 
       expect(after.diaries[DATE].status).toBe(DIARY_STATUS.IN_PROGRESS);
     });
+  });
+});
+
+// #307, epic #294: REMOVE_DIARIES deletes whole Diaries (an expired day)
+describe('eliddiReducer - REMOVE_DIARIES', () => {
+  const diaryOn = (state, date, complete = false) => {
+    const next = eliddiReducer(state, {
+      type: ADD_ENTRY,
+      payload: {
+        date,
+        dimensionIndex: 0,
+        id: 0,
+        startOffsetMins: 0,
+        endOffsetMins: 10,
+        activity: 'Reading',
+      },
+    });
+    return complete ? eliddiReducer(next, { type: SET_COMPLETE, payload: { date } }) : next;
+  };
+  const threeDays = () => {
+    let state = diaryOn(undefined, '2026-08-19');
+    state = diaryOn(state, '2026-08-20');
+    return diaryOn(state, '2026-08-21', true);
+  };
+
+  it('removes the Diaries for the dates, and only those', () => {
+    const after = eliddiReducer(threeDays(), {
+      type: REMOVE_DIARIES,
+      payload: { dates: ['2026-08-19'] },
+    });
+
+    expect(Object.keys(after.diaries)).toEqual(['2026-08-20', '2026-08-21']);
+  });
+
+  it('never removes a completed Diary', () => {
+    const state = threeDays();
+
+    const after = eliddiReducer(state, {
+      type: REMOVE_DIARIES,
+      payload: { dates: ['2026-08-21', '2026-08-20'] },
+    });
+
+    expect(Object.keys(after.diaries)).toEqual(['2026-08-19', '2026-08-21']);
+  });
+
+  it('leaves the Diaries as they were for dates it does not hold, or none at all', () => {
+    const state = threeDays();
+
+    expect(
+      eliddiReducer(state, { type: REMOVE_DIARIES, payload: { dates: ['2000-01-01'] } }).diaries
+    ).toBe(state.diaries);
+    expect(eliddiReducer(state, { type: REMOVE_DIARIES, payload: { dates: [] } }).diaries).toBe(
+      state.diaries
+    );
+    expect(eliddiReducer(state, { type: REMOVE_DIARIES }).diaries).toBe(state.diaries);
+  });
+
+  it('leaves everything outside the Diaries alone', () => {
+    const state = threeDays();
+
+    const after = eliddiReducer(state, {
+      type: REMOVE_DIARIES,
+      payload: { dates: ['2026-08-19'] },
+    });
+
+    expect(after.currentDate).toBe(state.currentDate);
+    expect(after.onboarding).toBe(state.onboarding);
   });
 });

@@ -14,8 +14,10 @@ import {
   goToDate,
   goToToday,
   isDateReachable,
+  isDayOutsideRestriction,
   keepOnReachableDay,
   restrictedDays,
+  restrictionOutcome,
   stepDay,
   stepDimension,
 } from './navigation';
@@ -248,6 +250,14 @@ describe('navigation under a day restriction', () => {
   };
   const key = (day) => `2026-03-${String(day).padStart(2, '0')}`;
   const storeShowing = (day) => storeOn(key(day));
+  // every watcher is stopped after its test: they share the half-minute ticker, which
+  // starts its timer only for the first subscriber
+  const stops = [];
+  const keep = (...args) => {
+    const stop = keepOnReachableDay(...args);
+    stops.push(stop);
+    return stop;
+  };
   const complete = (store, day) => {
     store.dispatch({ type: ADD_TIMELINE, payload: { dimensionIndex: 0, date: key(day) } });
     store.dispatch({ type: SET_COMPLETE, payload: { date: key(day) } });
@@ -259,6 +269,7 @@ describe('navigation under a day restriction', () => {
   });
 
   afterEach(() => {
+    stops.splice(0).forEach((stop) => stop());
     globalThis.GLOBALS = realGlobals;
     vi.useRealTimers();
   });
@@ -360,13 +371,39 @@ describe('navigation under a day restriction', () => {
     });
   });
 
+  describe('when no day can be filled in', () => {
+    it('says why, and which day is outside the study', () => {
+      restrict({ mode: 'fixed', fixed_days: [key(10), key(14)] });
+      vi.setSystemTime(new Date(2026, 2, 5, 12, 0));
+      const store = storeShowing(5);
+
+      expect(restrictionOutcome(store)).toEqual({ kind: 'upcoming', dateKey: key(10) });
+      expect(isDayOutsideRestriction(store, key(5))).toBe(true);
+    });
+
+    it('has no outcome and no day outside the study without a restriction', () => {
+      restrict({ mode: 'any' });
+      const store = storeShowing(1);
+
+      expect(restrictionOutcome(store)).toBeNull();
+      expect(isDayOutsideRestriction(store, key(1))).toBe(false);
+    });
+
+    it('treats a day that can be opened as inside the study', () => {
+      restrict({ mode: 'weekday_weekend' });
+
+      expect(isDayOutsideRestriction(storeShowing(10), key(10))).toBe(false);
+      expect(isDayOutsideRestriction(storeShowing(10), key(2))).toBe(true);
+    });
+  });
+
   describe('keepOnReachableDay', () => {
     it('moves a first visit on an unpermitted day to the latest day still to fill in', () => {
       restrict({ mode: 'fixed', fixed_days: [key(10), key(14)] });
       vi.setSystemTime(new Date(2026, 2, 20, 12, 0));
       const store = storeOn(key(20));
 
-      keepOnReachableDay(store);
+      keep(store);
 
       expect(store.getState().currentDate).toBe(key(14));
     });
@@ -376,7 +413,7 @@ describe('navigation under a day restriction', () => {
       vi.setSystemTime(new Date(2026, 2, 20, 12, 0));
       const store = storeOn(key(20));
       complete(store, 14);
-      keepOnReachableDay(store);
+      keep(store);
       expect(store.getState().currentDate).toBe(key(10));
 
       complete(store, 10);
@@ -389,7 +426,7 @@ describe('navigation under a day restriction', () => {
       const store = storeOn(key(11));
       store.dispatch({ type: SHOW_PANEL, payload: 'details' });
 
-      keepOnReachableDay(store);
+      keep(store);
 
       expect(store.getState().uipanel).toBeUndefined();
     });
@@ -397,7 +434,7 @@ describe('navigation under a day restriction', () => {
     it('keeps watching: a later change to an unpermitted day is undone', () => {
       restrict({ mode: 'weekday_weekend' });
       const store = storeShowing(11);
-      keepOnReachableDay(store);
+      keep(store);
 
       store.dispatch({ type: SWITCH_DATE, payload: key(1) });
 
@@ -407,7 +444,7 @@ describe('navigation under a day restriction', () => {
     it('stops watching when unsubscribed', () => {
       restrict({ mode: 'weekday_weekend' });
       const store = storeShowing(11);
-      const stop = keepOnReachableDay(store);
+      const stop = keep(store);
       stop();
 
       store.dispatch({ type: SWITCH_DATE, payload: key(1) });
@@ -419,7 +456,7 @@ describe('navigation under a day restriction', () => {
       const store = storeShowing(1);
       const dispatch = vi.spyOn(store, 'dispatch');
 
-      keepOnReachableDay(store);
+      keep(store);
 
       expect(dispatch).not.toHaveBeenCalled();
     });
@@ -428,16 +465,48 @@ describe('navigation under a day restriction', () => {
       restrict({ mode: 'weekday_weekend', cutoff_date: key(1) });
       const store = storeShowing(11);
 
-      keepOnReachableDay(store);
+      keep(store);
 
       expect(store.getState().currentDate).toBe(key(11));
+    });
+
+    // a fixed day arrives at the Day boundary with nothing in the store changing
+    it('moves to a day that has opened as the clock reaches it, with nothing else changing', () => {
+      vi.useRealTimers(); // the block's own clock fakes only Date
+      vi.useFakeTimers();
+      restrict({ mode: 'fixed', fixed_days: [key(10), key(14)] });
+      let now = new Date(2026, 2, 9, 12, 0);
+      const store = storeOn(key(9));
+      const stop = keep(store, () => now);
+      expect(store.getState().currentDate).toBe(key(9)); // nothing open yet
+
+      now = new Date(2026, 2, 10, 4, 0);
+      vi.advanceTimersByTime(30000);
+
+      expect(store.getState().currentDate).toBe(key(10));
+      stop();
+    });
+
+    it('starts no timer without a restriction, and none is left after stopping', () => {
+      vi.useRealTimers(); // the block's own clock fakes only Date
+      vi.useFakeTimers();
+      const store = storeShowing(11);
+      const stop = keep(store);
+      expect(vi.getTimerCount()).toBe(0);
+      stop();
+
+      restrict({ mode: 'weekday_weekend' });
+      const stopRestricted = keep(store);
+      expect(vi.getTimerCount()).toBe(1);
+      stopRestricted();
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it('reads the clock at each check, not once', () => {
       restrict({ mode: 'weekday_weekend' });
       const store = storeShowing(11);
       const now = new Date(2026, 2, 12, 12, 0);
-      keepOnReachableDay(store, () => now);
+      keep(store, () => now);
 
       store.dispatch({ type: SWITCH_DATE, payload: key(9) });
 

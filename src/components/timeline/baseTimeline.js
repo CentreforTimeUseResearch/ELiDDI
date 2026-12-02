@@ -5,7 +5,7 @@ import { EntryCreateController } from './entryCreateController';
 import { CreatePreview } from './createPreview';
 import { DRAFT_ENTRY_ID } from './draftSpan';
 import { TimelineKeyboard } from './timelineKeyboard';
-import { stepDay, goToToday, stepDimension } from '../../utils/navigation';
+import { isDayOutsideRestriction, stepDay, goToToday, stepDimension } from '../../utils/navigation';
 import { clampCreateSpan, getNowLimitOffsetMins } from './createSpan';
 import { EntryCommands, formatOverlapMessage } from './entryCommands';
 import { SVGNS, MINUTES_PER_DAY, MIN_ENTRY_DURATION_MINS } from './timelineConstants';
@@ -297,15 +297,26 @@ export class BaseTimeline extends TinyBase {
   // but not changed (utils/viewOnly.js). The store refuses the changes anyway;
   // this is what stops a gesture starting and tells the Respondent why
   get viewOnly() {
+    return this.isComplete || this.isOutsideRestriction;
+  }
+
+  get isComplete() {
     return isDiaryViewOnly(this.store.getState().diaries?.[this.currentDate]);
   }
 
-  // -> whether the Diary is view-only, saying so (politely, in words) when it is
+  // The Respondent can be left showing a day the study does not allow, when no
+  // day can be opened (the cut-off has passed, a fixed day has not arrived). It
+  // is shown but cannot be changed (#310)
+  get isOutsideRestriction() {
+    return isDayOutsideRestriction(this.store, this.currentDate);
+  }
+
+  // -> whether the Diary cannot be changed, saying why (politely, in words) when so
   refuseIfViewOnly() {
     if (!this.viewOnly) {
       return false;
     }
-    announce(t('timeline.viewOnly'));
+    announce(t(this.isComplete ? 'timeline.viewOnly' : 'timeline.notPermitted'));
     return true;
   }
 

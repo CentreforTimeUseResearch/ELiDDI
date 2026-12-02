@@ -209,12 +209,44 @@ describe.each(LAYOUTS)('a completed Diary - $name', (layout) => {
     });
 
     it('is editable under weekday_weekend while still in progress', () => {
+      // the day has to be one the study allows: inside the window
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2020, 0, 1, 12, 0));
       mount({ complete: false });
       rectOf(1).focus();
 
       press('Enter');
 
       expect(el.panelActions.openEntry).toHaveBeenCalled();
+      vi.useRealTimers();
+    });
+
+    // #310: a day the study does not allow is shown but cannot be changed
+    it('cannot be changed on a day outside the window, and says the study does not allow it', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2020, 0, 20, 12, 0)); // the 1st is long out of the window
+      mount({ complete: false });
+      rectOf(1).focus();
+
+      press('Enter');
+
+      expect(el.panelActions.openEntry).not.toHaveBeenCalled();
+      expect(document.querySelector('.announcer').textContent).toContain(
+        'The study does not allow entries on this day.'
+      );
+      vi.useRealTimers();
+    });
+
+    it('is still editable without a restriction, however old the day', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2020, 0, 20, 12, 0));
+      mount({ complete: false, restriction: { mode: 'any' } });
+      rectOf(1).focus();
+
+      press('Enter');
+
+      expect(el.panelActions.openEntry).toHaveBeenCalled();
+      vi.useRealTimers();
     });
   });
 });

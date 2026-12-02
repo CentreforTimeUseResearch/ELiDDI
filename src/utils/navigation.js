@@ -1,7 +1,13 @@
 import { HIDE_PANEL, SWITCH_DATE, SWITCH_DIMENSION } from '../store/actionTypes';
 import { dayRestriction } from '../config/appConfig';
 import { addDaysToDateKey, getCurrentDiaryDateKey, getDayBoundaryInMinutes } from './time';
-import { DAY_STATE, getPermittedDays, isDayPermitted } from './permittedDays';
+import {
+  DAY_STATE,
+  getPermittedDays,
+  getRestrictionOutcome,
+  isDayPermitted,
+} from './permittedDays';
+import { onHalfMinuteTick } from './nowTicker';
 import { guardUnsavedEdits } from './unsavedEdits';
 
 // What the day and Dimension controls do. The nav bar's buttons and the
@@ -26,6 +32,24 @@ export function restrictedDays(store, now = new Date()) {
     now,
     getDayBoundaryInMinutes()
   );
+}
+
+// why there is no day to fill in right now, if there is none (see
+// getRestrictionOutcome), asked of the running study and the store
+export function restrictionOutcome(store, now = new Date()) {
+  return getRestrictionOutcome(
+    dayRestriction(),
+    store.getState().diaries,
+    now,
+    getDayBoundaryInMinutes()
+  );
+}
+
+// Under a day restriction, is this day one the study does not allow right now?
+// (A Respondent can be left showing one when no day can be opened: the cut-off
+// has passed, or a fixed day has not arrived.) Never without a restriction.
+export function isDayOutsideRestriction(store, dateKey, now = new Date()) {
+  return restrictedDays(store, now) !== null && !isDateReachable(store, dateKey, now);
 }
 
 // can this day be opened right now? Without a restriction that is any day
@@ -98,8 +122,9 @@ export function stepDay(store, direction) {
 // opened: a first visit on a day the restriction does not allow, a stored day
 // that has since left the window, a login that brought another day. Moves to
 // the most useful day that can be: the latest one still to fill in, else the
-// latest finished one. Checked now and on every change to the store; does
-// nothing without a restriction, or when no day can be opened.
+// latest finished one. Checked now, on every change to the store and every
+// half minute (a fixed day arrives, or a window moves on, with nothing changing);
+// does nothing without a restriction, or when no day can be opened.
 export function keepOnReachableDay(store, getNow = () => new Date()) {
   const check = () => {
     const now = getNow();
@@ -120,7 +145,13 @@ export function keepOnReachableDay(store, getNow = () => new Date()) {
     }
   };
   check();
-  return store.subscribe(check);
+  const stopStore = store.subscribe(check);
+  // no timer for a study without a restriction
+  const stopTicker = dayRestriction() ? onHalfMinuteTick(check) : () => {};
+  return () => {
+    stopStore();
+    stopTicker();
+  };
 }
 
 export function goToToday(store) {

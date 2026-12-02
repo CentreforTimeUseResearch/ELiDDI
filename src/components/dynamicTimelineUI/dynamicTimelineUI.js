@@ -18,7 +18,9 @@ import {
   SET_DESKTOP_LAYOUT,
 } from '../../store/actionTypes';
 import { watchDesktopBreakpoint } from '../../utils/breakpoint';
-import { keepOnReachableDay } from '../../utils/navigation';
+import { keepOnReachableDay, restrictionOutcome } from '../../utils/navigation';
+import { restrictionMessage } from '../../utils/restrictionMessage';
+import { onHalfMinuteTick } from '../../utils/nowTicker';
 import { keepExpiryCurrent } from '../../utils/expiry';
 import {
   daysToWarnAbout,
@@ -49,6 +51,7 @@ export class DynamicTimelineUI extends TinyBase {
   // the deadline notice (#308, #309): the days it names, each with why - 'open'
   // (started before the diary opened) or 'started' (its first Entry was saved
   // just now) - and which days were started when it last looked
+  lastRestrictionMessage = ''; // what the page last said about there being no day to fill in
   warnedOnOpen = false;
   deadlineNotices = new Map();
   startedDays = new Set();
@@ -66,6 +69,8 @@ export class DynamicTimelineUI extends TinyBase {
     // day restriction, never stay on a day that cannot be opened
     this.registerCleanup(keepExpiryCurrent(this.store));
     this.registerCleanup(keepOnReachableDay(this.store));
+    // a fixed day arrives, or a window moves on, with no change to the store
+    this.registerCleanup(onHalfMinuteTick(() => this.syncRestrictionMessage()));
     this.registerCleanup(
       watchDesktopBreakpoint((matches) =>
         this.store.dispatch({ type: SET_DESKTOP_LAYOUT, payload: matches })
@@ -152,6 +157,7 @@ export class DynamicTimelineUI extends TinyBase {
     this.syncViewOnlyNote();
     this.syncDeadlineNotice();
     this.syncDeadlineLine();
+    this.syncRestrictionMessage();
   }
 
   onClick(event) {
@@ -228,6 +234,23 @@ export class DynamicTimelineUI extends TinyBase {
            <button type="button" class="reset-to-div deadline-dismiss" data-dismiss-deadline>${escapeHtml(t('deadline.dismiss'))}</button>`;
   }
 
+  // When no day can be filled in (both days complete, a fixed day not here yet,
+  // the cut-off passed ...) the page says why, above the timelines, and says it
+  // aloud once when it changes (#310)
+  syncRestrictionMessage() {
+    const note = this.querySelector('#restriction-message');
+    if (!note) {
+      return;
+    }
+    const message = restrictionMessage(restrictionOutcome(this.store));
+    note.hidden = message === '';
+    note.textContent = message;
+    if (message !== '' && message !== this.lastRestrictionMessage) {
+      announce(message);
+    }
+    this.lastRestrictionMessage = message;
+  }
+
   // A completed Diary under a weekday_weekend day restriction is view-only
   // (utils/viewOnly.js). Said in words above the timelines, not only by the
   // controls being inert. The note is part of what renderStack() mounts, so it
@@ -264,6 +287,7 @@ export class DynamicTimelineUI extends TinyBase {
   // re-running the whole render() would
   renderStack() {
     const note =
+      '<p id="restriction-message" class="view-only-note" hidden></p>' +
       '<p id="view-only-note" class="view-only-note" role="status" hidden></p>' +
       '<div id="deadline-notice" class="deadline-notice" hidden></div>' +
       '<p id="deadline-line" class="deadline-line" hidden></p>';

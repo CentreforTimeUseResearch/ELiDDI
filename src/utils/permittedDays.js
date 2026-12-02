@@ -187,6 +187,43 @@ export function getPermittedDays(restriction, diaries, now, dayBoundaryMins) {
   return null;
 }
 
+// Why is there no day to fill in? null when there is one, or without a
+// restriction. Otherwise one of (epic #294, #310):
+//   { kind: 'finished' }                both days are complete
+//   { kind: 'upcoming', dateKey }       fixed: nothing yet, the next day opens on dateKey
+//   { kind: 'cutoff', dateKey }         weekday_weekend: the cut-off date has passed
+//   { kind: 'waiting', needed }         weekday_weekend: one kind is complete and no day
+//                                       of the other kind ('weekday' | 'weekend') is in
+//                                       the window
+//   { kind: 'nothing' }                 none of those (should not happen)
+// so the page can say what is going on instead of showing an empty picker.
+export function getRestrictionOutcome(restriction, diaries, now, dayBoundaryMins) {
+  const days = getPermittedDays(restriction, diaries, now, dayBoundaryMins);
+  if (days === null || days.some((day) => day.state === DAY_STATE.OPEN)) {
+    return null;
+  }
+  const completeDays = days.filter((day) => day.state === DAY_STATE.COMPLETE);
+  if (restriction.mode === 'fixed') {
+    if (completeDays.length === restriction.fixed_days.length) {
+      return { kind: 'finished' };
+    }
+    const next = days.find((day) => day.state === DAY_STATE.UPCOMING);
+    return next ? { kind: 'upcoming', dateKey: next.dateKey } : { kind: 'nothing' };
+  }
+  const completeKinds = new Set(completeDays.map((day) => day.kind));
+  if (completeKinds.size === 2) {
+    return { kind: 'finished' };
+  }
+  const today = diaryDateKeyAt(now, dayBoundaryMins);
+  if (restriction.cutoff_date && today > restriction.cutoff_date) {
+    return { kind: 'cutoff', dateKey: restriction.cutoff_date };
+  }
+  if (completeKinds.size === 1) {
+    return { kind: 'waiting', needed: completeKinds.has('weekday') ? 'weekend' : 'weekday' };
+  }
+  return { kind: 'nothing' };
+}
+
 // May this Diary day be opened right now? (UPCOMING days may not.) Without a
 // restriction that is any day up to today.
 export function isDayPermitted(restriction, diaries, now, dayBoundaryMins, dateKey) {

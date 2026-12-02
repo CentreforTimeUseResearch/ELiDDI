@@ -20,6 +20,7 @@ import {
 // what renderStack() mounted, leaving out the notices above it
 const stackOf = (el) =>
   el.stackContainer.innerHTML
+    .replace(/<p id="restriction-message"[^>]*><\/p>/, '')
     .replace(/<p id="view-only-note"[^>]*><\/p>/, '')
     .replace(/<div id="deadline-notice"[^>]*><\/div>/, '')
     .replace(/<p id="deadline-line"[^>]*><\/p>/, '');
@@ -564,7 +565,8 @@ describe('DynamicTimelineUI', () => {
       const el = opened();
 
       expect(notice(el).hidden).toBe(true);
-      expect(said()).toBe('');
+      // (the page does say there is no weekday left to fill in, which is #310's message)
+      expect(said()).not.toContain('deleted');
     });
 
     it.each([
@@ -754,6 +756,123 @@ describe('DynamicTimelineUI', () => {
       el.onStoreUpdate();
 
       expect(said()).toContain('Tuesday 10 March will be deleted');
+    });
+  });
+
+  // #310, epic #294: when there is no day to fill in, the page says why
+  describe('when there is no day to fill in', () => {
+    const realGlobals = globalThis.GLOBALS;
+    const key = (day) => `2026-03-${String(day).padStart(2, '0')}`;
+    const DAYS = [9, 10, 11, 13, 14, 15];
+
+    function restrict(restriction) {
+      globalThis.GLOBALS = {
+        DATA: {
+          ...realGlobals.DATA,
+          general: { ...realGlobals.DATA.general, day_restriction: restriction },
+        },
+      };
+    }
+
+    function completeDays(...days) {
+      days.forEach((day) => {
+        appStore.dispatch({
+          type: ADD_ENTRY,
+          payload: {
+            date: key(day),
+            dimensionIndex: 0,
+            id: 0,
+            startOffsetMins: 0,
+            endOffsetMins: 10,
+            activity: 'x',
+          },
+        });
+        appStore.dispatch({ type: SET_COMPLETE, payload: { date: key(day) } });
+      });
+    }
+
+    function rendered() {
+      const el = document.createElement('el-dynamic-timeline');
+      el.render();
+      el.renderStack();
+      return el;
+    }
+
+    const message = (el) => el.querySelector('#restriction-message');
+    const said = () => document.querySelector('.announcer')?.textContent ?? '';
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 2, 15, 12, 0)); // Sunday 15 March
+      document.body.innerHTML = '';
+    });
+
+    afterEach(() => {
+      globalThis.GLOBALS = realGlobals;
+      vi.useRealTimers();
+      DAYS.forEach((day) => appStore.dispatch({ type: CLEAR_DIARY, payload: { date: key(day) } }));
+    });
+
+    it('says the study is finished once both days are complete, above the timelines', () => {
+      restrict({ mode: 'weekday_weekend' });
+      completeDays(13, 14);
+      const el = rendered();
+
+      el.syncRestrictionMessage();
+
+      expect(message(el).hidden).toBe(false);
+      expect(message(el).textContent).toBe(
+        'You have completed both days. Thank you. You can still look at them.'
+      );
+      expect(message(el).parentElement.lastElementChild.localName).toBe('el-timeline-stack');
+    });
+
+    it('says it aloud once, and again only if it changes', () => {
+      restrict({ mode: 'weekday_weekend' });
+      completeDays(13, 14);
+      const el = rendered();
+
+      el.syncRestrictionMessage();
+      expect(said()).toContain('You have completed both days.');
+      document.querySelector('.announcer').textContent = '';
+      el.syncRestrictionMessage();
+      expect(said()).toBe('');
+    });
+
+    it('says when the next fixed day opens', () => {
+      restrict({ mode: 'fixed', fixed_days: [key(20), key(25)] });
+      const el = rendered();
+
+      el.syncRestrictionMessage();
+
+      expect(message(el).textContent).toBe(
+        'There is nothing to fill in yet. Your next day opens on Friday 20 March.'
+      );
+    });
+
+    it('says nothing when there is a day to fill in, and clears the message when one opens', () => {
+      restrict({ mode: 'fixed', fixed_days: [key(20), key(25)] });
+      const el = rendered();
+      el.syncRestrictionMessage();
+      expect(message(el).hidden).toBe(false);
+
+      vi.setSystemTime(new Date(2026, 2, 20, 12, 0));
+      el.syncRestrictionMessage();
+
+      expect(message(el).hidden).toBe(true);
+      expect(message(el).textContent).toBe('');
+    });
+
+    it.each([
+      ['any', { mode: 'any' }],
+      ['no restriction', undefined],
+    ])('says nothing under %s', (_name, restriction) => {
+      restrict(restriction);
+      const el = rendered();
+
+      el.syncRestrictionMessage();
+
+      expect(message(el).hidden).toBe(true);
     });
   });
 });

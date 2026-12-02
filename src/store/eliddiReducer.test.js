@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { eliddiReducer } from './eliddiReducer';
 import { DIARY_STATUS } from './diaryStatus';
 import {
@@ -310,5 +310,125 @@ describe('eliddiReducer - REPLACE_STATE', () => {
 
   it('copes with no payload at all', () => {
     expect(() => eliddiReducer(undefined, { type: REPLACE_STATE })).not.toThrow();
+  });
+});
+
+// #318, epic #294: under a weekday_weekend day restriction a completed Diary is
+// view-only, so the store refuses every change to it, whatever dispatches it
+describe('eliddiReducer - a completed Diary under a day restriction', () => {
+  const realGlobals = globalThis.GLOBALS;
+  const restrict = (restriction) => {
+    globalThis.GLOBALS = {
+      DATA: {
+        ...realGlobals.DATA,
+        general: { ...realGlobals.DATA.general, day_restriction: restriction },
+      },
+    };
+  };
+  afterEach(() => {
+    globalThis.GLOBALS = realGlobals;
+  });
+
+  const entry = { dimensionIndex: 0, date: DATE, id: 0, startOffsetMins: 0, endOffsetMins: 30 };
+  const completedState = () => {
+    let state = eliddiReducer(undefined, {
+      type: ADD_TIMELINE,
+      payload: { dimensionIndex: 0, date: DATE },
+    });
+    state = eliddiReducer(state, { type: ADD_ENTRY, payload: { ...entry, activity: 'Reading' } });
+    return eliddiReducer(state, { type: SET_COMPLETE, payload: { date: DATE } });
+  };
+  const edits = [
+    ['ADD_ENTRY', { type: ADD_ENTRY, payload: { ...entry, id: 1, activity: 'Eating' } }],
+    ['UPDATE_ENTRY', { type: UPDATE_ENTRY, payload: { ...entry, activity: 'Sleeping' } }],
+    ['DELETE_ENTRY', { type: DELETE_ENTRY, payload: { dimensionIndex: 0, date: DATE, id: 0 } }],
+    ['CLEAR_DIARY', { type: CLEAR_DIARY, payload: { date: DATE } }],
+    ['RESET_STATUS', { type: RESET_STATUS, payload: { date: DATE } }],
+  ];
+
+  describe('under weekday_weekend', () => {
+    beforeEach(() => restrict({ mode: 'weekday_weekend' }));
+
+    it.each(edits)('refuses %s, leaving the Diaries as they were', (_name, action) => {
+      const state = completedState();
+
+      expect(eliddiReducer(state, action).diaries).toBe(state.diaries);
+    });
+
+    it('never lets a completed Diary go back to in progress, whatever is tried', () => {
+      const state = edits.reduce(
+        (current, [, action]) => eliddiReducer(current, action),
+        completedState()
+      );
+
+      expect(state.diaries[DATE].status).toBe(DIARY_STATUS.COMPLETE);
+      expect(state.diaries[DATE].timelines[0]).toHaveLength(1);
+    });
+
+    it('refuses ADD_TIMELINE for a Timeline that exists, which would empty it', () => {
+      const state = completedState();
+
+      const after = eliddiReducer(state, {
+        type: ADD_TIMELINE,
+        payload: { dimensionIndex: 0, date: DATE },
+      });
+
+      expect(after.diaries).toBe(state.diaries);
+    });
+
+    it('still makes a Timeline that is missing, which the Timeline asks for', () => {
+      const state = completedState();
+
+      const after = eliddiReducer(state, {
+        type: ADD_TIMELINE,
+        payload: { dimensionIndex: 3, date: DATE },
+      });
+
+      expect(after.diaries[DATE].timelines[3]).toEqual([]);
+      expect(after.diaries[DATE].timelines[0]).toHaveLength(1);
+      expect(after.diaries[DATE].status).toBe(DIARY_STATUS.COMPLETE);
+    });
+
+    it('still edits a Diary that is in progress, and another day', () => {
+      const state = completedState();
+      const other = { ...entry, date: '2026-08-22', activity: 'Walking' };
+
+      const after = eliddiReducer(state, { type: ADD_ENTRY, payload: other });
+
+      expect(after.diaries['2026-08-22'].timelines[0]).toHaveLength(1);
+      expect(after.diaries['2026-08-22'].status).toBe(DIARY_STATUS.IN_PROGRESS);
+      expect(after.diaries[DATE]).toBe(state.diaries[DATE]);
+    });
+
+    it('can still complete a Diary, and a login can still replace the state', () => {
+      const state = completedState();
+
+      expect(eliddiReducer(state, { type: SET_COMPLETE, payload: { date: DATE } }).diaries).toEqual(
+        state.diaries
+      );
+      expect(eliddiReducer(state, { type: REPLACE_STATE, payload: {} }).diaries).toEqual({});
+    });
+  });
+
+  describe.each([
+    ['fixed', { mode: 'fixed', fixed_days: ['2026-08-21', '2026-08-22'] }],
+    ['any', { mode: 'any' }],
+    ['no restriction', undefined],
+  ])('under %s', (_name, restriction) => {
+    beforeEach(() => restrict(restriction));
+
+    it.each(edits)('allows %s, as before', (_editName, action) => {
+      const state = completedState();
+
+      expect(eliddiReducer(state, action).diaries).not.toBe(state.diaries);
+    });
+
+    it('puts a completed Diary back in progress when an Entry changes, as before', () => {
+      const state = completedState();
+
+      const after = eliddiReducer(state, edits[1][1]);
+
+      expect(after.diaries[DATE].status).toBe(DIARY_STATUS.IN_PROGRESS);
+    });
   });
 });

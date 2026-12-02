@@ -52,6 +52,8 @@ export class TimelineKeyboard {
     isPanelOpen,
     isSingleChoice,
     getNowLimitMins,
+    isViewOnly,
+    onViewOnly,
     onOpenEntry,
     onCreateAt,
     onShortcut,
@@ -68,6 +70,8 @@ export class TimelineKeyboard {
     this.isPanelOpen = isPanelOpen;
     this.isSingleChoice = isSingleChoice;
     this.getNowLimitMins = getNowLimitMins;
+    this.isViewOnly = isViewOnly; // the Diary can be looked at but not changed
+    this.onViewOnly = onViewOnly; // says so
     this.onOpenEntry = onOpenEntry;
     this.onCreateAt = onCreateAt;
     this.onShortcut = onShortcut; // a shortcut key: 'previous-dimension' ... 'today'
@@ -423,6 +427,10 @@ export class TimelineKeyboard {
   }
 
   startGrab(stop) {
+    if (this.isViewOnly?.()) {
+      this.onViewOnly?.();
+      return;
+    }
     const entry = this.getEntries().find((entry) => entry.id === stop.id);
     if (!entry) {
       return;

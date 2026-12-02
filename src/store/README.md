@@ -76,6 +76,8 @@ Combines these top-level reducers:
 
 A `Diary` is `{ timelines: Timeline[], status }`, where `Timeline` is one Dimension's array of `{ startOffsetMins, endOffsetMins, id, activity }` Entry objects, and `status` is a `DIARY_STATUS` value (`diaryStatus.js`) — always a number.
 
+**View-only Diaries.** Under a `weekday_weekend` day restriction a completed Diary is view-only (`src/utils/viewOnly.js`, epic #294): the `diaries` reducer ignores `ADD_ENTRY`, `UPDATE_ENTRY`, `DELETE_ENTRY`, `CLEAR_DIARY` and `RESET_STATUS` for it, and `ADD_TIMELINE` for a Timeline that already exists, so a completed Diary can never go back to in progress. `SET_COMPLETE` and `REPLACE_STATE` are not edits and still apply. Under `fixed` and `any` nothing changes. The Timelines and Reset say why in words; the reducer is what makes it true whatever dispatches.
+
 Entry `id`s are unique only within one date's Timeline (every date has an entry `0`), so anything holding an id must not carry it across a date switch — see `Timeline.dropSelectionFromPreviousDate`.
 
 Nested reducers, innermost first:

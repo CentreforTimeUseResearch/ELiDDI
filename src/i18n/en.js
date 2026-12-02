@@ -146,6 +146,8 @@ export default {
   'datePicker.label': 'Choose date:',
   'datePicker.daysLabel': 'Days in this diary',
   'datePicker.dayStatus': '{date}: {status}',
+  'timeline.viewOnly': 'This day is complete, so it cannot be changed.',
+  'resetDialog.viewOnly': 'This day is complete, so it cannot be reset.',
   'datePicker.dayUpcoming': '{date}: not open yet, opens on {day}',
 
   'detailsPanel.save': 'Save',

@@ -8,6 +8,7 @@ import {
 import { getDayStatus } from '../../utils/dayStatus';
 import { isDateReachable, restrictedDays } from '../../utils/navigation';
 import { DAY_STATE } from '../../utils/permittedDays';
+import { daysToWarnAbout, deadlineParts } from '../../utils/deadlineWarning';
 import { guardUnsavedEdits } from '../../utils/unsavedEdits';
 import { t } from '../../i18n/i18n';
 import './datePicker.css';
@@ -78,6 +79,10 @@ export class DatePicker extends TinyBase {
   // it opens, not as a button
   restrictedDaysMarkup(days) {
     const { diaries } = this.store.getState();
+    // a started day also says when it must be completed by (weekday_weekend)
+    const deadlines = new Map(
+      daysToWarnAbout(this.store).map((day) => [day.dateKey, day.deadline])
+    );
     return days
       .map(({ dateKey, state }) => {
         const date = formatDateKeyAsDDMMYYYY(dateKey);
@@ -88,7 +93,10 @@ export class DatePicker extends TinyBase {
           });
           return `<li><span class="day-choice day-upcoming">${label}</span></li>`;
         }
-        const label = t('datePicker.dayStatus', { date, status: getDayStatus(diaries?.[dateKey]) });
+        const status = getDayStatus(diaries?.[dateKey]);
+        const label = deadlines.has(dateKey)
+          ? t('datePicker.dayDeadline', { date, status, ...deadlineParts(deadlines.get(dateKey)) })
+          : t('datePicker.dayStatus', { date, status });
         return `<li><button type="button" class="reset-to-div day-choice" data-day="${dateKey}"${dateKey === this.currentDate ? ' aria-current="date"' : ''}>${label}</button></li>`;
       })
       .join('');

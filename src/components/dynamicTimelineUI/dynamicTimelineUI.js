@@ -20,7 +20,12 @@ import {
 import { watchDesktopBreakpoint } from '../../utils/breakpoint';
 import { keepOnReachableDay } from '../../utils/navigation';
 import { keepExpiryCurrent } from '../../utils/expiry';
-import { daysToWarnAbout, deadlineMessage } from '../../utils/deadlineWarning';
+import {
+  daysToWarnAbout,
+  deadlineLine,
+  deadlineMessage,
+  startedMessage,
+} from '../../utils/deadlineWarning';
 import { escapeHtml } from '../../utils/html';
 import { isDiaryViewOnly } from '../../utils/viewOnly';
 import { announce } from '../../utils/announce';
@@ -41,9 +46,12 @@ export class DynamicTimelineUI extends TinyBase {
   accounts = serverAccounts();
   stackContainer;
   isDesktopLayout;
-  // the deadline warning (#308): shown once each time the diary opens
+  // the deadline notice (#308, #309): the days it names, each with why - 'open'
+  // (started before the diary opened) or 'started' (its first Entry was saved
+  // just now) - and which days were started when it last looked
   warnedOnOpen = false;
-  deadlineDays = []; // the days it named
+  deadlineNotices = new Map();
+  startedDays = new Set();
   deadlineDismissed = false;
 
   constructor() {
@@ -92,10 +100,13 @@ export class DynamicTimelineUI extends TinyBase {
     // accounts is when the Respondent's own diary has arrived after login
     if (loginRequired) {
       this.warnedOnOpen = false;
-      this.deadlineDays = [];
+      this.deadlineNotices.clear();
+      this.startedDays.clear();
     } else if (!this.warnedOnOpen) {
       this.warnedOnOpen = true;
       this.showDeadlineWarnings();
+    } else {
+      this.noteNewlyStartedDays();
     }
     this.toggleAttribute('data-login-required', loginRequired);
     if (this.accounts.enabled) {
@@ -140,6 +151,7 @@ export class DynamicTimelineUI extends TinyBase {
     }
     this.syncViewOnlyNote();
     this.syncDeadlineNotice();
+    this.syncDeadlineLine();
   }
 
   onClick(event) {
@@ -154,14 +166,44 @@ export class DynamicTimelineUI extends TinyBase {
   // notice above the timelines until it is dismissed. Nothing moves focus
   showDeadlineWarnings() {
     const days = daysToWarnAbout(this.store);
-    this.deadlineDays = days.map(({ dateKey }) => dateKey);
+    this.deadlineNotices = new Map(days.map(({ dateKey }) => [dateKey, 'open']));
+    this.startedDays = new Set(days.map(({ dateKey }) => dateKey));
     this.deadlineDismissed = false;
     if (days.length > 0) {
       announce(days.map(({ dateKey, deadline }) => deadlineMessage(dateKey, deadline)).join(' '));
     }
   }
 
-  // the notice above the timelines: the days named on opening that are still
+  // A day that has just been started (its first Entry saved) is told the
+  // deadline then: aloud, and in the notice, which comes back if it had been
+  // dismissed. Never moves focus or blocks the next Entry (#309)
+  noteNewlyStartedDays() {
+    const days = daysToWarnAbout(this.store);
+    const fresh = days.filter(({ dateKey }) => !this.startedDays.has(dateKey));
+    this.startedDays = new Set(days.map(({ dateKey }) => dateKey));
+    if (fresh.length === 0) {
+      return;
+    }
+    fresh.forEach(({ dateKey }) => this.deadlineNotices.set(dateKey, 'started'));
+    this.deadlineDismissed = false;
+    announce(fresh.map(({ dateKey, deadline }) => startedMessage(dateKey, deadline)).join(' '));
+  }
+
+  // The line above the timelines for the day showing: when it must be completed
+  // by. Always there for a started day (the notice can be dismissed, this
+  // cannot), one line, so it costs little room on a small screen
+  syncDeadlineLine() {
+    const line = this.querySelector('#deadline-line');
+    if (!line) {
+      return;
+    }
+    const { currentDate } = this.store.getState();
+    const day = daysToWarnAbout(this.store).find(({ dateKey }) => dateKey === currentDate);
+    line.hidden = !day;
+    line.textContent = day ? deadlineLine(day.deadline) : '';
+  }
+
+  // the notice above the timelines: the days it named that are still
   // incomplete and still there (a day completed or deleted since is no longer
   // at risk, so it goes from the notice)
   syncDeadlineNotice() {
@@ -171,12 +213,18 @@ export class DynamicTimelineUI extends TinyBase {
     }
     const days = this.deadlineDismissed
       ? []
-      : daysToWarnAbout(this.store).filter(({ dateKey }) => this.deadlineDays.includes(dateKey));
+      : daysToWarnAbout(this.store).filter(({ dateKey }) => this.deadlineNotices.has(dateKey));
     notice.hidden = days.length === 0;
     notice.innerHTML =
       days.length === 0
         ? ''
-        : `${days.map(({ dateKey, deadline }) => `<p>${escapeHtml(deadlineMessage(dateKey, deadline))}</p>`).join('')}
+        : `${days
+            .map(({ dateKey, deadline }) => {
+              const message =
+                this.deadlineNotices.get(dateKey) === 'started' ? startedMessage : deadlineMessage;
+              return `<p>${escapeHtml(message(dateKey, deadline))}</p>`;
+            })
+            .join('')}
            <button type="button" class="reset-to-div deadline-dismiss" data-dismiss-deadline>${escapeHtml(t('deadline.dismiss'))}</button>`;
   }
 
@@ -217,7 +265,8 @@ export class DynamicTimelineUI extends TinyBase {
   renderStack() {
     const note =
       '<p id="view-only-note" class="view-only-note" role="status" hidden></p>' +
-      '<div id="deadline-notice" class="deadline-notice" hidden></div>';
+      '<div id="deadline-notice" class="deadline-notice" hidden></div>' +
+      '<p id="deadline-line" class="deadline-line" hidden></p>';
     this.stackContainer.innerHTML =
       note +
       (this.isDesktopLayout

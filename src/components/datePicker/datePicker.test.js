@@ -242,6 +242,29 @@ describe('DatePicker under a day restriction', () => {
       expect(error).toHaveBeenCalledWith('Cannot select a day the study does not allow');
     });
 
+    it('says when a started day must be completed by, and nothing extra for one not started', () => {
+      appStore.dispatch({
+        type: ADD_ENTRY,
+        payload: {
+          date: key(11),
+          dimensionIndex: 0,
+          id: 0,
+          startOffsetMins: 0,
+          endOffsetMins: 10,
+          activity: 'x',
+        },
+      });
+
+      const el = mount();
+
+      expect(el.querySelector('[data-day="2026-03-11"]').textContent.trim()).toBe(
+        '11/03/2026: In progress, complete by 04:00 on Saturday 14 March'
+      );
+      expect(el.querySelector('[data-day="2026-03-10"]').textContent.trim()).toBe(
+        '10/03/2026: Not started'
+      );
+    });
+
     it('lists a complete day that has left the window, so it can be looked at (a Saturday, so the weekdays stay open)', () => {
       appStore.dispatch({ type: ADD_TIMELINE, payload: { dimensionIndex: 0, date: key(7) } });
       appStore.dispatch({ type: SET_COMPLETE, payload: { date: key(7) } });

@@ -21,7 +21,8 @@ import {
 const stackOf = (el) =>
   el.stackContainer.innerHTML
     .replace(/<p id="view-only-note"[^>]*><\/p>/, '')
-    .replace(/<div id="deadline-notice"[^>]*><\/div>/, '');
+    .replace(/<div id="deadline-notice"[^>]*><\/div>/, '')
+    .replace(/<p id="deadline-line"[^>]*><\/p>/, '');
 
 describe('DynamicTimelineUI', () => {
   beforeEach(() => {
@@ -580,17 +581,17 @@ describe('DynamicTimelineUI', () => {
       expect(said()).toBe('');
     });
 
-    it('does not say it again on later updates, even for a day started since', () => {
+    it('does not say it again on later updates for the days it has already named', () => {
       restrict({ mode: 'weekday_weekend' });
       start(10);
       const el = opened();
       document.querySelector('.announcer').textContent = '';
 
-      start(11);
+      el.onStoreUpdate();
       el.onStoreUpdate();
 
       expect(said()).toBe('');
-      expect(notice(el).textContent).not.toContain('Wednesday 11 March');
+      expect(notice(el).querySelectorAll('p')).toHaveLength(1);
     });
 
     it('takes a day off the notice once it is completed', () => {
@@ -626,6 +627,117 @@ describe('DynamicTimelineUI', () => {
       opened();
 
       expect(document.activeElement).toBe(before);
+    });
+
+    // #309: a day started while the diary is open is told its deadline when its
+    // first Entry is saved
+    describe('when the first Entry of a day is saved', () => {
+      const line = (el) => el.querySelector('#deadline-line');
+      const started =
+        'You have started Wednesday 11 March. Complete it by 04:00 on Saturday 14 March, or it will be deleted.';
+
+      it('says the deadline aloud and in the notice, without taking focus', () => {
+        restrict({ mode: 'weekday_weekend' });
+        const el = opened();
+        const before = document.activeElement;
+
+        start(11);
+        el.onStoreUpdate();
+
+        expect(said()).toContain(started);
+        expect(notice(el).hidden).toBe(false);
+        expect(notice(el).textContent).toContain(started);
+        expect(document.activeElement).toBe(before);
+      });
+
+      it('says nothing more for a second Entry on the same day', () => {
+        restrict({ mode: 'weekday_weekend' });
+        const el = opened();
+        start(11);
+        el.onStoreUpdate();
+        document.querySelector('.announcer').textContent = '';
+
+        appStore.dispatch({
+          type: ADD_ENTRY,
+          payload: {
+            date: key(11),
+            dimensionIndex: 0,
+            id: 1,
+            startOffsetMins: 10,
+            endOffsetMins: 20,
+            activity: 'y',
+          },
+        });
+        el.onStoreUpdate();
+
+        expect(said()).toBe('');
+      });
+
+      it('brings the notice back if it had been dismissed, for a day started since', () => {
+        restrict({ mode: 'weekday_weekend' });
+        start(10);
+        const el = opened();
+        el.onClick({ target: el.querySelector('[data-dismiss-deadline]') });
+        expect(notice(el).hidden).toBe(true);
+
+        start(11);
+        el.onStoreUpdate();
+
+        expect(notice(el).hidden).toBe(false);
+        expect(notice(el).textContent).toContain(started);
+      });
+
+      it('says nothing under fixed, any or no restriction', () => {
+        restrict({ mode: 'fixed', fixed_days: [key(10), key(11)] });
+        const el = opened();
+
+        start(11);
+        el.onStoreUpdate();
+
+        expect(said()).toBe('');
+        expect(notice(el).hidden).toBe(true);
+      });
+
+      it('keeps one line above the timelines for the day showing, which dismissing cannot remove', () => {
+        restrict({ mode: 'weekday_weekend' });
+        appStore.dispatch({ type: SWITCH_DATE, payload: key(11) });
+        const el = opened();
+        expect(line(el).hidden).toBe(true);
+
+        start(11);
+        el.onStoreUpdate();
+        el.onClick({ target: el.querySelector('[data-dismiss-deadline]') });
+
+        expect(notice(el).hidden).toBe(true);
+        expect(line(el).hidden).toBe(false);
+        expect(line(el).textContent).toBe('Complete this day by 04:00 on Saturday 14 March');
+      });
+
+      it('shows that line for the day showing only, and not once the day is complete', () => {
+        restrict({ mode: 'weekday_weekend' });
+        start(10);
+        start(11);
+        appStore.dispatch({ type: SWITCH_DATE, payload: key(10) });
+        const el = opened();
+        expect(line(el).textContent).toBe('Complete this day by 04:00 on Friday 13 March');
+
+        appStore.dispatch({ type: SWITCH_DATE, payload: key(11) });
+        el.onStoreUpdate();
+        expect(line(el).textContent).toBe('Complete this day by 04:00 on Saturday 14 March');
+
+        appStore.dispatch({ type: SET_COMPLETE, payload: { date: key(11) } });
+        el.onStoreUpdate();
+        expect(line(el).hidden).toBe(true);
+      });
+
+      it('shows no line for a day with nothing in it', () => {
+        restrict({ mode: 'weekday_weekend' });
+        appStore.dispatch({ type: SWITCH_DATE, payload: key(11) });
+
+        const el = opened();
+
+        expect(line(el).hidden).toBe(true);
+      });
     });
 
     it('says it again for the next Respondent, when the login dialog has been up between', () => {

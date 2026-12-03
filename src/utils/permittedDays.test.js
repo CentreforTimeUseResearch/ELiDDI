@@ -7,6 +7,7 @@ import {
   getDayDeadline,
   daysDiscardedByCompleting,
   getPermittedDays,
+  getRestrictionOutcome,
   isDayExpired,
   isDayPermitted,
 } from './permittedDays';
@@ -468,5 +469,95 @@ describe('daysDiscardedByCompleting', () => {
 
   it('copes with no diaries', () => {
     expect(daysDiscardedByCompleting(restriction, undefined, key(10))).toEqual([]);
+  });
+});
+
+// #310: why is there nothing to fill in? Wednesday 11 March is the usual "now"
+describe('getRestrictionOutcome', () => {
+  const outcome = (restriction, diaries, now) =>
+    getRestrictionOutcome(restriction, diaries, now, BOUNDARY);
+  const fixed = { mode: 'fixed', fixed_days: [key(10), key(14)] };
+
+  it('is null when there is a day to fill in, and without a restriction', () => {
+    expect(outcome(weekdayWeekend, {}, at(11))).toBeNull();
+    expect(outcome(fixed, {}, at(12))).toBeNull();
+    expect(outcome({ mode: 'any' }, {}, at(11))).toBeNull();
+    expect(outcome(undefined, {}, at(11))).toBeNull();
+  });
+
+  describe('weekday_weekend', () => {
+    it('is finished once a weekday and a weekend day are both complete', () => {
+      expect(outcome(weekdayWeekend, complete(13, 14), at(15))).toEqual({ kind: 'finished' });
+    });
+
+    it('is waiting, naming the other kind, when one is complete and none of it is in the window', () => {
+      // Mon 9 complete; the window Mon-Wed holds no weekend day
+      expect(outcome(weekdayWeekend, complete(9), at(11))).toEqual({
+        kind: 'waiting',
+        needed: 'weekend',
+      });
+      // Sat 14 complete; a one-day window (today and yesterday: Sat, Sun) holds no weekday
+      expect(outcome({ ...weekdayWeekend, window_hours: 24 }, complete(14), at(15))).toEqual({
+        kind: 'waiting',
+        needed: 'weekday',
+      });
+    });
+
+    it('is cutoff, naming the date, once the cut-off date has passed with nothing open', () => {
+      const restriction = { ...weekdayWeekend, cutoff_date: key(5) };
+
+      expect(outcome(restriction, {}, at(11))).toEqual({ kind: 'cutoff', dateKey: key(5) });
+    });
+
+    it('is cutoff rather than waiting when one day is complete too', () => {
+      const restriction = { ...weekdayWeekend, cutoff_date: key(5) };
+
+      expect(outcome(restriction, complete(2), at(11))).toEqual({
+        kind: 'cutoff',
+        dateKey: key(5),
+      });
+    });
+
+    it('is finished rather than cutoff when both are complete', () => {
+      const restriction = { ...weekdayWeekend, cutoff_date: key(5) };
+
+      expect(outcome(restriction, complete(2, 7), at(11))).toEqual({ kind: 'finished' });
+    });
+
+    it('is null on the cut-off day itself, which can still be filled in', () => {
+      const restriction = { ...weekdayWeekend, cutoff_date: key(11) };
+
+      expect(outcome(restriction, {}, at(11))).toBeNull();
+    });
+
+    it('changes at the Day boundary, not at midnight', () => {
+      // Sat 14 complete, window of two days: at 03:59 on Mon 16 today is still Sun 15
+      const restriction = { ...weekdayWeekend, window_hours: 24 };
+
+      expect(outcome(restriction, complete(14), at(16, 3, 59))).toEqual({
+        kind: 'waiting',
+        needed: 'weekday',
+      });
+      expect(outcome(restriction, complete(14), at(16, 4, 0))).toBeNull();
+    });
+  });
+
+  describe('fixed', () => {
+    it('is finished once both days are complete', () => {
+      expect(outcome(fixed, complete(10, 14), at(20))).toEqual({ kind: 'finished' });
+    });
+
+    it('is upcoming, naming the earliest day that has not arrived, when none is open', () => {
+      expect(outcome(fixed, {}, at(5))).toEqual({ kind: 'upcoming', dateKey: key(10) });
+      expect(outcome(fixed, complete(10), at(12))).toEqual({ kind: 'upcoming', dateKey: key(14) });
+    });
+
+    it('stops being upcoming at the Day boundary of the day it arrives', () => {
+      expect(outcome(fixed, complete(10), at(14, 3, 59))).toEqual({
+        kind: 'upcoming',
+        dateKey: key(14),
+      });
+      expect(outcome(fixed, complete(10), at(14, 4, 0))).toBeNull();
+    });
   });
 });

@@ -6,7 +6,9 @@ import {
   formatDateKeyAsLongDate,
 } from '../../utils/time';
 import { getDayStatus } from '../../utils/dayStatus';
-import { isDateReachable, restrictedDays } from '../../utils/navigation';
+import { isDateReachable, restrictedDays, restrictionOutcome } from '../../utils/navigation';
+import { restrictionMessage } from '../../utils/restrictionMessage';
+import { escapeHtml } from '../../utils/html';
 import { DAY_STATE } from '../../utils/permittedDays';
 import { daysToWarnAbout, deadlineParts } from '../../utils/deadlineWarning';
 import { guardUnsavedEdits } from '../../utils/unsavedEdits';
@@ -102,6 +104,13 @@ export class DatePicker extends TinyBase {
       .join('');
   }
 
+  // when no day can be filled in, the dialog says why rather than showing a list
+  // with nothing to choose (#310)
+  restrictionNote() {
+    const message = restrictionMessage(restrictionOutcome(this.store));
+    return message === '' ? '' : `<p class="restriction-note">${escapeHtml(message)}</p>`;
+  }
+
   switchDate(dateKey) {
     if (typeof dateKey !== 'string' || !dateKey) {
       console.error('Problem with date picker value');
@@ -163,6 +172,7 @@ export class DatePicker extends TinyBase {
         : '';
     this.innerHTML = `
             ${dateInput}
+            ${this.restrictionNote()}
             <ul class="day-choices" aria-label="${t('datePicker.daysLabel')}">${this.daysShown}</ul>
         `;
     this.assignEventHandlers();

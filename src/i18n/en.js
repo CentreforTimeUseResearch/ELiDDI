@@ -126,6 +126,13 @@ export default {
     'You can complete only one {kind} day. Completing this one deletes the {kind} days you started but did not finish:',
   'validationPanel.discard.confirm': 'Complete and delete',
   'validationPanel.discard.goBack': 'Go back',
+  'restriction.finished': 'You have completed both days. Thank you. You can still look at them.',
+  'restriction.upcoming': 'There is nothing to fill in yet. Your next day opens on {day}.',
+  'restriction.cutoff': 'This study has ended: the last day you could fill in was {day}.',
+  'restriction.waiting':
+    'You have completed one day. You still need to fill in a {kind} day, but there is none you can fill in right now.',
+  'restriction.nothing': 'There is no day you can fill in right now.',
+  'timeline.notPermitted': 'The study does not allow entries on this day.',
   'dayKind.weekday': 'weekday',
   'dayKind.weekend': 'weekend',
   'validationPanel.failure.unauthorized':

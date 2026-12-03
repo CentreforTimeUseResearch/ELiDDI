@@ -265,6 +265,37 @@ describe('DatePicker under a day restriction', () => {
       );
     });
 
+    it('says why when there is no day to fill in, above the list, so the list is not left empty', () => {
+      vi.setSystemTime(new Date(2026, 2, 15, 12, 0));
+      [13, 14].forEach((day) => {
+        appStore.dispatch({
+          type: ADD_ENTRY,
+          payload: {
+            date: key(day),
+            dimensionIndex: 0,
+            id: 0,
+            startOffsetMins: 0,
+            endOffsetMins: 10,
+            activity: 'x',
+          },
+        });
+        appStore.dispatch({ type: SET_COMPLETE, payload: { date: key(day) } });
+      });
+
+      const el = mount();
+
+      expect(el.querySelector('.restriction-note').textContent).toBe(
+        'You have completed both days. Thank you. You can still look at them.'
+      );
+      expect(buttons(el)).toEqual([key(13), key(14)]); // and they can still be looked at
+    });
+
+    it('has no note while a day can be filled in', () => {
+      const el = mount();
+
+      expect(el.querySelector('.restriction-note')).toBeNull();
+    });
+
     it('lists a complete day that has left the window, so it can be looked at (a Saturday, so the weekdays stay open)', () => {
       appStore.dispatch({ type: ADD_TIMELINE, payload: { dimensionIndex: 0, date: key(7) } });
       appStore.dispatch({ type: SET_COMPLETE, payload: { date: key(7) } });

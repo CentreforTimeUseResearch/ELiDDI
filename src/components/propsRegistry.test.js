@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { getProps, setProps, releaseAllOwnedBy, countProps } from './propsRegistry';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -20,6 +20,23 @@ describe('propsRegistry', () => {
 
   it('generates keys with crypto.randomUUID()', () => {
     expect(setProps({}, {}, true)).toMatch(UUID);
+  });
+
+  // crypto.randomUUID() is absent outside secure contexts (plain-HTTP hosting,
+  // or the dev server opened from another device by LAN address)
+  describe('when crypto.randomUUID is unavailable', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('still generates unique UUID-shaped keys from getRandomValues', () => {
+      const realCrypto = globalThis.crypto;
+      vi.stubGlobal('crypto', { getRandomValues: (array) => realCrypto.getRandomValues(array) });
+      expect(crypto.randomUUID).toBeUndefined();
+
+      const keys = Array.from({ length: 50 }, () => setProps({}, {}, true));
+
+      keys.forEach((key) => expect(key).toMatch(UUID));
+      expect(new Set(keys).size).toBe(50);
+    });
   });
 
   it('binds function props to the given owner', () => {

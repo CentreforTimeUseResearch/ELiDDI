@@ -18,6 +18,21 @@
 // key -> { owner, props }
 const registry = new Map();
 
+// crypto.randomUUID() only exists in secure contexts (HTTPS or localhost), so
+// it is missing when the diary is served over plain HTTP - a study on an
+// intranet, or the dev server opened from another device by its LAN address.
+// getRandomValues() is available everywhere, so build a v4 UUID from it then.
+function newKey() {
+  if (typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // RFC 4122 variant
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export function getProps(key) {
   return registry.get(key)?.props;
 }
@@ -38,7 +53,7 @@ export function setProps(owner, newProps, returnKey = false) {
     ])
   );
 
-  const key = crypto.randomUUID();
+  const key = newKey();
   registry.set(key, { owner, props });
 
   return returnKey ? key : `key="${key}"`;

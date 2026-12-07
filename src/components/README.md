@@ -79,7 +79,7 @@ The module-level `Map` that `setProps`/`getProps`/`releaseAllOwnedBy` operate on
 
 - Throws a `TypeError` unless `newProps` is a plain object (not an array or `null`).
 - Stores a **copy** of `newProps` with every function value bound to `owner`, so a callback still has the right `this` no matter which component instance ends up invoking it (callbacks often get handed down two or three levels before they're called). The caller's object is never modified.
-- Generates a key with `crypto.randomUUID()` and returns either the bare key (`returnKey: true`) or a ready-to-embed `key="…"` HTML attribute string (the default).
+- Generates a key with `crypto.randomUUID()` (falling back to a `getRandomValues`-built v4 UUID where that is missing, i.e. outside secure contexts such as plain-HTTP hosting) and returns either the bare key (`returnKey: true`) or a ready-to-embed `key="…"` HTML attribute string (the default).
 
 **Ownership.** The component that allocates a key owns it, and only the owner frees it:
 

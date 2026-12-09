@@ -1,6 +1,6 @@
 # A multi-page site, and a small backend for the no-JS layer
 
-**Status:** draft, for review. Design for #247 (split the generated `index.html`), widened by its comment: researchers want a questionnaire page before and after the diary. Nothing here is built yet; the work is split at the end so each part can be reviewed on its own.
+**Status:** superseded by [0010](0010-backend-serves-the-no-js-diary.md), which keeps Decisions 1 (the boundary) and 2 (no new build dependency) and replaces the rest: the backend now serves the no-JS pages itself. Design for #247 (split the generated `index.html`), widened by its comment: researchers want a questionnaire page before and after the diary. Nothing here is built yet; the work is split at the end so each part can be reviewed on its own.
 
 ## Why
 

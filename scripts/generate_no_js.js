@@ -8,20 +8,10 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildDiaryHtml } from './lib/generateNoJs.js';
+import { CONFIG_PATH, readConfigJson } from './lib/readConfig.js';
 import { createConfigValidator } from './lib/validateConfig.js';
 
-const CONFIG_PATH = fileURLToPath(new URL('../config/config.json', import.meta.url));
 const SCHEMA_PATH = fileURLToPath(new URL('../config/config.schema.json', import.meta.url));
-
-function readConfigJson() {
-  const injected = process.env.ACTIONS_ENV;
-  return injected
-    ? { source: 'ACTIONS_ENV', json: injected }
-    : {
-        source: CONFIG_PATH,
-        json: fs.readFileSync(CONFIG_PATH, 'utf8'),
-      };
-}
 
 function fail(source, ...details) {
   console.error(

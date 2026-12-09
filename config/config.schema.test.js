@@ -117,6 +117,46 @@ describe('config server accounts setting', () => {
   });
 });
 
+// #333 (ADR 0010): the no-JS diary is the backend's, so asking for it needs a backend_url
+describe('config general.accessibility.generateHtmlFallback', () => {
+  const validate = createConfigValidator(schema);
+  const withGeneral = (extra) => ({ ...data, general: { ...data.general, ...extra } });
+  const withFallback = (generateHtmlFallback, extra = {}) =>
+    withGeneral({
+      accessibility: { ...data.general.accessibility, generateHtmlFallback },
+      ...extra,
+    });
+  const backend_url = 'https://diary.example.org';
+
+  it('requires backend_url when it is explicitly true', () => {
+    const problems = validate(withFallback(true));
+
+    expect(problems).not.toEqual([]);
+    expect(problems.join(' ')).toContain('backend_url');
+  });
+
+  it('accepts true with a backend_url', () => {
+    expect(validate(withFallback(true, { backend_url }))).toEqual([]);
+  });
+
+  it('accepts false with or without a backend_url', () => {
+    expect(validate(withFallback(false))).toEqual([]);
+    expect(validate(withFallback(false, { backend_url }))).toEqual([]);
+  });
+
+  it('accepts it absent, with or without a backend_url', () => {
+    const general = { ...data.general, accessibility: { ...data.general.accessibility } };
+    delete general.accessibility.generateHtmlFallback;
+    expect(validate({ ...data, general })).toEqual([]);
+    expect(validate({ ...data, general: { ...general, backend_url } })).toEqual([]);
+  });
+
+  it('still requires backend_url for server accounts as well', () => {
+    expect(validate(withGeneral({ server_accounts: true }))).not.toEqual([]);
+    expect(validate(withFallback(false, { server_accounts: true }))).not.toEqual([]);
+  });
+});
+
 // #302: the optional per-study day restriction (epic #294)
 describe('config general.day_restriction', () => {
   const validate = createConfigValidator(schema);

@@ -41,15 +41,19 @@ jobs:
         with:
           node-version: 25
 
+      # Before the build: its base_url is the site's address, which the build
+      # needs to point the no-JS link at this site (ADR 0010)
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Install and Build
         env:
           ACTIONS_ENV: ${{ github.event.inputs.data }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           npm ci
           npm run build
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

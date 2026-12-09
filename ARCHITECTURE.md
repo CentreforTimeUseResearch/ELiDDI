@@ -6,10 +6,10 @@ The one-page map of how ELiDDI is put together, for a developer arriving fresh. 
 
 ELiDDI is a **progressive-enhancement** diary ([README → Architecture](README.md#architecture) has the short version):
 
-1. **No-JS layer.** At build time, Vite's `transformIndexHtml` hook runs `scripts/generate_no_js.js`, which validates `config/config.json` against `config/config.schema.json` and injects a complete, submittable `<form>` of 144 time-slot cards — plus a `<script>GLOBALS = {DATA: …}</script>` block carrying the config — into `index.html`. The generation itself is the pure `buildDiaryHtml()` in `scripts/lib/generateNoJs.js`. [ADR 0004](docs/adr/0004-no-js-form-submission-format.md) fixes the form's submission format.
+1. **No-JS layer.** At build time, Vite's `transformIndexHtml` hook runs `scripts/generate_no_js.js`, which validates `config/config.json` against `config/config.schema.json` and injects a short paragraph with a link to the no-JS diary — plus a `<script>GLOBALS = {DATA: …}</script>` block carrying the config — into `index.html`. The generation itself is the pure `buildDiaryHtml()` in `scripts/lib/generateNoJs.js`. The no-JS diary is served by the ELiDDI backend, rendered from the `config.json` and `messages.json` the build publishes beside `index.html` ([ADR 0010](docs/adr/0010-backend-serves-the-no-js-diary.md)); [ADR 0004](docs/adr/0004-no-js-form-submission-format.md) fixes its form's submission format.
 2. **JS layer.** `src/main.js` first deep-freezes `GLOBALS` (`src/freezeGlobals.js` — at module-evaluation time, deliberately before `DOMContentLoaded`, because custom elements upgrade and read the config while modules are still evaluating). The generated markup is wrapped in `<el-dynamic-timeline>`, whose `connectedCallback` replaces the form with the interactive UI. Finally the `no-js` class comes off `<body>`, switching the CSS over.
 
-A study can skip the fallback form (`general.accessibility.generateHtmlFallback: false`), and server-accounts studies always do — a plain form cannot log in ([ADR 0007](docs/adr/0007-server-sync-model.md)).
+A study can skip the fallback (`general.accessibility.generateHtmlFallback: false`), a study with no `backend_url` has none, and server-accounts studies never do — a plain form cannot log in ([ADR 0007](docs/adr/0007-server-sync-model.md)).
 
 ## Layer map
 

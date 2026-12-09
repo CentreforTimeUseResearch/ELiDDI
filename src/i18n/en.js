@@ -20,9 +20,14 @@ export default {
   'login.gate.reload': 'Reload the page',
   'login.gate.logout': 'Log out',
 
-  // The no-JS form (scripts/lib/generateNoJs.js) - the progressive-enhancement
-  // baseline, built at deploy time in the study's language
+  // The no-JS layer (scripts/lib/generateNoJs.js), built at deploy time in the
+  // study's language: a heading, a paragraph and a link to the no-JS diary.
+  // The backend serves that diary (ADR 0010) with the words below it, which the
+  // build publishes as messages.json (scripts/lib/studyFiles.js)
   'noJs.heading': 'Time use diary',
+  'noJs.fallback.text':
+    'This diary works best with JavaScript turned on. If you cannot use JavaScript, you can fill in a simpler version of the diary instead.',
+  'noJs.fallback.link': 'Open the simpler version of the diary',
   'noJs.submit': 'Diary Complete',
   'noJs.progress': 'Diary progress: {chunk} of {total}',
   'noJs.notAnswered': 'Not answered',

@@ -46,6 +46,6 @@ describe('catalogue keys used in src/ and scripts/', () => {
     }
     expect(used.has('login.gate.retry')).toBe(true);
     expect(used.has('syncNotice.unsent')).toBe(true);
-    expect(used.has('noJs.submit')).toBe(true); // scripts/ is covered
+    expect(used.has('noJs.fallback.link')).toBe(true); // scripts/ is covered
   });
 });

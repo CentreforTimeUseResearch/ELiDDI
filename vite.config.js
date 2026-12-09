@@ -1,4 +1,5 @@
 import { execSync } from 'child_process';
+import { availableParallelism } from 'node:os';
 
 export default {
   plugins: [
@@ -17,6 +18,14 @@ export default {
     setupFiles: ['./vitest.setup.js'],
     // 1. Switch pool type to forks to prevent hanging worker threads
     pool: 'forks',
+
+    // Cap the parallel workers. The default is about one per core, and each
+    // worker loads jsdom, so on a many-core machine under any load the workers
+    // starve one another: the tests that build the whole diary (generateNoJs)
+    // then run past the timeout below and fail with nothing actually wrong.
+    // The cap never raises the count on a smaller machine such as CI.
+    // `--maxWorkers` on the command line overrides it.
+    maxWorkers: Math.min(4, availableParallelism()),
 
     // 2. Increase the global test timeout limit (in milliseconds)
     testTimeout: 20000,

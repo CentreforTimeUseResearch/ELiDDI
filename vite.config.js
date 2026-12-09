@@ -1,5 +1,6 @@
 import { execSync } from 'child_process';
 import { availableParallelism } from 'node:os';
+import { publishStudyFiles } from './scripts/lib/publishStudyFiles.js';
 
 export default {
   plugins: [
@@ -12,6 +13,8 @@ export default {
         return html.replace('__GENERATED__', output);
       },
     },
+    // config.json and messages.json beside index.html, for the backend's no-JS diary (ADR 0010)
+    publishStudyFiles(),
   ],
   test: {
     environment: 'jsdom',

@@ -70,6 +70,13 @@ export function t(key, params) {
   return translate(activeCatalogue(), key, params);
 }
 
+// A language's whole catalogue, with English filling any gap - what t() would
+// find for each key. For writing the no-JS diary's words to messages.json
+// (scripts/lib/studyFiles.js), which the backend renders it with.
+export function catalogueFor(code) {
+  return { ...en, ...catalogues[code] };
+}
+
 // A t() fixed to one language, for a caller that has the language in hand and
 // no ambient one: the no-JS generator, which is a pure function of the config
 // it is given. Same lookup and fallback as t(), but no global state is read

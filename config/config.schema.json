@@ -38,13 +38,32 @@
     "general": {
       "type": "object",
       "required": ["experimentID", "primary_redirect_url"],
-      "if": {
-        "properties": { "server_accounts": { "const": true } },
-        "required": ["server_accounts"]
-      },
-      "then": {
-        "required": ["backend_url"]
-      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "server_accounts": { "const": true } },
+            "required": ["server_accounts"]
+          },
+          "then": {
+            "required": ["backend_url"]
+          }
+        },
+        {
+          "$comment": "The no-JS diary is served by the backend (ADR 0010), so asking for it needs a backend_url. Only an explicit true asks; absent means 'if there is a backend_url'.",
+          "if": {
+            "properties": {
+              "accessibility": {
+                "properties": { "generateHtmlFallback": { "const": true } },
+                "required": ["generateHtmlFallback"]
+              }
+            },
+            "required": ["accessibility"]
+          },
+          "then": {
+            "required": ["backend_url"]
+          }
+        }
+      ],
       "properties": {
         "experimentID": {
           "type": "string"
@@ -173,7 +192,7 @@
         },
         "generateHtmlFallback": {
           "type": "boolean",
-          "description": "ELiDDI-specific extension - not part of the upstream O-TUD accessibility spec. Controls whether scripts/generate_no_js.js emits the full no-JS diary form (progressive enhancement) or just the minimal markup the JS layer needs. Absent or true = generate it; only an explicit false skips it, so configs predating this field keep their current behavior."
+          "description": "ELiDDI-specific extension - not part of the upstream O-TUD accessibility spec. Controls whether scripts/generate_no_js.js emits the full no-JS diary form (progressive enhancement) or just the minimal markup the JS layer needs. Absent or true = offer the no-JS diary; only an explicit false skips it, so configs predating this field keep their current behavior. The no-JS diary is served by the ELiDDI backend (ADR 0010), so an explicit true requires general.backend_url; with no backend_url there is no fallback."
         }
       }
     },

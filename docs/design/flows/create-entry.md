@@ -20,7 +20,7 @@ A plain click or tap (press and release without moving past one slot) creates a 
 
 ## Baseline behaviour without JavaScript
 
-The server-rendered form has one card per 10-minute slot, each with a control per Dimension (`<select>`, text input with datalist, or checkbox group). To record a period the Respondent sets the control on the first card of the period and ticks "continued until next entry" so the choice carries forward until another card changes it. Skip links move by 10 minutes and 1 hour. Nothing is saved until the form is submitted.
+The no-JS diary is a form the ELiDDI backend serves ([ADR 0010](../../adr/0010-backend-serves-the-no-js-diary.md)), reached by a link in the page. It has one card per 10-minute slot, each with a control per Dimension (`<select>`, text input with datalist, or checkbox group). To record a period the Respondent sets the control on the first card of the period and ticks "continued until next entry" so the choice carries forward until another card changes it. Skip links move by 10 minutes and 1 hour. Nothing is saved until the form is submitted.
 
 ## Enhanced behaviour with JavaScript
 

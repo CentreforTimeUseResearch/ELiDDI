@@ -25,7 +25,7 @@ Unchanged by this spec: on narrow screens each Dimension is a **vertical** Timel
 ## Design principles
 
 1. **Familiar first.** If Calendar does it one way and nothing in the diary forbids it, do it that way.
-2. **Progressive enhancement.** Every flow works as a plain server-rendered form ([ADR 0004](../adr/0004-no-js-form-submission-format.md)). JavaScript adds gestures, never capabilities the form lacks.
+2. **Progressive enhancement.** Every flow works without JavaScript as a plain server-rendered form, served by the ELiDDI backend ([ADR 0010](../adr/0010-backend-serves-the-no-js-diary.md)); the page itself holds only a link to it. JavaScript adds gestures, never capabilities the form lacks.
 3. **Human cognitive limits over raw efficiency.** Fewer choices on screen, immediate visible feedback, forgiving undo (Escape, cancel).
 4. **Pointer, touch and keyboard are equals.** Each action has a path for each.
 5. **Never lose a Respondent's data.** Cancelled or failed gestures leave the Diary unchanged.
@@ -46,7 +46,7 @@ Unchanged by this spec: on narrow screens each Dimension is a **vertical** Timel
 | Title and free description              | An Entry is an **Activity** chosen from the study hierarchy (some Dimensions allow free text).                                                                  |
 | Week, month, agenda views               | **One day at a time.** No multi-day views.                                                                                                                      |
 | Recurrence, invites, reminders, sharing | None.                                                                                                                                                           |
-| Needs JavaScript                        | Must work **without** JavaScript as a plain form.                                                                                                               |
+| Needs JavaScript                        | Must work **without** JavaScript, as the backend's plain form.                                                                                                  |
 | Delete/undo toasts                      | Submission status resets to in-progress on any change; completed Diaries are sent via the submission flow, not saved per edit.                                  |
 
 ## Decisions

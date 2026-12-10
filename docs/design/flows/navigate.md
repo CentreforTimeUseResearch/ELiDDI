@@ -34,9 +34,9 @@ The device clock is trusted; there is no server-side check of the window.
 
 ## Baseline behaviour without JavaScript
 
-The page is a single form for one day. Chunk anchors (8 blocks of 3 hours) and per-card skip links (10 minutes, 1 hour) move within the day. Choosing a different day is done by the study's own link or deployment, not by the form.
+The page holds one link, to the no-JS diary the ELiDDI backend serves ([ADR 0010](../../adr/0010-backend-serves-the-no-js-diary.md)); a study with no `backend_url` has no such link and no no-JS diary. The backend's page is a single form for one day. Chunk anchors (8 blocks of 3 hours) and per-card skip links (10 minutes, 1 hour) move within the day. Choosing a different day is done by the study's own link or deployment, not by the form.
 
-With a day restriction other than `any` there is no form: a plain form cannot enforce it, so the page is generated as for `generateHtmlFallback: false` (an empty `<el-dynamic-timeline>`).
+With a day restriction other than `any` there is no form: a plain form cannot enforce it, so the page has no link, as for `generateHtmlFallback: false` (an empty `<el-dynamic-timeline>`).
 
 ## Enhanced behaviour with JavaScript
 

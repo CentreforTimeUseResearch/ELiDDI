@@ -1,6 +1,6 @@
 # No-JS form submission format
 
-The no-JS diary (`scripts/lib/generateNoJs.js`) is a plain `<form method="post">`, and whatever receives it has to decode it field by field. So the field names and values are a contract, written down here.
+The no-JS diary is a plain `<form method="post">`, and whatever receives it has to decode it field by field. So the field names and values are a contract, written down here. Since [ADR 0010](0010-backend-serves-the-no-js-diary.md) the backend renders and decodes the form (`app/nojs/` in ELiDDI_backend); the front end no longer generates it, and this note stays the contract both sides keep.
 
 Every field is named `{slot}-{dimension}`. `{slot}` is the card id `{chunk}_{cardNum}` (`1_1` is 04:00–04:09, `8_18` is 03:50–03:59; see the time-slot structure in the README). `{dimension}` is the Dimension's name, lower-cased with every space a hyphen (`primary-activity`, `who`).
 

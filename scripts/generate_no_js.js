@@ -4,7 +4,8 @@
 // non-zero - failing the build, `vite dev` and the deploy workflow - if the
 // config can't be read or parsed, or breaks config/config.schema.json, so a
 // broken config never ships as a broken or empty diary. The generation itself
-// is in lib/generateNoJs.js.
+// is in lib/generateNoJs.js. SITE_URL (the deploy workflow sets it) is the
+// address the site is published at, which the link to the no-JS diary needs.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildDiaryHtml } from './lib/generateNoJs.js';
@@ -35,7 +36,7 @@ try {
     );
   }
 
-  process.stdout.write(`${buildDiaryHtml(config.json)}\n`);
+  process.stdout.write(`${buildDiaryHtml(config.json, { siteUrl: process.env.SITE_URL })}\n`);
 } catch (error) {
   fail(source, error.message);
 }

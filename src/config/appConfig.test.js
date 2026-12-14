@@ -7,6 +7,7 @@ import {
   onboardingSteps,
   language,
   primaryRedirectUrl,
+  experimentID,
   accounts,
   dayRestriction,
 } from './appConfig';
@@ -43,7 +44,13 @@ describe('appConfig', () => {
     expect(onboardingSteps()).toEqual([]);
     expect(language()).toBeUndefined();
     expect(primaryRedirectUrl()).toBeUndefined();
+    expect(experimentID()).toBeUndefined();
     expect(accounts()).toEqual({ enabled: false, backendUrl: '' });
+  });
+
+  it('experimentID() reads the study id from the live config', () => {
+    globalThis.GLOBALS = { DATA: { general: { experimentID: 'mumtime' } } };
+    expect(experimentID()).toBe('mumtime');
   });
 
   it('accounts() mirrors getAccounts over the live config', () => {

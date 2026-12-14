@@ -50,6 +50,12 @@ export function language() {
   return data()?.general?.language;
 }
 
+// the study's id (general.experimentID); sent at login so the backend can refuse
+// a code registered for another study (ADR 0011)
+export function experimentID() {
+  return data()?.general?.experimentID;
+}
+
 // where the Respondent is sent after final submission
 export function primaryRedirectUrl() {
   return data()?.general?.primary_redirect_url;

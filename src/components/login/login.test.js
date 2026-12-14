@@ -93,7 +93,7 @@ describe('Login', () => {
   });
 
   describe('logging in', () => {
-    it('sends the code to the backend and starts the session', async () => {
+    it('sends the code and the study experimentID to the backend and starts the session', async () => {
       const fetchStub = vi.fn().mockResolvedValue(reply(200, LOGIN_BODY));
       vi.stubGlobal('fetch', fetchStub);
       const ui = mount();
@@ -101,7 +101,10 @@ describe('Login', () => {
       await submit(ui, 'abcd-efgh');
 
       expect(fetchStub.mock.calls[0][0]).toBe(`${BACKEND}/login`);
-      expect(JSON.parse(fetchStub.mock.calls[0][1].body)).toEqual({ code: 'abcd-efgh' });
+      expect(JSON.parse(fetchStub.mock.calls[0][1].body)).toEqual({
+        code: 'abcd-efgh',
+        experimentID: globalThis.GLOBALS.DATA.general.experimentID,
+      });
       expect(appSession.get()).toEqual({ respondentId: 'r-1', expiresAt: FUTURE });
       expect(appSession.getToken()).toBe('tok');
     });

@@ -52,6 +52,31 @@ describe('login', () => {
     expect(JSON.parse(init.body)).toEqual({ code: 'abcd-efgh' });
   });
 
+  it('sends the study experimentID with the code when there is one', async () => {
+    const fetchFn = reply(200, LOGIN_BODY);
+
+    await login({ backendUrl: BACKEND, code: 'abcd-efgh', experimentID: 'mumtime', fetchFn });
+
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toEqual({
+      code: 'abcd-efgh',
+      experimentID: 'mumtime',
+    });
+  });
+
+  it('reports a code from another study the same way as a wrong code', async () => {
+    const result = await login({
+      backendUrl: BACKEND,
+      code: 'abcd-efgh',
+      experimentID: 'other',
+      fetchFn: reply(401, { error: 'invalid code' }),
+    });
+
+    expect(result).toEqual({ ok: false, reason: 'invalid' });
+    expect(describeLoginFailure(result)).toBe(
+      describeLoginFailure({ ok: false, reason: 'invalid' })
+    );
+  });
+
   it('trims the code but otherwise sends it as typed', async () => {
     const fetchFn = reply(200, LOGIN_BODY);
 

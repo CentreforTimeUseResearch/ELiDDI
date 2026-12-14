@@ -18,8 +18,10 @@ export { getAccounts };
 //  | { ok: false, reason: 'network' }                 (the request could not be made)
 //  | { ok: false, reason: 'server', status }          (anything else)
 //
-// code is sent as typed (trimmed): the server ignores case, spaces and hyphens
-export async function login({ backendUrl, code, fetchFn = fetch }) {
+// code is sent as typed (trimmed): the server ignores case, spaces and hyphens.
+// experimentID (the study's) is sent with it when there is one: a code registered
+// for another study is refused as 'invalid', the same as a wrong code (ADR 0011)
+export async function login({ backendUrl, code, experimentID, fetchFn = fetch }) {
   const typed = typeof code === 'string' ? code.trim() : '';
   if (typed === '') {
     return { ok: false, reason: 'empty' };
@@ -30,7 +32,11 @@ export async function login({ backendUrl, code, fetchFn = fetch }) {
     response = await fetchFn(`${backendUrl}/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: typed }),
+      body: JSON.stringify(
+        typeof experimentID === 'string' && experimentID
+          ? { code: typed, experimentID }
+          : { code: typed }
+      ),
       cache: 'no-store',
     });
   } catch {

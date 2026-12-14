@@ -1,7 +1,7 @@
 import { TinyBase } from '../base';
 import { appSession } from '../../auth/session';
 import { describeLoginFailure, login } from '../../auth/authClient';
-import { accounts } from '../../config/appConfig';
+import { accounts, experimentID } from '../../config/appConfig';
 import { requestLogout } from '../../sync/appSync';
 import { appSyncStatus, SYNC_STATUS } from '../../sync/syncStatus';
 import { t } from '../../i18n/i18n';
@@ -119,7 +119,11 @@ export class Login extends TinyBase {
     this.noticeElement.textContent = '';
 
     const { backendUrl } = accounts();
-    const result = await login({ backendUrl, code: this.input.value });
+    const result = await login({
+      backendUrl,
+      code: this.input.value,
+      experimentID: experimentID(),
+    });
     this.setBusy(false);
 
     if (result.ok) {

@@ -57,12 +57,13 @@ Each step says what to do and what you should see. Anything else is a bug: write
 
 ### 1. Login gate
 
-| Do                         | Expect                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------- |
-| Open the page on device 1. | A login dialog over a hidden diary. No way to close it. No diary or onboarding behind it.     |
-| Enter a wrong code.        | "That code was not recognised." The dialog stays.                                             |
-| Enter A's code.            | "Loading your diary…" briefly, then the diary and the onboarding. The nav bar says **Saved**. |
-| DevTools: Local Storage.   | `state.<A's id>` and `state.<A's id>.sync` (`dirty: false`). No plain `state` key written.    |
+| Do                                                                                                               | Expect                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Open the page on device 1.                                                                                       | A login dialog over a hidden diary. No way to close it. No diary or onboarding behind it.     |
+| Enter a wrong code.                                                                                              | "That code was not recognised." The dialog stays.                                             |
+| Enter a code registered for another study (see the backend's `docs/registration-api.md`; skip if you have none). | The same message as a wrong code.                                                             |
+| Enter A's code.                                                                                                  | "Loading your diary…" briefly, then the diary and the onboarding. The nav bar says **Saved**. |
+| DevTools: Local Storage.                                                                                         | `state.<A's id>` and `state.<A's id>.sync` (`dirty: false`). No plain `state` key written.    |
 
 ### 2. One Diary, two devices
 

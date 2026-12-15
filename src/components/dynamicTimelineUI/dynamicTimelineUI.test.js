@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { appSession } from '../../auth/session';
 import { appSyncStatus, SYNC_STATUS } from '../../sync/syncStatus';
+import { appGateStatus, GATE } from '../../questionnaire/gate';
 import { getProps } from '../propsRegistry';
 import { DynamicTimelineUI } from './dynamicTimelineUI.js';
 import { appStore } from '../../store/appStore';
@@ -329,6 +330,98 @@ describe('DynamicTimelineUI', () => {
 
       expect(el.hasAttribute('data-login-required')).toBe(true);
       expect(el.loginDialogActions.open).toHaveBeenCalled();
+    });
+
+    // ADR 0012: with a questionnaire, only its dialog shows until it is submitted
+    describe('questionnaire gate', () => {
+      const withQuestionnaire = (on) => {
+        GLOBALS.DATA.general = {
+          ...GLOBALS.DATA.general,
+          ...(on ? { questionnaire: { url: 'https://q.example.org/app/' } } : {}),
+        };
+      };
+      const createGated = () => {
+        const el = create();
+        el.questionnaireDialogActions = { open: vi.fn(), close: vi.fn() };
+        return el;
+      };
+      afterEach(() => appGateStatus.set(GATE.IDLE));
+
+      it('renders no questionnaire dialog without the setting', () => {
+        withAccounts(true);
+        expect(create().innerHTML).not.toContain('questionnaire-dialog');
+      });
+
+      it('renders a questionnaire dialog that cannot be dismissed', () => {
+        withAccounts(true);
+        withQuestionnaire(true);
+        const el = create();
+        const props = getProps(el.querySelector('#questionnaire-dialog').getAttribute('key'));
+        expect(props.content).toBe('<el-questionnaire-gate></el-questionnaire-gate>');
+        expect(props.dismissible).toBe(false);
+      });
+
+      it.each([
+        GATE.CHECKING,
+        GATE.CHECK_FAILED,
+        GATE.NOT_STARTED,
+        GATE.IN_PROGRESS,
+        GATE.INELIGIBLE,
+      ])(
+        'hides the diary and onboarding and shows only the questionnaire dialog when %s',
+        (state) => {
+          withAccounts(true);
+          withQuestionnaire(true);
+          appStore.dispatch({ type: RESET_ONBOARDING });
+          const el = createGated();
+          appSession.start({ token: 't', respondentId: 'r-1', expiresAt: FUTURE });
+          appGateStatus.set(state);
+
+          el.onStoreUpdate();
+
+          expect(el.hasAttribute('data-login-required')).toBe(true);
+          expect(el.questionnaireDialogActions.open).toHaveBeenCalled();
+          expect(el.loginDialogActions.open).not.toHaveBeenCalled();
+          expect(el.onboardingDialogActions.open).not.toHaveBeenCalled();
+        }
+      );
+
+      it('lets a Respondent who has submitted into the diary', () => {
+        withAccounts(true);
+        withQuestionnaire(true);
+        appStore.dispatch({ type: RESET_ONBOARDING });
+        const el = createGated();
+        appSession.start({ token: 't', respondentId: 'r-1', expiresAt: FUTURE });
+        appGateStatus.set(GATE.SUBMITTED);
+
+        el.onStoreUpdate();
+
+        expect(el.hasAttribute('data-login-required')).toBe(false);
+        expect(el.questionnaireDialogActions.close).toHaveBeenCalled();
+        expect(el.onboardingDialogActions.open).toHaveBeenCalled();
+      });
+
+      it('shows the login dialog, not the questionnaire, when nobody is logged in', () => {
+        withAccounts(true);
+        withQuestionnaire(true);
+        const el = createGated();
+
+        el.onStoreUpdate();
+
+        expect(el.loginDialogActions.open).toHaveBeenCalled();
+        expect(el.questionnaireDialogActions.open).not.toHaveBeenCalled();
+      });
+
+      it('ignores a gate state when the study has no questionnaire', () => {
+        withAccounts(true);
+        const el = create();
+        appSession.start({ token: 't', respondentId: 'r-1', expiresAt: FUTURE });
+        appGateStatus.set(GATE.NOT_STARTED);
+
+        el.onStoreUpdate();
+
+        expect(el.hasAttribute('data-login-required')).toBe(false);
+      });
     });
 
     // #208: the diary is not shown until the Respondent's own copy has arrived

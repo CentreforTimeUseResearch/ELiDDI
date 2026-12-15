@@ -8,13 +8,14 @@ Use the terms in [`CONTEXT.md`](../../CONTEXT.md): Diary, Dimension, Timeline, E
 
 ## Flows
 
-| Flow                                                  | Covers                                      |
-| ----------------------------------------------------- | ------------------------------------------- |
-| [Create entry](flows/create-entry.md)                 | Click or drag on empty time to add an Entry |
-| [Edit entry](flows/edit-entry.md)                     | Open, change, save, delete an Entry         |
-| [Move and resize](flows/move-resize.md)               | Drag a whole Entry or one edge              |
-| [Navigate](flows/navigate.md)                         | Days, Dimensions, zoom                      |
-| [Keyboard interaction](flows/keyboard-interaction.md) | Everything above without a pointer          |
+| Flow                                                  | Covers                                                          |
+| ----------------------------------------------------- | --------------------------------------------------------------- |
+| [Create entry](flows/create-entry.md)                 | Click or drag on empty time to add an Entry                     |
+| [Edit entry](flows/edit-entry.md)                     | Open, change, save, delete an Entry                             |
+| [Move and resize](flows/move-resize.md)               | Drag a whole Entry or one edge                                  |
+| [Navigate](flows/navigate.md)                         | Days, Dimensions, zoom                                          |
+| [Keyboard interaction](flows/keyboard-interaction.md) | Everything above without a pointer                              |
+| [Questionnaire gate](flows/questionnaire-gate.md)     | Blocking dialog before the diary (studies with a questionnaire) |
 
 Screenshots go in `screens/<flow>/`; each flow links placeholder images there.
 

@@ -31,7 +31,10 @@ import {
 import { escapeHtml } from '../../utils/html';
 import { isDiaryViewOnly } from '../../utils/viewOnly';
 import { announce } from '../../utils/announce';
-import { accounts as serverAccounts } from '../../config/appConfig';
+import { accounts as serverAccounts, questionnaire } from '../../config/appConfig';
+import '../questionnaireGate/questionnaireGate';
+import '../../questionnaire/appGate';
+import { appGateStatus, BLOCKS_DIARY as GATE_BLOCKS } from '../../questionnaire/gate';
 import { appSession } from '../../auth/session';
 import { appSyncStatus, BLOCKS_DIARY } from '../../sync/syncStatus';
 import { t } from '../../i18n/i18n';
@@ -46,6 +49,8 @@ export class DynamicTimelineUI extends TinyBase {
   resetDialogActions;
   loginDialogActions;
   accounts = serverAccounts();
+  questionnaireDialogActions;
+  hasQuestionnaire = questionnaire() !== null;
   stackContainer;
   isDesktopLayout;
   // the deadline notice (#308, #309): the days it names, each with why - 'open'
@@ -79,6 +84,7 @@ export class DynamicTimelineUI extends TinyBase {
     if (this.accounts.enabled) {
       this.registerCleanup(appSession.subscribe(() => this.onStoreUpdate()));
       this.registerCleanup(appSyncStatus.subscribe(() => this.onStoreUpdate()));
+      this.registerCleanup(appGateStatus.subscribe(() => this.onStoreUpdate()));
       // a tablet left asleep can wake after its login has run out
       this.listen(document, 'visibilitychange', () => appSession.check());
     }
@@ -98,9 +104,18 @@ export class DynamicTimelineUI extends TinyBase {
     );
   }
 
+  // A Respondent who is logged in but has not submitted the study's
+  // questionnaire sees only the questionnaire dialog (ADR 0012)
+  isQuestionnaireBlocking() {
+    return (
+      this.hasQuestionnaire && appSession.get() !== null && GATE_BLOCKS.has(appGateStatus.get())
+    );
+  }
+
   onStoreUpdate() {
     const { onboarding, uipanel, isDesktopLayout } = this.store.getState();
-    const loginRequired = this.isLoginRequired();
+    const questionnaireBlocking = this.isQuestionnaireBlocking();
+    const loginRequired = this.isLoginRequired() || questionnaireBlocking;
     // "when the diary opens": the first time it can be seen, which with server
     // accounts is when the Respondent's own diary has arrived after login
     if (loginRequired) {
@@ -115,10 +130,15 @@ export class DynamicTimelineUI extends TinyBase {
     }
     this.toggleAttribute('data-login-required', loginRequired);
     if (this.accounts.enabled) {
-      if (loginRequired) {
+      if (loginRequired && !questionnaireBlocking) {
         this.loginDialogActions?.open();
       } else {
         this.loginDialogActions?.close();
+      }
+      if (questionnaireBlocking) {
+        this.questionnaireDialogActions?.open();
+      } else {
+        this.questionnaireDialogActions?.close();
       }
     }
 
@@ -313,6 +333,21 @@ export class DynamicTimelineUI extends TinyBase {
     })}></el-dialog>`;
   }
 
+  // only present when the study has a questionnaire; like the login dialog
+  // the Respondent cannot dismiss it
+  renderQuestionnaireDialog() {
+    if (!this.hasQuestionnaire) {
+      return '';
+    }
+    return `<el-dialog id="questionnaire-dialog" ${this.setProps({
+      registerDialogActions: (actions) => {
+        this.questionnaireDialogActions = actions;
+      },
+      content: '<el-questionnaire-gate></el-questionnaire-gate>',
+      dismissible: false,
+    })}></el-dialog>`;
+  }
+
   render() {
     // this component is a work in progress
     const onboardingMarkup = `<el-onboarding ${this.setProps({
@@ -348,6 +383,7 @@ export class DynamicTimelineUI extends TinyBase {
               onRequestClose: () => this.store.dispatch({ type: HIDE_PANEL }),
             })}></el-dialog>
             ${this.renderLoginDialog()}
+            ${this.renderQuestionnaireDialog()}
             <el-dialog id="reset-dialog" ${this.setProps({
               registerDialogActions: (actions) => {
                 this.resetDialogActions = actions;

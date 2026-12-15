@@ -117,6 +117,58 @@ describe('config server accounts setting', () => {
   });
 });
 
+// #352 (ADR 0012): the questionnaire app
+describe('config general.questionnaire', () => {
+  const validate = createConfigValidator(schema);
+  const accountsOn = { server_accounts: true, backend_url: 'https://diary.example.org' };
+  const withGeneral = (extra) => ({ ...data, general: { ...data.general, ...extra } });
+  const questionnaire = (url) => ({ questionnaire: { url } });
+
+  it('is optional: existing configs are still valid', () => {
+    expect(data.general.questionnaire).toBeUndefined();
+    expect(validate(data)).toEqual([]);
+  });
+
+  it.each([
+    'https://example.github.io/questionnaire/',
+    'https://q.example.org',
+    'http://localhost:8080/',
+  ])('accepts the url %s with accounts on', (url) => {
+    expect(validate(withGeneral({ ...accountsOn, ...questionnaire(url) }))).toEqual([]);
+  });
+
+  it('requires server_accounts and a backend_url', () => {
+    const url = questionnaire('https://q.example.org/');
+    expect(validate(withGeneral(url))).not.toEqual([]);
+    expect(validate(withGeneral({ ...url, backend_url: accountsOn.backend_url }))).not.toEqual([]);
+    expect(validate(withGeneral({ ...url, server_accounts: true }))).not.toEqual([]);
+    expect(
+      validate(withGeneral({ ...url, server_accounts: false, backend_url: accountsOn.backend_url }))
+    ).not.toEqual([]);
+  });
+
+  it.each([
+    '',
+    'q.example.org',
+    'ftp://q.example.org',
+    'https://',
+    'https://q.example.org/?x=1',
+    'https://q.example.org/#token=1',
+    'https://q exam.org',
+    5,
+    null,
+  ])('rejects the url %j', (url) => {
+    expect(validate(withGeneral({ ...accountsOn, ...questionnaire(url) }))).not.toEqual([]);
+  });
+
+  it.each([{}, { url: 'https://q.example.org', required: false }, 'https://q.example.org', null])(
+    'rejects the questionnaire %j',
+    (value) => {
+      expect(validate(withGeneral({ ...accountsOn, questionnaire: value }))).not.toEqual([]);
+    }
+  );
+});
+
 // #333 (ADR 0010): the no-JS diary is the backend's, so asking for it needs a backend_url
 describe('config general.accessibility.generateHtmlFallback', () => {
   const validate = createConfigValidator(schema);

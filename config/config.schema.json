@@ -49,6 +49,16 @@
           }
         },
         {
+          "$comment": "The questionnaire app (ADR 0012) reads the Respondent's login and progress from the backend, so a study that names one needs accounts and a backend_url.",
+          "if": {
+            "required": ["questionnaire"]
+          },
+          "then": {
+            "required": ["server_accounts", "backend_url"],
+            "properties": { "server_accounts": { "const": true } }
+          }
+        },
+        {
           "$comment": "The no-JS diary is served by the backend (ADR 0010), so asking for it needs a backend_url. Only an explicit true asks; absent means 'if there is a backend_url'.",
           "if": {
             "properties": {
@@ -102,6 +112,19 @@
           "type": "string",
           "pattern": "^https?://[^\\s/?#]+(/[^\\s?#]*)?$",
           "description": "ELiDDI-specific extension. Base URL of the ELiDDI backend, e.g. https://diary.example.org (a path prefix is allowed, a trailing slash does not matter). Only used when server_accounts is true."
+        },
+        "questionnaire": {
+          "type": "object",
+          "required": ["url"],
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string",
+              "pattern": "^https?://[^\\s/?#]+(/[^\\s?#]*)?$",
+              "description": "Address of the study's questionnaire app (ADR 0012), e.g. https://example.github.io/questionnaire/. The diary asks the backend how far the Respondent has got and, until the questionnaire is submitted, sends them there. A path is allowed; a query or fragment is not."
+            }
+          },
+          "description": "ELiDDI-specific extension. Absent = no questionnaire, exactly as before. Present requires server_accounts: true and backend_url. The questionnaire is always required in v1."
         },
         "day_restriction": {
           "$ref": "#/definitions/dayRestriction"

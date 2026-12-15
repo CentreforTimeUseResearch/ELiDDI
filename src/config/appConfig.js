@@ -82,6 +82,15 @@ export function getAccounts(config) {
   };
 }
 
+// general.questionnaire (ADR 0012): { url } of the study's questionnaire app, or
+// null for none. Null too when accounts are off or the url is missing: the
+// questionnaire needs the backend (the schema rejects such a config, this keeps
+// a config that bypassed the schema from locking Respondents out)
+export function questionnaire() {
+  const url = data()?.general?.questionnaire?.url;
+  return accounts().enabled && typeof url === 'string' && url !== '' ? { url } : null;
+}
+
 // { enabled, backendUrl } for server accounts (ADR 0007), for the running study
 export function accounts() {
   return getAccounts(data());

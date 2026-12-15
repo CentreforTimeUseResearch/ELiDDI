@@ -9,6 +9,7 @@ import {
   primaryRedirectUrl,
   experimentID,
   accounts,
+  questionnaire,
   dayRestriction,
 } from './appConfig';
 
@@ -58,6 +59,33 @@ describe('appConfig', () => {
       DATA: { general: { server_accounts: true, backend_url: 'https://api.example.org/' } },
     };
     expect(accounts()).toEqual({ enabled: true, backendUrl: 'https://api.example.org' });
+  });
+
+  describe('questionnaire (ADR 0012)', () => {
+    const general = (extra) => {
+      globalThis.GLOBALS = { DATA: { general: extra } };
+    };
+    const on = { server_accounts: true, backend_url: 'https://api.example.org' };
+
+    it('is null when the config names none', () => {
+      expect(questionnaire()).toBeNull();
+      general(on);
+      expect(questionnaire()).toBeNull();
+    });
+
+    it('is its url when accounts are on', () => {
+      general({ ...on, questionnaire: { url: 'https://q.example.org/' } });
+      expect(questionnaire()).toEqual({ url: 'https://q.example.org/' });
+    });
+
+    it.each([
+      ['accounts off', { questionnaire: { url: 'https://q.example.org/' } }],
+      ['no url', { ...on, questionnaire: {} }],
+      ['an empty url', { ...on, questionnaire: { url: '' } }],
+    ])('is null with %s', (_, extra) => {
+      general(extra);
+      expect(questionnaire()).toBeNull();
+    });
   });
 
   // epic #294

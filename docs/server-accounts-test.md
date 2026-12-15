@@ -97,7 +97,7 @@ Stop the backend (`docker compose stop`) with device 1 logged in.
 | Do                                                                     | Expect                                                                                                                            |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | Device 1: add an Entry.                                                | The diary works at once. Nav bar: **Not saved yet - will retry**.                                                                 |
-| Choose **Log out (switch person)** in the menu.                        | Not logged out. A banner: "Your latest changes could not be sent…" with **Try again**, **Log out anyway**, **Stay logged in**.    |
+| Choose **Log out ** in the menu.                                       | Not logged out. A banner: "Your latest changes could not be sent…" with **Try again**, **Log out anyway**, **Stay logged in**.    |
 | **Try again** (server still down).                                     | The same banner again.                                                                                                            |
 | **Stay logged in**.                                                    | The banner goes; the diary is still there.                                                                                        |
 | Start the backend again (`docker compose start`). Wait up to a minute. | Nav bar goes to **Saved** by itself.                                                                                              |

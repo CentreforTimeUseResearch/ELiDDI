@@ -20,6 +20,19 @@ export default {
   'login.gate.reload': 'Reload the page',
   'login.gate.logout': 'Log out',
 
+  // The questionnaire gate (docs/design/flows/questionnaire-gate.md)
+  'questionnaire.gate.title': 'Questionnaire',
+  'questionnaire.gate.checking': 'Checking your questionnaire…',
+  'questionnaire.gate.checkFailed':
+    'We could not check your questionnaire. Check your connection and try again.',
+  'questionnaire.gate.required': 'Please complete the questionnaire before you start your diary.',
+  'questionnaire.gate.start': 'Start the questionnaire',
+  'questionnaire.gate.continue': 'Continue the questionnaire',
+  'questionnaire.gate.ineligible':
+    'Thank you for your time. Your answers show that you cannot take part in the diary part of this study.',
+  'questionnaire.gate.retry': 'Try again',
+  'questionnaire.gate.logout': 'Log out',
+
   // The no-JS layer (scripts/lib/generateNoJs.js), built at deploy time in the
   // study's language: a heading, a paragraph and a link to the no-JS diary.
   // The backend serves that diary (ADR 0010) with the words below it, which the

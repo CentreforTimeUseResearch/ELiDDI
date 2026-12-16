@@ -1,6 +1,6 @@
 # Manual test: server accounts on two devices
 
-A script for checking the whole of server accounts ([ADR 0007](adr/0007-server-sync-model.md)) by hand against the Docker backend: login, one Diary following a Respondent from one device to another, two devices disagreeing, a server that goes away, a login that runs out, and a shared device. About 30 minutes. Run it before a release that touches `src/sync/`, `src/auth/`, `src/submission/` or the backend's `/login`, `/state` or `/submit`.
+A script for checking the whole of server accounts ([ADR 0007](adr/0007-server-sync-model.md)) by hand against the Docker backend: login, one Diary following a Respondent from one device to another, two devices disagreeing, a server that goes away, a login that runs out, and a shared device. About 30 minutes. Run it before a release that touches `src/sync/`, `src/auth/`, `src/submission/`, `src/questionnaire/` or the backend's `/login`, `/state`, `/submit`, `/progress` or `/questionnaire`.
 
 The automated tests cover each piece against a fake server. This is the only check that the pieces work together, in a real browser, against the real backend.
 
@@ -138,6 +138,38 @@ Stop Vite. Start it with `npm run dev:local` (accounts off whatever `config/conf
 | Expect                                                                                                         |
 | -------------------------------------------------------------------------------------------------------------- |
 | No login dialog, no sync status, no "Log out" item. The diary works and is saved under the single `state` key. |
+
+### 10. The questionnaire (only for a study with one)
+
+The questionnaire is a separate app ([ADR 0012](adr/0012-questionnaire-is-a-separate-app-sharing-the-backend.md), repo `ELiDDI_questionnaire`) that shares the login and the backend. Run this after the steps above; it needs the questionnaire app connected to the backend (that repo's issue #2). The words in "Expect" for the questionnaire's own pages are what ADR 0012 requires; its exact screens are in that repo.
+
+**Set up.**
+
+- Serve the questionnaire app on its own address, for example from its folder: `python -m http.server 8080`, so it is at `http://localhost:8080/`.
+- Add the questionnaire to the page's config: in the `ACTIONS_ENV` command in "Set up" step 2, also set `c.general.questionnaire={url:'http://localhost:8080/'}` (it needs `server_accounts` and `backend_url`, which the command already sets; the config is refused otherwise). `npm run dev:local -- --with-server` does not add it, so use the manual command.
+- The backend must let **both pages** call it: set `ELIDDI_CORS_ORIGINS` to include the diary's origin (`http://localhost:5173`) and the questionnaire's (`http://localhost:8080`). The Docker setup's `*` already does.
+- To look at a Respondent's questionnaire on the server (replace `A_ID` with A's id from the `respondents` table or the `state.<id>` key in Local Storage):
+
+```bash
+docker compose exec backend python -c "import sqlite3;c=sqlite3.connect('data/eliddi.sqlite3');print(c.execute('select respondent_id,experiment_id,state,section,submitted_at,length(answers) from questionnaires').fetchall())"
+```
+
+| Do                                                                                                                                                          | Expect                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reload the diary and log in as **A**, who has no questionnaire record.                                                                                      | A dialog "Please complete the questionnaire before you start your diary." with **Start the questionnaire** and **Log out**. The diary and onboarding are not shown behind it and the dialog cannot be closed. |
+| Log in as A, then stop the backend (`docker compose stop`) and reload the diary page.                                                                       | "We could not check your questionnaire…" with **Try again** and **Log out**. Never the diary. Start the backend (`docker compose start`) and press **Try again**: the "not started" dialog appears.           |
+| Press **Start the questionnaire**.                                                                                                                          | The questionnaire opens in the **same tab**. Its address bar no longer shows `#token=…` after it loads (it strips it itself). It shows no login screen of its own.                                            |
+| Answer the first section, press **Continue**. Check the server.                                                                                             | A `questionnaires` row for A with `in progress` and a section above 0, with the answers saved.                                                                                                                |
+| Reload the questionnaire page.                                                                                                                              | It resumes where you were, with your answers still filled in (the token is kept for the tab, not in the address).                                                                                             |
+| Close the tab, open the diary address again, log in as **A**.                                                                                               | The dialog now says **Continue the questionnaire**. Pressing it opens the questionnaire at the section you reached.                                                                                           |
+| Open the questionnaire address directly, with no `#token=`.                                                                                                 | It says it cannot be used on its own and points back to the diary. Nothing is saved.                                                                                                                          |
+| Finish all sections and press **Submit questionnaire**. Check the server.                                                                                   | The row is `submitted` with `submitted_at` set. The questionnaire offers **Continue to Time Diary**, which goes to the diary.                                                                                 |
+| In the diary: log in if asked.                                                                                                                              | No gate. The diary opens (and the onboarding if not finished). Every later login and reload of the diary goes straight in.                                                                                    |
+| Try to change the answers: open the questionnaire with A's token (log out, log in, `#token=…` by hand) and save a draft.                                    | Refused (the backend answers `409`); the submitted answers do not change.                                                                                                                                     |
+| Log in as **B**. In the questionnaire, give the answers that make a Respondent ineligible (not in paid work, never had a paid job).                         | The questionnaire says they cannot take part and does not continue. The row is `ineligible`.                                                                                                                  |
+| Reload the diary as B.                                                                                                                                      | A thank-you dialog ("…you cannot take part in the diary part of this study.") with only **Log out**. No diary, no way to the questionnaire.                                                                   |
+| Download the export (`docker compose exec backend flask --app app export-submissions`).                                                                     | A `questionnaires` list with A as `submitted` and B as `ineligible`, each with the answers as sent. A's `respondentId` equals the id on A's Diary rows.                                                       |
+| Erase A with the registration API if you have `ELIDDI_REGISTRATION_KEY` set (see the backend's `docs/registration-api.md`), or delete A from `respondents`. | With the API: `deleted` includes `"questionnaires": 1`. The `questionnaires` table has no row for A and B's is untouched.                                                                                     |
 
 ## Clean up
 

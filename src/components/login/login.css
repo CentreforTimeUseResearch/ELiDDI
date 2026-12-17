@@ -43,6 +43,34 @@ el-login {
     border-radius: var(--radius-xs);
   }
 
+  /* the study's logo and welcome text (general.login). The logo always takes
+     the same box, whatever its shape, so the form does not move when it loads */
+  .login-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-block-end: var(--space-sm);
+    text-align: center;
+  }
+
+  .login-logo {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 200px;
+    height: 96px;
+    object-fit: contain;
+  }
+
+  .login-welcome {
+    font-family: var(--font-text);
+    font-size: var(--text-button-utility-size);
+    color: var(--color-ink);
+    /* the researcher's own line breaks, never markup */
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
   h4 {
     margin: 0;
   }

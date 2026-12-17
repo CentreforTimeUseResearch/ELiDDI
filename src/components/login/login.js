@@ -1,7 +1,7 @@
 import { TinyBase } from '../base';
 import { appSession } from '../../auth/session';
 import { describeLoginFailure, login } from '../../auth/authClient';
-import { accounts, experimentID } from '../../config/appConfig';
+import { accounts, experimentID, loginBranding } from '../../config/appConfig';
 import { requestLogout } from '../../sync/appSync';
 import { appSyncStatus, SYNC_STATUS } from '../../sync/syncStatus';
 import { t } from '../../i18n/i18n';
@@ -47,6 +47,7 @@ export class Login extends TinyBase {
   gateElement;
   gateText;
   gateButtons;
+  brandElement;
   busy = false;
 
   connectedCallback() {
@@ -136,6 +137,45 @@ export class Login extends TinyBase {
     this.input.select();
   }
 
+  // The study's welcome text and logo (general.login), above the form and the
+  // gate, so they show whichever the Respondent sees. Built with DOM calls, not
+  // markup: the text goes in as text, and the logo's address was checked by
+  // loginBranding(). A logo that fails to load is dropped, leaving no broken
+  // picture or stray alt text; with nothing left the whole block goes.
+  renderBranding() {
+    const branding = loginBranding();
+    this.brandElement?.remove();
+    this.brandElement = null;
+    if (!branding) {
+      return;
+    }
+    const brand = document.createElement('div');
+    brand.className = 'login-brand';
+    brand.dataset.loginBrand = '';
+    if (branding.logo) {
+      const img = document.createElement('img');
+      img.className = 'login-logo';
+      img.alt = branding.logo.alt;
+      img.decoding = 'async';
+      img.addEventListener('error', () => {
+        img.remove();
+        if (!brand.childElementCount) {
+          brand.remove();
+        }
+      });
+      img.src = branding.logo.src;
+      brand.append(img);
+    }
+    if (branding.welcomeText) {
+      const welcome = document.createElement('p');
+      welcome.className = 'login-welcome';
+      welcome.textContent = branding.welcomeText;
+      brand.append(welcome);
+    }
+    this.prepend(brand);
+    this.brandElement = brand;
+  }
+
   render() {
     this.innerHTML = `
       <form class="login-form" novalidate>
@@ -177,6 +217,7 @@ export class Login extends TinyBase {
     this.gateButtons = this.querySelector('[data-login-gate-buttons]');
     this.form.addEventListener('submit', (event) => this.submit(event));
     this.gateElement.addEventListener('click', (event) => this.onGateClick(event));
+    this.renderBranding();
   }
 }
 

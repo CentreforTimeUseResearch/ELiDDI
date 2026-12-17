@@ -352,6 +352,102 @@ describe('Login', () => {
     });
   });
 
+  // #359: the study's welcome text and logo (general.login)
+  describe('branding', () => {
+    const LOGO = 'https://example.org/logo.png';
+    const brand = (login) => {
+      GLOBALS.DATA.general = { ...GLOBALS.DATA.general, login };
+      return mount();
+    };
+
+    it('shows nothing extra when the study sets none', () => {
+      const ui = mount();
+
+      expect(ui.el.querySelector('[data-login-brand]')).toBeNull();
+      expect(ui.el.querySelector('img')).toBeNull();
+    });
+
+    it('shows the logo with its alt text, above the welcome text, above the form', () => {
+      const ui = brand({
+        welcome_text: 'Welcome to the study.',
+        logo: LOGO,
+        logo_alt: 'Study logo',
+      });
+
+      expect(ui.el.firstElementChild.matches('[data-login-brand]')).toBe(true);
+      const img = ui.el.querySelector('.login-brand img');
+      expect(img.getAttribute('src')).toBe(LOGO);
+      expect(img.alt).toBe('Study logo');
+      expect(ui.el.querySelector('.login-welcome').textContent).toBe('Welcome to the study.');
+      expect(
+        ui.el.querySelector('.login-brand').compareDocumentPosition(ui.form) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
+    it('shows a logo given as a data URL', () => {
+      const dataUrl = 'data:image/png;base64,iVBORw0KGgo=';
+      const ui = brand({ logo: dataUrl, logo_alt: 'Logo' });
+
+      expect(ui.el.querySelector('img').getAttribute('src')).toBe(dataUrl);
+      expect(ui.el.querySelector('.login-welcome')).toBeNull();
+    });
+
+    it('shows the welcome text alone', () => {
+      const ui = brand({ welcome_text: 'Hello' });
+
+      expect(ui.el.querySelector('img')).toBeNull();
+      expect(ui.el.querySelector('.login-welcome').textContent).toBe('Hello');
+    });
+
+    it('shows the welcome text as text, never as markup', () => {
+      const ui = brand({ welcome_text: '<img src=x onerror=alert(1)><b>bold</b>' });
+
+      expect(ui.el.querySelector('.login-brand img')).toBeNull();
+      expect(ui.el.querySelector('.login-brand b')).toBeNull();
+      expect(ui.el.querySelector('.login-welcome').textContent).toBe(
+        '<img src=x onerror=alert(1)><b>bold</b>'
+      );
+    });
+
+    it.each([
+      ['an http address', { logo: 'http://example.org/l.png', logo_alt: 'Logo' }],
+      ['a script address', { logo: 'javascript:alert(1)', logo_alt: 'Logo' }],
+      ['no alt text', { logo: LOGO }],
+    ])('does not show a logo with %s', (_, login) => {
+      const ui = brand({ welcome_text: 'Hello', ...login });
+
+      expect(ui.el.querySelector('img')).toBeNull();
+      expect(ui.el.querySelector('.login-welcome').textContent).toBe('Hello');
+    });
+
+    it('drops a logo that fails to load, keeping the welcome text', () => {
+      const ui = brand({ welcome_text: 'Hello', logo: LOGO, logo_alt: 'Study logo' });
+
+      ui.el.querySelector('img').dispatchEvent(new Event('error'));
+
+      expect(ui.el.querySelector('img')).toBeNull();
+      expect(ui.el.querySelector('.login-welcome').textContent).toBe('Hello');
+    });
+
+    it('drops the whole block when the only logo fails to load', () => {
+      const ui = brand({ logo: LOGO, logo_alt: 'Study logo' });
+
+      ui.el.querySelector('img').dispatchEvent(new Event('error'));
+
+      expect(ui.el.querySelector('[data-login-brand]')).toBeNull();
+    });
+
+    it('stays while the diary loads, so it shows with the form or the gate', () => {
+      const ui = brand({ welcome_text: 'Hello' });
+      appSyncStatus.set(SYNC_STATUS.LOADING);
+
+      expect(ui.el.querySelector('.login-welcome').textContent).toBe('Hello');
+      expect(ui.form.hidden).toBe(true);
+      appSyncStatus.set(SYNC_STATUS.SAVED);
+    });
+  });
+
   it('stops listening to the session once it is removed from the page', () => {
     const ui = mount();
     ui.el.remove();

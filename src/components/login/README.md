@@ -22,6 +22,15 @@ It sits inside a dialog that [DynamicTimelineUI](../dynamicTimelineUI/README.md)
 - **Success:** the field is emptied and the session started (`src/auth/session.js`); the dialog then closes.
 - **When a login ends** (log out, or it expires) the field and any error are cleared, and a notice says why: "You have logged out." or "Your session has ended. Please log in again."
 
+## Branding: welcome text and logo
+
+A study can set `general.login` (`welcome_text`, `logo`, `logo_alt`; see `json_schema.md`, set in the ELiDDI*deployer's \_Login screen* box). `render()` calls `renderBranding()`, which puts a block (`[data-login-brand]`) above the form and the gate, so it shows whichever the Respondent sees. Nothing set means no block: the dialog is as before.
+
+- The values come from `loginBranding()` in `src/config/appConfig.js`, which applies the schema's check again: a logo that is not an `image/png`, `jpeg`, `webp` or `svg+xml` data URL or an `https://` address, or has no alt text, is not shown, even if the config bypassed the schema.
+- The welcome text goes in with `textContent`, and `white-space: pre-line` keeps the researcher's own line breaks. It is never read as HTML.
+- The logo is an `<img>` with the configured alt text, always in the same 200 × 96 box (`object-fit: contain`), so the form does not move when it loads. If it fails to load (a hosted address that moved), the image is removed, with no broken-picture icon or stray alt text, and the whole block goes if nothing else is in it.
+- A logo hosted at an `https://` address makes the Respondent's browser contact that host when the login screen opens; an uploaded one is in the config and does not.
+
 ## Where the pieces are
 
 | File                     | What                                                                                                                                                                                                                     |

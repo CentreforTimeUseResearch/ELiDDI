@@ -3,6 +3,7 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 import { describe, it, expect } from 'vitest';
 import { createConfigValidator } from '../scripts/lib/validateConfig';
+import { isAcceptedLogo } from '../src/config/appConfig';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -167,6 +168,115 @@ describe('config general.questionnaire', () => {
       expect(validate(withGeneral({ ...accountsOn, questionnaire: value }))).not.toEqual([]);
     }
   );
+});
+
+// #358: login screen branding
+describe('config general.login', () => {
+  const validate = createConfigValidator(schema);
+  const withLogin = (login) => ({ ...data, general: { ...data.general, login } });
+  const png = (length) =>
+    `data:image/png;base64,${'A'.repeat(length - 'data:image/png;base64,'.length)}`;
+  const withAlt = (logo) => ({ logo, logo_alt: 'Study logo' });
+
+  const accepted = [
+    'data:image/png;base64,iVBORw0KGgo=',
+    'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+    'data:image/webp;base64,UklGRg==',
+    'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
+    png(12000),
+    'https://example.org/logo.png',
+    'https://cdn.example.org/a/b.svg?v=2',
+    'https://example.org',
+  ];
+  const rejected = [
+    '',
+    'http://example.org/logo.png',
+    'javascript:alert(1)',
+    'data:text/html;base64,PGI+',
+    'data:image/gif;base64,R0lGOD==',
+    'data:image/png;base64,',
+    'data:image/png,rawtext',
+    'data:image/png;base64,abc def',
+    'data:image/svg+xml;utf8,<svg/>',
+    'https://user@example.org/logo.png',
+    'https://example.org/logo.png#frag',
+    'https://exa mple.org/logo.png',
+    '//example.org/logo.png',
+    'logo.png',
+    png(12001),
+    `https://example.org/${'a'.repeat(2000)}`,
+    5,
+    null,
+  ];
+
+  it('is optional: existing configs are still valid', () => {
+    expect(data.general.login).toBeUndefined();
+    expect(validate(data)).toEqual([]);
+  });
+
+  it('accepts an empty object, welcome text alone, and alt text alone', () => {
+    expect(validate(withLogin({}))).toEqual([]);
+    expect(validate(withLogin({ welcome_text: 'Welcome to the mumtime study.' }))).toEqual([]);
+    expect(validate(withLogin({ logo_alt: 'Study logo' }))).toEqual([]);
+  });
+
+  it.each(accepted)('accepts the logo %#', (logo) => {
+    expect(validate(withLogin(withAlt(logo)))).toEqual([]);
+  });
+
+  it.each(rejected)('rejects the logo %#', (logo) => {
+    expect(validate(withLogin(withAlt(logo)))).not.toEqual([]);
+  });
+
+  it('requires alt text with a logo', () => {
+    const problems = validate(withLogin({ logo: 'https://example.org/logo.png' }));
+
+    expect(problems).not.toEqual([]);
+    expect(problems.join(' ')).toContain('logo_alt');
+    expect(validate(withLogin({ logo: 'https://example.org/l.png', logo_alt: '' }))).not.toEqual(
+      []
+    );
+  });
+
+  it.each(['', 5, null, 'x'.repeat(601)])('rejects the welcome_text %j', (welcome_text) => {
+    expect(validate(withLogin({ welcome_text }))).not.toEqual([]);
+  });
+
+  it.each([{ logo_alt: 'x'.repeat(201) }, { logo_alt: 5 }, { colour: 'red' }])(
+    'rejects the login %j',
+    (login) => {
+      expect(validate(withLogin(login))).not.toEqual([]);
+    }
+  );
+
+  it.each(['logo', 'text', null, ['logo']])('rejects login that is %j', (value) => {
+    expect(validate(withLogin(value))).not.toEqual([]);
+  });
+
+  it('agrees with the reader the diary uses about which logos are acceptable', () => {
+    [...accepted, ...rejected].forEach((logo) => {
+      const schemaSays = validate(withLogin(withAlt(logo))).length === 0;
+      expect(isAcceptedLogo(logo), String(logo).slice(0, 40)).toBe(schemaSays);
+    });
+  });
+
+  // the deployer sends the config as one workflow_dispatch input, capped by GitHub at
+  // 65,535 characters for all inputs together (tested 2026-12-17); the largest login
+  // branding the schema allows must still fit beside the default config and a long email
+  it('keeps the largest login, with the default config, under the dispatch limit', () => {
+    const config = withLogin({
+      welcome_text: 'w'.repeat(600),
+      logo: png(12000),
+      logo_alt: 'a'.repeat(200),
+    });
+    const inputs = JSON.stringify({
+      data: JSON.stringify(config),
+      researcher_email: `${'e'.repeat(240)}@example.org`,
+    });
+
+    expect(validate(config)).toEqual([]);
+    expect(inputs.length).toBeLessThan(65535 - 500);
+  });
 });
 
 // #333 (ADR 0010): the no-JS diary is the backend's, so asking for it needs a backend_url

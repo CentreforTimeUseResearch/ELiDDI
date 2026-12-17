@@ -10,6 +10,7 @@ import {
   experimentID,
   accounts,
   questionnaire,
+  loginBranding,
   dayRestriction,
 } from './appConfig';
 
@@ -85,6 +86,63 @@ describe('appConfig', () => {
     ])('is null with %s', (_, extra) => {
       general(extra);
       expect(questionnaire()).toBeNull();
+    });
+  });
+
+  // #358
+  describe('loginBranding', () => {
+    const login = (value) => {
+      globalThis.GLOBALS = { DATA: { general: { login: value } } };
+    };
+    const logo = 'https://example.org/logo.png';
+
+    it('is null when the config names none, or an empty login', () => {
+      expect(loginBranding()).toBeNull();
+      login({});
+      expect(loginBranding()).toBeNull();
+      login('logo');
+      expect(loginBranding()).toBeNull();
+    });
+
+    it('returns the welcome text alone', () => {
+      login({ welcome_text: 'Welcome to the study.' });
+      expect(loginBranding()).toEqual({ welcomeText: 'Welcome to the study.', logo: null });
+    });
+
+    it('returns the logo with its alt text', () => {
+      login({ logo, logo_alt: ' Study logo ' });
+      expect(loginBranding()).toEqual({
+        welcomeText: null,
+        logo: { src: logo, alt: 'Study logo' },
+      });
+    });
+
+    it('returns both', () => {
+      login({ welcome_text: 'Hello', logo, logo_alt: 'Logo' });
+      expect(loginBranding()).toEqual({ welcomeText: 'Hello', logo: { src: logo, alt: 'Logo' } });
+    });
+
+    it.each([
+      ['no alt text', { logo }],
+      ['blank alt text', { logo, logo_alt: '  ' }],
+      ['an http address', { logo: 'http://example.org/l.png', logo_alt: 'Logo' }],
+      ['a script address', { logo: 'javascript:alert(1)', logo_alt: 'Logo' }],
+      ['a non-string', { logo: 5, logo_alt: 'Logo' }],
+    ])('drops the logo with %s, keeping the text', (_, extra) => {
+      login({ welcome_text: 'Hello', ...extra });
+      expect(loginBranding()).toEqual({ welcomeText: 'Hello', logo: null });
+    });
+
+    it('is null when only an unusable logo is set', () => {
+      login({ logo: 'javascript:alert(1)', logo_alt: 'Logo' });
+      expect(loginBranding()).toBeNull();
+      login({ welcome_text: '   ' });
+      expect(loginBranding()).toBeNull();
+    });
+
+    it('does not turn the welcome text into markup', () => {
+      login({ welcome_text: '<img src=x onerror=alert(1)>' });
+      expect(loginBranding().welcomeText).toBe('<img src=x onerror=alert(1)>');
     });
   });
 

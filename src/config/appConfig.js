@@ -91,6 +91,40 @@ export function questionnaire() {
   return accounts().enabled && typeof url === 'string' && url !== '' ? { url } : null;
 }
 
+// The logo values config/config.schema.json accepts for general.login.logo:
+// an image data URL (capped, see the schema) or an https:// address. Kept in
+// step with the schema's patterns by appConfig.test.js. A config that bypassed
+// the schema must not put an unchecked address into an <img>.
+const LOGO_DATA_URL = /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/;
+const LOGO_HTTPS_URL = /^https:\/\/[^\s/?#@]+([/?][^\s#]*)?$/;
+export const LOGO_MAX_DATA_URL = 12000;
+export const LOGO_MAX_URL = 2000;
+
+export function isAcceptedLogo(value) {
+  if (typeof value !== 'string') return false;
+  if (value.startsWith('data:'))
+    return value.length <= LOGO_MAX_DATA_URL && LOGO_DATA_URL.test(value);
+  return value.length <= LOGO_MAX_URL && LOGO_HTTPS_URL.test(value);
+}
+
+// general.login: the login screen's branding, or null when the study sets none.
+// -> { welcomeText: string | null, logo: { src, alt } | null }. A logo is only
+// returned with its alt text (the schema requires it), and only when its value
+// passes isAcceptedLogo, so a config that bypassed the schema shows no logo
+// rather than an unchecked one. The welcome text is plain text: show it with
+// textContent, never as HTML.
+export function loginBranding() {
+  const login = data()?.general?.login;
+  if (!login || typeof login !== 'object') return null;
+  const welcomeText =
+    typeof login.welcome_text === 'string' && login.welcome_text.trim() !== ''
+      ? login.welcome_text
+      : null;
+  const alt = typeof login.logo_alt === 'string' ? login.logo_alt.trim() : '';
+  const logo = isAcceptedLogo(login.logo) && alt !== '' ? { src: login.logo, alt } : null;
+  return welcomeText || logo ? { welcomeText, logo } : null;
+}
+
 // { enabled, backendUrl } for server accounts (ADR 0007), for the running study
 export function accounts() {
   return getAccounts(data());

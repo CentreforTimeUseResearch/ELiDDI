@@ -81,6 +81,23 @@ export function isDayExpired(restriction, diary, dateKey, now, dayBoundaryMins) 
   return now.getTime() >= getDayDeadline(restriction, dateKey, dayBoundaryMins);
 }
 
+// Has this Diary been discarded? Under weekday_weekend, an incomplete Diary
+// whose kind (weekday or weekend) already has a completed Diary: completing a
+// day discards the other started ones of its kind (#305), from this device only,
+// the server keeps its copy. Like expiry it is a function of the Diaries
+// themselves, so every device and the sync layer reach the same answer without a
+// list of discarded days (#368). diaries is every Diary known, { [dateKey]: diary }
+export function isDayDiscarded(restriction, diary, dateKey, diaries) {
+  if (restriction?.mode !== 'weekday_weekend' || diary?.status === DIARY_STATUS.COMPLETE) {
+    return false;
+  }
+  const kind = dayKind(dateKey);
+  return Object.entries(diaries ?? {}).some(
+    ([other, candidate]) =>
+      other !== dateKey && dayKind(other) === kind && candidate?.status === DIARY_STATUS.COMPLETE
+  );
+}
+
 // has this Diary anything in it? (a Timeline slot may be null or empty)
 export const hasEntries = (diary) =>
   (diary?.timelines ?? []).some((timeline) => Array.isArray(timeline) && timeline.length > 0);

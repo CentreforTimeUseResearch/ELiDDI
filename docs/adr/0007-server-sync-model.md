@@ -126,10 +126,12 @@ Under a `weekday_weekend` day restriction (epic #294) an incomplete Diary that h
 
 What the sync layer does instead (`src/sync/syncManager.js`):
 
-- **What is sent** is the store's Diaries over the Diaries the server last held (the last answer to a `GET`, a `409`, or a successful `PUT`). A push therefore never deletes a day. Nothing else removes a Diary from the store (Reset empties one but keeps its date), so a date the server has and the store lacks is an expired one by construction; there is no list of expired days to keep in step. Expiry itself is the `REMOVE_DIARIES` action (#307), dispatched by `src/utils/expiry.js`.
-- **What is taken from the server** leaves out any Diary `isDayExpired` (`src/utils/permittedDays.js`) says has expired: it is not put in the store at login, and is not merged or reported as replaced on a `409`. The same pure function is what removes a day from the device (#307), so the two cannot disagree.
+- **What is sent** is the store's Diaries over the Diaries the server last held (the last answer to a `GET`, a `409`, or a successful `PUT`). A push therefore never deletes a day. Nothing else removes a Diary from the store (Reset empties one but keeps its date), so a date the server has and the store lacks is an expired or a discarded one (below); there is no list of such days to keep in step. Expiry itself is the `REMOVE_DIARIES` action (#307), dispatched by `src/utils/expiry.js`.
+- **What is taken from the server** leaves out any Diary `isDayExpired` or `isDayDiscarded` (`src/utils/permittedDays.js`) says has expired or been discarded: it is not put in the store at login, and is not merged or reported as replaced on a `409`. The same pure function is what removes a day from the device (#307), so the two cannot disagree.
 - The per-date fingerprints (`base`) still cover every day the server holds, so a later merge can tell which side changed what.
 - With no restriction, or `fixed` or `any`, `isExpired` is never true and none of this changes anything.
+
+**Discarded days (#368).** Completing a day also removes, from this device, the other incomplete Diaries of its kind (weekday or weekend), and the server keeps those copies too. Their deadline has not passed, so `isDayExpired` would not hide them and the merge would put them back at the next login, with a warning that they will be deleted. `isDayDiscarded` says the same thing from the Diaries alone: an incomplete Diary whose kind has a completed Diary, on this device or the server. It is a function of the data, so, like expiry, it needs no list and every device agrees.
 
 Consequences: expiry is the same on every device, because it is a function of the date, the Diary's status and the clock; a device that has not been opened for days shows the day for as long as it takes to open it, then drops it; and a completed Diary never expires, so it is always synced both ways.
 

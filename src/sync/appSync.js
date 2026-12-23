@@ -7,7 +7,7 @@ import { getBrowserStorage } from '../store/persistence';
 import { signOut } from '../auth/authClient';
 import { accounts as serverAccounts, dayRestriction, studyConfig } from '../config/appConfig';
 import { getDayBoundaryInMinutes } from '../utils/time';
-import { isDayExpired } from '../utils/permittedDays';
+import { isDayDiscarded, isDayExpired } from '../utils/permittedDays';
 import { appSession } from '../auth/session';
 import { createSync } from './syncManager';
 import { appSyncStatus, NOTICE_KIND } from './syncStatus';
@@ -23,9 +23,11 @@ export const appSync = accounts.enabled
       status: appSyncStatus,
       fetchFn: (...args) => fetch(...args),
       // under a weekday_weekend day restriction an incomplete Diary past its
-      // deadline is not shown on this device, but the server keeps its copy
-      isExpired: (date, diary) =>
-        isDayExpired(dayRestriction(), diary, date, new Date(), getDayBoundaryInMinutes()),
+      // deadline, or discarded by completing another of its kind, is not shown
+      // on this device, but the server keeps its copy
+      isExpired: (date, diary, diaries) =>
+        isDayExpired(dayRestriction(), diary, date, new Date(), getDayBoundaryInMinutes()) ||
+        isDayDiscarded(dayRestriction(), diary, date, diaries),
     })
   : null;
 

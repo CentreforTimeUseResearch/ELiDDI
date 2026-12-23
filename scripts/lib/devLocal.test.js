@@ -9,9 +9,21 @@ describe('parseArgs', () => {
       fresh: false,
       backendDir: '../ELiDDI_backend',
       backendUrl: DEFAULT_BACKEND_URL,
+      dayRestriction: null,
       help: false,
       viteArgs: [],
     });
+  });
+
+  it('reads --day-restriction, with or without a server, and refuses other modes', () => {
+    expect(parseArgs(['--day-restriction', 'weekday_weekend']).dayRestriction).toBe(
+      'weekday_weekend'
+    );
+    expect(
+      parseArgs(['--with-server', '--day-restriction', 'weekday_weekend']).dayRestriction
+    ).toBe('weekday_weekend');
+    expect(() => parseArgs(['--day-restriction'])).toThrow('needs a value');
+    expect(() => parseArgs(['--day-restriction', 'fixed'])).toThrow('weekday_weekend');
   });
 
   it('reads the options, and takes the backend folder from the environment', () => {
@@ -69,6 +81,18 @@ describe('buildDevConfig', () => {
 
     expect(built.general.server_accounts).toBe(false);
     expect(built.general).not.toHaveProperty('backend_url');
+  });
+
+  it('adds the day restriction when asked, and none otherwise', () => {
+    const restricted = buildDevConfig(config, {
+      withServer: false,
+      dayRestriction: 'weekday_weekend',
+    });
+
+    expect(restricted.general.day_restriction).toEqual({ mode: 'weekday_weekend' });
+    expect(buildDevConfig(config, { withServer: false }).general).not.toHaveProperty(
+      'day_restriction'
+    );
   });
 
   it('does not change the config it is given', () => {

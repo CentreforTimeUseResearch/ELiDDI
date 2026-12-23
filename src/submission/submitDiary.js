@@ -75,9 +75,13 @@ function buildPayload({ diary, date, config }) {
     dayBoundary: config.day_boundary,
     date,
     status: diary.status,
-    timelines: diary.timelines.map((entries, index) => ({
-      name: config.timeline?.[index]?.name ?? null,
-      entries,
-    })),
+    timelines: Array.from(
+      { length: Math.max(diary.timelines.length, config.timeline?.length ?? 0) },
+      (_, index) => ({
+        name: config.timeline?.[index]?.name ?? null,
+        // a Dimension nobody touched is null in the store, or missing: send it empty
+        entries: diary.timelines[index] ?? [],
+      })
+    ),
   };
 }

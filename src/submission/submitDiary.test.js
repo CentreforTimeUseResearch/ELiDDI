@@ -46,6 +46,30 @@ describe('submitDiary', () => {
     });
   });
 
+  it('sends an empty list for a Dimension nobody touched (null in the store)', async () => {
+    await submitDiary({
+      diary: { timelines: [null, [entry]], status: 0 },
+      date: '2025-01-01',
+      config,
+    });
+
+    const body = JSON.parse(fetchStub.mock.calls[0][1].body);
+    expect(body.timelines).toEqual([
+      { name: 'Primary activity', entries: [] },
+      { name: 'Location', entries: [entry] },
+    ]);
+  });
+
+  it('sends every Dimension in the config, even when the Diary has fewer Timelines', async () => {
+    await submitDiary({ diary: { timelines: [], status: 0 }, date: '2025-01-01', config });
+
+    const body = JSON.parse(fetchStub.mock.calls[0][1].body);
+    expect(body.timelines).toEqual([
+      { name: 'Primary activity', entries: [] },
+      { name: 'Location', entries: [] },
+    ]);
+  });
+
   it('sends a null name for a Dimension the config does not name', async () => {
     await submitDiary({ diary, date: '2025-01-01', config: { ...config, timeline: undefined } });
 

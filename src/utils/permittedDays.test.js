@@ -8,6 +8,7 @@ import {
   daysDiscardedByCompleting,
   getPermittedDays,
   getRestrictionOutcome,
+  isDayDiscarded,
   isDayExpired,
   isDayPermitted,
 } from './permittedDays';
@@ -417,6 +418,51 @@ describe('isDayExpired', () => {
 });
 
 // #305: completing a day deletes the other started days of its kind
+// #368: the days completing another day discards, as the sync layer sees them
+describe('isDayDiscarded', () => {
+  const restriction = { mode: 'weekday_weekend' };
+  const diaries = { ...inProgress(11), ...complete(10), ...inProgress(14) };
+
+  it('is true for an incomplete day whose kind has a completed Diary', () => {
+    expect(isDayDiscarded(restriction, diaries[key(11)], key(11), diaries)).toBe(true);
+  });
+
+  it('is false for a day of the other kind (14 is a Saturday)', () => {
+    expect(isDayDiscarded(restriction, diaries[key(14)], key(14), diaries)).toBe(false);
+  });
+
+  it('is false for the completed Diary itself, and when nothing is complete', () => {
+    expect(isDayDiscarded(restriction, diaries[key(10)], key(10), diaries)).toBe(false);
+    expect(isDayDiscarded(restriction, inProgress(11)[key(11)], key(11), inProgress(11))).toBe(
+      false
+    );
+  });
+
+  it('is false under fixed, any or no restriction', () => {
+    const fixed = { mode: 'fixed', fixed_days: [key(10), key(11)] };
+    expect(isDayDiscarded(fixed, diaries[key(11)], key(11), diaries)).toBe(false);
+    expect(isDayDiscarded({ mode: 'any' }, diaries[key(11)], key(11), diaries)).toBe(false);
+    expect(isDayDiscarded(undefined, diaries[key(11)], key(11), diaries)).toBe(false);
+  });
+
+  it('agrees with daysDiscardedByCompleting about which days go', () => {
+    const started = Object.fromEntries(
+      [10, 11, 14].map((day) => [
+        key(day),
+        { timelines: [[{ id: 1, startOffsetMins: 0, endOffsetMins: 10 }]], status: 0 },
+      ])
+    );
+    const before = started;
+    const gone = daysDiscardedByCompleting(restriction, before, key(10));
+    const after = { ...before, ...complete(10) };
+
+    expect(gone).toEqual([key(11)]);
+    expect(
+      Object.keys(after).filter((d) => isDayDiscarded(restriction, after[d], d, after))
+    ).toEqual(gone);
+  });
+});
+
 describe('daysDiscardedByCompleting', () => {
   const restriction = { mode: 'weekday_weekend' };
   const started = (...days) =>

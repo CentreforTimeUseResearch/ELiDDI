@@ -68,7 +68,7 @@ The diary is not shown until this is decided (status `loading`; the login dialog
 
 **The login running out.** The diary and the copy are kept and sending stops. If the _same_ Respondent logs in again, their copy is reconciled and anything unsent goes. If a _different_ Respondent logs in, the first one's copy is removed if everything had been sent, and kept hidden if not.
 
-**Expired days.** Under a `weekday_weekend` day restriction an incomplete Diary past its deadline leaves the device but the server keeps its copy (ADR 0007, "Expired days"). `createSync` is given `isExpired(date, diary)` (`appSync.js` wires `isDayExpired`); a push sends the store's Diaries over the server's last known ones, so it never deletes a day, and an expired server Diary is not put in the store, merged or reported. Each entry holds `serverDiaries`, what the server last held, for that.
+**Expired and discarded days.** Under a `weekday_weekend` day restriction an incomplete Diary past its deadline, or one discarded by completing another day of its kind, leaves the device but the server keeps its copy (ADR 0007, "Expired days"). `createSync` is given `isExpired(date, diary, diaries)` (`appSync.js` wires `isDayExpired` and `isDayDiscarded`; `diaries` is every Diary known on either side); a push sends the store's Diaries over the server's last known ones, so it never deletes a day, and an expired or discarded server Diary is not put in the store, merged or reported. Each entry holds `serverDiaries`, what the server last held, for that.
 
 ## Known gaps
 

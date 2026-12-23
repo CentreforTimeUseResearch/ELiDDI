@@ -12,15 +12,18 @@
 // the server follows. Everything outside (store, session, storage, fetch,
 // timers) is passed in so it can be tested without a browser.
 //
-// Expired days (#312, epic #294). Under a weekday_weekend day restriction an
-// incomplete Diary that has left its window is removed from the device, but the
+// Expired and discarded days (#312, #368, epic #294). Under a weekday_weekend day
+// restriction an incomplete Diary that has left its window, or that completing
+// another day of its kind has discarded, is removed from the device, but the
 // server keeps its copy. Nothing else removes a Diary from the store (Reset
 // empties one but keeps its date), so a date the server has and the store lacks
-// is, by construction, an expired one. So: what is sent is the store's Diaries
+// is, by construction, one of those. So: what is sent is the store's Diaries
 // over the server's last known ones (a push never deletes a day), and a server
-// Diary that has expired is not put in the store, nor merged, nor reported.
+// Diary that has expired or been discarded is not put in the store, nor merged,
+// nor reported.
 
 import { REPLACE_STATE } from '../store/actionTypes';
+import { DIARY_STATUS } from '../store/diaryStatus';
 import {
   persistStore,
   restoreSyncedState,
@@ -67,8 +70,10 @@ export function createSync({
   debounceMs = 2000,
   retryStartMs = 5000,
   retryMaxMs = 60000,
-  // (date, diary) -> has this Diary expired (permittedDays.js isDayExpired)?
-  // Without a day restriction nothing does
+  // (date, diary, diaries) -> has this Diary expired, or been discarded by
+  // completing another of its kind (permittedDays.js isDayExpired and
+  // isDayDiscarded)? diaries is every Diary known on either side. Without a day
+  // restriction nothing has
   isExpired = () => false,
 }) {
   let active = null; // the Respondent whose diary is in the store
@@ -87,10 +92,28 @@ export function createSync({
     return SYNCED_KEYS.some((key) => now[key] !== before[key]);
   };
 
-  // the server's Diaries minus the expired ones: what the store may be given
-  const withoutExpired = (diaries) =>
-    Object.fromEntries(Object.entries(diaries).filter(([date, diary]) => !isExpired(date, diary)));
-  const liveOnly = (synced) => ({ ...synced, diaries: withoutExpired(synced.diaries) });
+  // Every Diary known on either side, to tell a discarded day (one whose kind
+  // has a completed Diary) from a live one: a Diary complete on either side
+  // counts, the rest from this device first
+  const knownDiaries = (serverDiaries, localDiaries = {}) => {
+    const known = { ...serverDiaries, ...localDiaries };
+    for (const [date, diary] of Object.entries(serverDiaries)) {
+      if (diary?.status === DIARY_STATUS.COMPLETE) known[date] = diary;
+    }
+    return known;
+  };
+  // the server's Diaries minus the expired or discarded ones: what the store may
+  // be given. localDiaries is what this device holds (none yet at a first login)
+  const withoutExpired = (diaries, localDiaries) => {
+    const known = knownDiaries(diaries, localDiaries);
+    return Object.fromEntries(
+      Object.entries(diaries).filter(([date, diary]) => !isExpired(date, diary, known))
+    );
+  };
+  const liveOnly = (synced, localDiaries) => ({
+    ...synced,
+    diaries: withoutExpired(synced.diaries, localDiaries),
+  });
 
   // what to send for `synced` (the store's onboarding and Diaries): the store's
   // Diaries over what the server last held, so a day the store no longer has
@@ -254,7 +277,7 @@ export function createSync({
       }
       const { state: merged, replacedLocal } = mergeStates(
         syncedRefs(),
-        liveOnly(server.synced),
+        liveOnly(server.synced, syncedRefs().diaries),
         entry.base
       );
       saveBackup(storage, entry.id, replacedLocal);
@@ -402,7 +425,10 @@ export function createSync({
 
     if (!local || !local.dirty) {
       // nothing here the server lacks: take its copy
-      const state = { ...pick(local?.state, DEVICE_KEYS), ...liveOnly(server.synced) };
+      const state = {
+        ...pick(local?.state, DEVICE_KEYS),
+        ...liveOnly(server.synced, local?.state?.diaries),
+      };
       attach(id, token, {
         state,
         revision: result.revision,
@@ -416,7 +442,7 @@ export function createSync({
 
     const { state: merged, replacedLocal } = mergeStates(
       syncedWithDefaults(local.state),
-      liveOnly(server.synced),
+      liveOnly(server.synced, local.state?.diaries),
       local.base
     );
     saveBackup(storage, id, replacedLocal);

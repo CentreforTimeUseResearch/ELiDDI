@@ -5,6 +5,7 @@ import { createSyncStatus, SYNC_STATUS } from './syncStatus';
 import { createSession } from '../auth/session';
 import { createStore } from '../store/store';
 import { eliddiReducer } from '../store/eliddiReducer';
+import { isDayDiscarded } from '../utils/permittedDays';
 import { STATE_VERSION, STORAGE_KEY } from '../store/persistence';
 import {
   ADD_ENTRY,
@@ -1375,5 +1376,103 @@ describe('an expired day', () => {
     await w.login('A');
 
     expect(activityOn(w.store, DAY)).toEqual(['Done']);
+  });
+});
+
+// #368: completing a day discards the other incomplete days of its kind from this
+// device (the server keeps its copy), so a server copy of one must not come back
+// at the next login or merge. DAY and OTHER_DAY are a Thursday and a Friday.
+describe('a discarded day', () => {
+  const WEEKEND = '2026-08-22';
+  const isExpired = (date, diary, diaries) =>
+    isDayDiscarded({ mode: 'weekday_weekend' }, diary, date, diaries);
+  const onServer = (id = 'A') => w.server.snapshots.get(id)?.state.diaries;
+
+  beforeEach(() => {
+    w = setup({ isExpired });
+  });
+
+  it('is not put on the device at login when a Diary of its kind is complete', async () => {
+    w.server.set(
+      'A',
+      {
+        onboarding: true,
+        diaries: { [DAY]: diaryWith('Unfinished'), [OTHER_DAY]: diaryWith('Done', 100) },
+      },
+      { revision: 3 }
+    );
+
+    await w.login('A');
+
+    expect(Object.keys(w.store.getState().diaries)).toEqual([OTHER_DAY]);
+    expect(w.server.puts()).toHaveLength(0);
+  });
+
+  it('is kept when it is of the other kind (a weekend day beside a weekday Diary)', async () => {
+    w.server.set(
+      'A',
+      {
+        onboarding: true,
+        diaries: { [WEEKEND]: diaryWith('Weekend'), [OTHER_DAY]: diaryWith('Done', 100) },
+      },
+      { revision: 3 }
+    );
+
+    await w.login('A');
+
+    expect(Object.keys(w.store.getState().diaries).sort()).toEqual([OTHER_DAY, WEEKEND]);
+  });
+
+  it('is left out when the completed Diary is only on this device so far', async () => {
+    w.seedCopy(
+      'A',
+      { diaries: { [OTHER_DAY]: diaryWith('Done', 100) } },
+      { revision: 1, dirty: true }
+    );
+    w.server.set(
+      'A',
+      { onboarding: true, diaries: { [DAY]: diaryWith('Unfinished') } },
+      { revision: 3 }
+    );
+
+    await w.login('A');
+
+    expect(Object.keys(w.store.getState().diaries)).toEqual([OTHER_DAY]);
+    expect(w.status.getNotice()).toBeNull();
+  });
+
+  it('stays on the server, and is not brought back when another device saves first', async () => {
+    w.server.set(
+      'A',
+      { onboarding: true, diaries: { [OTHER_DAY]: diaryWith('Done', 100) } },
+      { revision: 3 }
+    );
+    await w.login('A');
+    // the server now also holds the unfinished day (this device dropped it)
+    w.server.set(
+      'A',
+      {
+        onboarding: true,
+        diaries: { [DAY]: diaryWith('Unfinished'), [OTHER_DAY]: diaryWith('Done', 100) },
+      },
+      { revision: 5 }
+    );
+
+    await w.editAndWait(WEEKEND, 'Mine');
+
+    expect(Object.keys(w.store.getState().diaries).sort()).toEqual([OTHER_DAY, WEEKEND]);
+    expect(onServer()[DAY].timelines[0].map((e) => e.activity)).toEqual(['Unfinished']);
+  });
+
+  it('is adopted when no Diary of its kind is complete', async () => {
+    w.server.set(
+      'A',
+      { onboarding: true, diaries: { [DAY]: diaryWith('Unfinished') } },
+      { revision: 3 }
+    );
+
+    await w.login('A');
+
+    expect(Object.keys(w.store.getState().diaries)).toEqual([DAY]);
   });
 });

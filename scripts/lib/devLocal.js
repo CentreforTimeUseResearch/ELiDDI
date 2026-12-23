@@ -19,11 +19,14 @@ whatever the file says.
   --backend-dir <p>   the ELiDDI_backend folder (default ../ELiDDI_backend,
                       or $ELIDDI_BACKEND_DIR)
   --backend-url <u>   where the page reaches the backend (default ${DEFAULT_BACKEND_URL})
+  --day-restriction weekday_weekend
+                      limit the Diary days to one weekday and one weekend day,
+                      within the default 48-hour window (epic #294)
   -h, --help          this text
 
 Anything after a lone -- goes to vite, e.g.: npm run dev:local -- --with-server -- --port 5174`;
 
-// -> { withServer, keepServer, fresh, backendDir, backendUrl, help, viteArgs }
+// -> { withServer, keepServer, fresh, backendDir, backendUrl, dayRestriction, help, viteArgs }
 // Throws an Error naming an option it does not know or one missing its value.
 export function parseArgs(argv, env = {}) {
   const options = {
@@ -32,6 +35,7 @@ export function parseArgs(argv, env = {}) {
     fresh: false,
     backendDir: env.ELIDDI_BACKEND_DIR || '../ELiDDI_backend',
     backendUrl: DEFAULT_BACKEND_URL,
+    dayRestriction: null,
     help: false,
     viteArgs: [],
   };
@@ -63,6 +67,14 @@ export function parseArgs(argv, env = {}) {
       case '--backend-url':
         options.backendUrl = valueOf(arg, i++);
         break;
+      case '--day-restriction': {
+        const mode = valueOf(arg, i++);
+        if (mode !== 'weekday_weekend') {
+          throw new Error(`--day-restriction takes weekday_weekend, not ${mode}`);
+        }
+        options.dayRestriction = mode;
+        break;
+      }
       case '-h':
       case '--help':
         options.help = true;
@@ -79,9 +91,16 @@ export function parseArgs(argv, env = {}) {
 
 // -> a copy of the study config with accounts on or off for this dev session.
 // Off also drops backend_url, so nothing can reach for a backend that is not
-// there. The config is not changed in place.
-export function buildDevConfig(config, { withServer, backendUrl = DEFAULT_BACKEND_URL }) {
+// there. dayRestriction (a mode) sets general.day_restriction. The config is
+// not changed in place.
+export function buildDevConfig(
+  config,
+  { withServer, backendUrl = DEFAULT_BACKEND_URL, dayRestriction = null }
+) {
   const general = { ...config.general, server_accounts: withServer };
+  if (dayRestriction) {
+    general.day_restriction = { mode: dayRestriction };
+  }
   if (withServer) {
     general.backend_url = backendUrl;
   } else {

@@ -49,6 +49,34 @@ npm run format        # Prettier over src/ and scripts/
 
 The diary's content (Dimensions, Activities, wording, onboarding) comes from `config/config.json` — see [json_schema.md](json_schema.md) for the schema.
 
+### Trying settings locally: `npm run dev:local`
+
+`npm run dev` shows the diary exactly as `config/config.json` says. `npm run dev:local` starts the same dev server but changes a few settings for that session only, so you can try the diary with or without a backend without editing the config. The changed config goes to the server through the `ACTIONS_ENV` variable (as it does in a deploy), so `config/config.json` is never touched.
+
+```bash
+npm run dev:local                                      # server accounts off: no backend, no login
+npm run dev:local -- --with-server                     # start the backend in Docker, accounts on
+npm run dev:local -- --day-restriction weekday_weekend # limit which days can be filled in
+npm run dev:local -- --with-server --day-restriction weekday_weekend
+```
+
+Everything after `npm run dev:local --` is an option below. Anything after a second lone `--` goes to Vite, e.g. `npm run dev:local -- --with-server -- --port 5174`.
+
+| Option                              | What it does                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| _(none)_                            | `server_accounts` off and `backend_url` removed, whatever the config says.                                                                                                                                                                                                                                                           |
+| `--with-server`                     | Starts the [ELiDDI_backend](https://github.com/CentreforTimeUseResearch/ELiDDI_backend) in Docker (`docker compose up -d --build`), turns `server_accounts` on, points `backend_url` at it, prints the dummy login codes, and stops the backend when you press Ctrl+C. Needs Docker running and the backend folder next to this one. |
+| `--keep-server`                     | With `--with-server`: leave the backend running when you stop the dev server.                                                                                                                                                                                                                                                        |
+| `--fresh`                           | With `--with-server`: forget the dummy Respondents and their diaries first, so you get new login codes and no saved data. The backend must be stopped first (`docker compose stop`, in its folder).                                                                                                                                  |
+| `--backend-dir <path>`              | Where the ELiDDI_backend folder is (default `../ELiDDI_backend`, or the `ELIDDI_BACKEND_DIR` environment variable).                                                                                                                                                                                                                  |
+| `--backend-url <url>`               | Where the page reaches the backend (default `http://localhost:5000`).                                                                                                                                                                                                                                                                |
+| `--day-restriction weekday_weekend` | Sets `general.day_restriction` to `weekday_weekend`: one weekday Diary and one weekend Diary, within the default 48-hour window (see [json_schema.md](json_schema.md)). It also turns off the no-JS form, as in a real deploy. Other modes are not offered here.                                                                     |
+| `-h`, `--help`                      | Lists the options.                                                                                                                                                                                                                                                                                                                   |
+
+The dev server prints its address; if port 5173 is taken it uses the next free one. The login codes are in the output of `--with-server` (letters, digits and hyphens; case and spaces are ignored when typing). The full hand-run version, and what to check, is in [docs/server-accounts-test.md](docs/server-accounts-test.md).
+
+Why not set `ACTIONS_ENV` yourself? On Windows one environment variable holds at most 32,767 characters, which the default config exceeds, so setting it in PowerShell fails; `dev:local` sets it from Node, which does not hit that limit.
+
 ### Optional server accounts
 
 By default a Respondent's diary lives only in their browser. A study can instead turn on **server accounts** (`general.server_accounts` and `general.backend_url`; set them in the [deployer](https://github.com/CentreforTimeUseResearch/ELiDDI_deployer)): Respondents log in with a code, and their diary follows them between devices through the [ELiDDI_backend](https://github.com/CentreforTimeUseResearch/ELiDDI_backend) server. The design is [ADR 0007](docs/adr/0007-server-sync-model.md); the code is in [`src/auth/`](src/auth) and [`src/sync/`](src/sync/README.md); the final submission goes to the backend ([ADR 0006](docs/adr/0006-diary-submission-payload.md)). To check the whole thing by hand against a local backend, follow [docs/server-accounts-test.md](docs/server-accounts-test.md). With the setting off nothing changes.

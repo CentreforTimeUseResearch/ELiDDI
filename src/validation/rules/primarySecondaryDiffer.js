@@ -39,10 +39,12 @@ export const primarySecondaryDiffer = {
   },
 };
 
-// -> for each slot, the set of Activities recorded in it
-function activitiesBySlot(entries = []) {
+// -> for each slot, the set of Activities recorded in it. A Dimension nobody
+// has touched yet is null in the store (not undefined), so a default
+// parameter would not catch it.
+function activitiesBySlot(entries) {
   const bySlot = Array.from({ length: SLOT_COUNT }, () => new Set());
-  for (const entry of entries) {
+  for (const entry of entries ?? []) {
     // a single-choice Dimension stores one name; tolerate a list too
     const activities = [].concat(entry.activity).filter(Boolean);
     for (const slot of entrySlots(entry)) {

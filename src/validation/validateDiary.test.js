@@ -70,3 +70,27 @@ describe('canSubmit', () => {
     expect(canSubmit(validateDiary(complete, config))).toBe(true);
   });
 });
+
+// a Dimension nobody has touched is null in the store (persistence.js allows it)
+describe('a Diary with an untouched Dimension', () => {
+  const config = {
+    day_boundary: '04:00',
+    validation: {
+      'no-gaps-in-primary': 'hard',
+      'primary-secondary-differ': 'soft',
+      'minimum-sleep': 'soft',
+      'eating-or-drinking': 'soft',
+    },
+  };
+  const entries = [{ id: 0, startOffsetMins: 0, endOffsetMins: 1440, activity: 'sleeping' }];
+
+  it.each([
+    ['no Primary Timeline', [null, entries]],
+    ['no Secondary Timeline', [entries, null]],
+    ['no Timelines at all', [null, null, null, null, null, null]],
+  ])('checks every rule without throwing with %s', (_, timelines) => {
+    const results = validateDiary({ timelines, status: 0 }, config);
+
+    expect(results).toHaveLength(4);
+  });
+});

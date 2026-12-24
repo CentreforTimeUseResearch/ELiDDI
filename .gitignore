@@ -27,3 +27,6 @@ dist-ssr
 plans
 prd
 settings.local.json
+# Playwright
+test-results
+playwright-report

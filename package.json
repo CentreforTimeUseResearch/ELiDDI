@@ -30,6 +30,7 @@
     "build": "vite build --base=./",
     "preview": "vite preview",
     "test": "vitest",
+    "e2e": "playwright test",
     "lint": "eslint src scripts",
     "lint:fix": "eslint src scripts --fix",
     "format": "prettier --write src scripts",
@@ -38,6 +39,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "ajv": "^8.20.0",
     "eslint": "^10.5.0",
     "eslint-config-prettier": "^10.1.8",

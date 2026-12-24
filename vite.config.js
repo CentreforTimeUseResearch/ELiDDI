@@ -17,6 +17,8 @@ export default {
     publishStudyFiles(),
   ],
   test: {
+    // Playwright specs live in e2e/ and run with `npm run e2e`
+    exclude: ['**/node_modules/**', 'dist/**', 'e2e/**'],
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.js'],
     // 1. Switch pool type to forks to prevent hanging worker threads

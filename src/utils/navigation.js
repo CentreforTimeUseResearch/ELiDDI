@@ -140,8 +140,10 @@ export function keepOnReachableDay(store, getNow = () => new Date()) {
         .at(-1);
     const target = latest(DAY_STATE.OPEN) ?? latest(DAY_STATE.COMPLETE);
     if (target) {
-      store.dispatch({ type: HIDE_PANEL });
-      store.dispatch({ type: SWITCH_DATE, payload: target });
+      // one change: this check is itself a store listener, so notifying
+      // between the two would run it again before the day had switched, and
+      // again from there, until the stack overflowed (#372)
+      store.batch([{ type: HIDE_PANEL }, { type: SWITCH_DATE, payload: target }]);
     }
   };
   check();

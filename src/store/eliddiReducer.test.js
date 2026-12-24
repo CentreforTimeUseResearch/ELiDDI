@@ -14,6 +14,8 @@ import {
   REMOVE_DIARIES,
   REPLACE_STATE,
   SHOW_PANEL,
+  DISMISS_ONBOARDING,
+  RESET_ONBOARDING,
   SWITCH_DIMENSION,
   SET_DESKTOP_LAYOUT,
 } from './actionTypes';
@@ -236,6 +238,28 @@ describe('eliddiReducer - currentDate', () => {
   it('switches the current date on SWITCH_DATE', () => {
     const state = eliddiReducer(undefined, { type: SWITCH_DATE, payload: DATE });
     expect(state.currentDate).toBe(DATE);
+  });
+});
+
+// #381: onboarding opens a panel on one screen; dismissing it must not leave it open
+describe('eliddiReducer - dismissing onboarding', () => {
+  it('closes the panel that onboarding had open', () => {
+    let state = eliddiReducer(undefined, { type: SHOW_PANEL, payload: 'details' });
+    expect(state.uipanel).toBe('details');
+    state = eliddiReducer(state, { type: DISMISS_ONBOARDING });
+    expect(state.onboarding).toBe(false);
+    expect(state.uipanel).toBeUndefined();
+  });
+
+  it('is fine with no panel open', () => {
+    const state = eliddiReducer(undefined, { type: DISMISS_ONBOARDING });
+    expect(state.uipanel).toBeUndefined();
+  });
+
+  it('does not close a panel when onboarding is only reopened', () => {
+    let state = eliddiReducer(undefined, { type: SHOW_PANEL, payload: 'details' });
+    state = eliddiReducer(state, { type: RESET_ONBOARDING });
+    expect(state.uipanel).toBe('details');
   });
 });
 

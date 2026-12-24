@@ -212,4 +212,4 @@ Recorded by the planner while exploring the live app on desktop (mobile was read
 - **1.13:** persistence validates each key on its own, so a bad `onboarding` flag with a good `onboardingStep` keeps the step (the spec asserts that).
 - **1.11:** Tab can wrap round to the browser's own controls past a native modal, so the spec asserts focus never lands on the page _behind_ the dialog, not that it never leaves `#dialog`.
 - 1.9's per-screen screenshot comparison was not written; the spec checks the CSS values and that "next" and "skip" are inside the viewport instead.
-- **11. Dismissing from the panel screen leaves the panel open.** Escape (and skip) on "Add activity details" close the dialog but not the details panel (#381). The Escape spec for it is `test.fixme`.
+- **11. Dismissing from the panel screen left the panel open.** Escape and skip on "Add activity details" closed the dialog but not the details panel. Fixed in #381 (the `uipanel` reducer clears on `DISMISS_ONBOARDING`); both paths are specs in `e2e/onboarding/dismiss.spec.ts`.

@@ -53,8 +53,15 @@ test.describe('Onboarding: finishing and dismissing', () => {
     await expect(onboarding(freshPage)).toBeHidden();
   });
 
-  // The empty details panel stays open (#381). Drop the fixme when that is fixed.
-  test.fixme('Escape on the screen that opens the details panel closes both', async ({
+  test('"skip" on the screen that opens the details panel closes both', async ({ freshPage }) => {
+    await goToScreen(freshPage, 3);
+    await expect.poll(() => detailsPanelOpen(freshPage)).toBe(true);
+    await skip(freshPage).click();
+    await expect(onboarding(freshPage)).toBeHidden();
+    await expect.poll(() => detailsPanelOpen(freshPage)).toBe(false);
+  });
+
+  test('Escape on the screen that opens the details panel closes both', async ({
     freshPage,
     isMobile,
   }) => {

@@ -33,4 +33,15 @@ test.describe('No-JS shell: content', () => {
     await expect(page.locator('button, input, select, textarea, form, dialog')).toHaveCount(0);
     await expect(page.locator('el-nav-bar, el-onboarding, el-timeline-stack')).toHaveCount(0);
   });
+
+  // the shell used to fade in after 2.25s (a hold for JS Respondents who were
+  // never meant to see it); someone without JS has nothing else to read (#390)
+  test('is there straight away, with no fade-in', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const body = await page.locator('body').evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { opacity: css.opacity, animation: css.animationName };
+    });
+    expect(body).toEqual({ opacity: '1', animation: 'none' });
+  });
 });

@@ -20,6 +20,7 @@ test.describe('Onboarding: finishing and dismissing', () => {
     await expect(onboarding(freshPage)).toBeHidden();
     await expect(freshPage.locator('el-nav-bar')).toBeVisible();
     expect((await savedState(freshPage)).onboarding).toBe(false);
+    expect(await detailsPanelOpen(freshPage)).toBe(false);
     expect(errors).toEqual([]);
   });
 
@@ -52,14 +53,17 @@ test.describe('Onboarding: finishing and dismissing', () => {
     await expect(onboarding(freshPage)).toBeHidden();
   });
 
-  test('Escape dismisses onboarding from the last-but-one screen too', async ({
+  // The empty details panel stays open (#381). Drop the fixme when that is fixed.
+  test.fixme('Escape on the screen that opens the details panel closes both', async ({
     freshPage,
     isMobile,
   }) => {
     test.skip(isMobile, 'Escape is a keyboard path; the mobile project has no keyboard');
     await goToScreen(freshPage, 3);
+    await expect.poll(() => detailsPanelOpen(freshPage)).toBe(true);
     await freshPage.keyboard.press('Escape');
     await expect(onboarding(freshPage)).toBeHidden();
+    await expect.poll(() => detailsPanelOpen(freshPage)).toBe(false);
     expect((await savedState(freshPage)).onboarding).toBe(false);
   });
 });

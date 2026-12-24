@@ -441,6 +441,23 @@ describe('navigation under a day restriction', () => {
       expect(store.getState().currentDate).toBe(key(11));
     });
 
+    it('moves the day in one change, so its own check does not run on a half-made move (#372)', () => {
+      restrict({ mode: 'weekday_weekend' });
+      const store = storeShowing(11);
+      keep(store);
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const listener = vi.fn();
+      store.subscribe(listener);
+
+      store.dispatch({ type: SWITCH_DATE, payload: key(1) });
+
+      expect(store.getState().currentDate).toBe(key(11));
+      expect(error).not.toHaveBeenCalled();
+      // the Respondent's own change, then the move back: two changes, not a pile
+      expect(listener).toHaveBeenCalledTimes(2);
+      error.mockRestore();
+    });
+
     it('stops watching when unsubscribed', () => {
       restrict({ mode: 'weekday_weekend' });
       const store = storeShowing(11);

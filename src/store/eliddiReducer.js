@@ -57,6 +57,12 @@ const uipanel = (state = undefined, action) => {
       return action.payload;
     case HIDE_PANEL:
       return undefined;
+    // onboarding opens a panel on one of its screens (showPanel) and closes it
+    // on the next, but once dismissed (skip, Escape, "start") it no longer
+    // renders to close it. Dismissing needs the onboarding dialog, which holds
+    // the page modal, so any panel open then is the one onboarding opened (#381)
+    case DISMISS_ONBOARDING:
+      return undefined;
     default:
       return state;
   }

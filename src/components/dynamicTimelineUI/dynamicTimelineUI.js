@@ -365,6 +365,7 @@ export class DynamicTimelineUI extends TinyBase {
                 this.onboardingDialogActions = actions;
               },
               content: onboardingMarkup,
+              label: t('onboarding.dialogLabel'),
               closeLabel: t('dialog.skip'),
               onRequestClose: () => this.store.dispatch({ type: DISMISS_ONBOARDING }),
             })}></el-dialog>

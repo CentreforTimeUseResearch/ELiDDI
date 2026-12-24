@@ -100,6 +100,11 @@ export class Onboarding extends TinyBase {
     const hadFocus = this.contains(document.activeElement);
     const hadBackFocus = hadFocus && document.activeElement.matches('[data-back]');
 
+    const progressText = t('onboarding.progress', {
+      step: onboardingStep + 1,
+      total: steps.length,
+    });
+
     // title is plain text; text is deliberately HTML (e.g. <strong>), written
     // by whoever authors the study config - trusted, like DialogWidget's
     // content (#117)
@@ -110,7 +115,7 @@ export class Onboarding extends TinyBase {
               <div>${text}</div> 
             </div>
             <div class="navigation">
-              <progress id="onboarding-progress" max="${steps.length}" value="${onboardingStep + 1}">${t('onboarding.progress', { step: onboardingStep + 1, total: steps.length })}</progress>
+              <progress id="onboarding-progress" max="${steps.length}" value="${onboardingStep + 1}" aria-label="${escapeHtml(t('onboarding.progressLabel'))}" aria-valuetext="${escapeHtml(progressText)}">${escapeHtml(progressText)}</progress>
               <div class="button-bar">
                 ${onboardingStep > 0 ? `<button data-back>${t('onboarding.back')}</button>` : ''}
                 <button data-next autofocus ${isLastStep ? `class="last"` : ''} >${isLastStep ? t('onboarding.start') : t('onboarding.next')}</button>

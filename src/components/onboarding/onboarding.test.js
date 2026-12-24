@@ -78,6 +78,17 @@ describe('Onboarding', () => {
       expect(el.querySelector('#onboarding-progress').textContent).toBe(`2 of ${total}`);
     });
 
+    it('names the progress bar and gives screen readers "N of total" as its value text', () => {
+      const el = mount();
+      let bar = el.querySelector('#onboarding-progress');
+      expect(bar.getAttribute('aria-label')).toBe('Progress');
+      expect(bar.getAttribute('aria-valuetext')).toBe(`1 of ${total}`);
+
+      store.dispatch({ type: NEXT_INSTRUCTION });
+      bar = el.querySelector('#onboarding-progress');
+      expect(bar.getAttribute('aria-valuetext')).toBe(`2 of ${total}`);
+    });
+
     it('shows the last screen, and does not throw, when the saved step is past the end', () => {
       for (let i = 0; i < total + 50; i++) {
         store.dispatch({ type: NEXT_INSTRUCTION });

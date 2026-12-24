@@ -44,9 +44,12 @@ npm test           # tests in watch mode
 npm test -- --run     # all tests, once
 npm run lint          # ESLint over src/ and scripts/
 npm run format:check  # Prettier; `npm run format` fixes it
+npm run e2e           # Playwright end-to-end tests in a real browser (see below)
 ```
 
-CI runs the same three checks on every PR into `main`, and they must pass. A pre-commit hook (Husky and lint-staged) also lints and formats the files you commit and runs the full test suite, so a commit can take a little while.
+CI runs these checks, and a build, on every PR into `main`, and they must pass. A pre-commit hook (Husky and lint-staged) also lints and formats the files you commit and runs the full test suite, so a commit can take a little while.
+
+`npm run e2e` starts the app itself (accounts off, no backend) on port 5199, so stop nothing and start nothing first. The first time, run `npx playwright install chromium`. The specs are in `e2e/`, with the plans they came from in `specs/`. When a CI run fails, the HTML report and traces are attached to it as the `playwright-report` artifact; `npx playwright show-report` opens a report you have downloaded.
 
 Some component specs are deliberately named `*.te-st.js`. That keeps placeholder specs out of the test run until they have real assertions. When you give one real tests, rename it to `*.test.js`.
 

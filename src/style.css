@@ -118,24 +118,8 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-@keyframes fadeIn {
-  0% {
-    opacity: 0;
-  }
-
-  75% {
-    opacity: 0;
-  }
-
-  100% {
-    opacity: 1;
-  }
-}
-
 body {
   margin: 0;
-  opacity: 0;
-  animation: fadeIn 3s forwards;
   font-size: 1rem;
   background: grey;
 }
@@ -224,58 +208,26 @@ button.reset-to-div:focus {
 }
 
 /**
- * no javascript styles
+ * The shell a Respondent sees without JavaScript, or while it fails to load: a
+ * heading, a sentence and one link to the server-rendered diary (ADR 0010,
+ * scripts/lib/generateNoJs.js). main.js removes the `no-js` class when the JS
+ * layer takes over. It needs few rules: readable on white at any width, with
+ * the link big enough to press.
  */
-.no-js {
-  .gridRow {
-    display: grid;
-    /* grid-auto-columns: 100px; */
-    grid-template-columns: repeat(auto-fit, minmax(10px, 1fr));
-    grid-template-areas: 'header header header header header header header';
-    gap: 8px 8px;
+body.no-js {
+  background: var(--color-canvas);
+}
 
-    background-color: var(--color-canvas-parchment);
+.no-js main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-lg);
+}
 
-    .gridCell {
-      border: 1px solid var(--color-hairline);
-    }
-
-    nav {
-      display: none;
-    }
-  }
-
-  label,
-  legend {
-    display: none;
-  }
-
-  .firstHeader legend {
-    display: inline;
-  }
-
-  fieldset > label {
-    display: block;
-  }
-
-  .firstHeader .header {
-    display: block;
-    grid-area: header;
-  }
-
-  .gridCell {
-    display: flex;
-    flex-direction: column;
-
-    label {
-      flex-grow: 1;
-    }
-
-    span {
-      flex-grow: 1;
-      width: 100%;
-    }
-  }
+.no-js a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 /**

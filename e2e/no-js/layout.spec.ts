@@ -73,9 +73,7 @@ test.describe('No-JS shell: layout', () => {
         }
       });
 
-      // #390: body is `background: grey` and the ink on it is 4.26:1; the
-      // default blue link is lower still
-      test.fixme('text and link have AA contrast (4.5:1)', async ({ page }) => {
+      test('text and link have AA contrast (4.5:1)', async ({ page }) => {
         for (const selector of ['p', 'a']) {
           expect(await contrastOf(page, selector), `${selector} contrast`).toBeGreaterThanOrEqual(
             4.5
@@ -85,16 +83,21 @@ test.describe('No-JS shell: layout', () => {
     });
   }
 
-  // #390: the old no-JS form's CSS is dead and the shell has none of its own,
-  // so at phone width the text touches the screen edge
-  test.fixme('keeps its text off the edge of a phone screen', async ({ page }) => {
+  test('keeps its text off the edge of a phone screen', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
     for (const target of [
       page.getByRole('heading', { level: 1 }),
       page.getByRole('link', { name: words.link }),
     ]) {
-      expect((await target.boundingBox())!.x).toBeGreaterThanOrEqual(8);
+      expect((await target.boundingBox())!.x).toBeGreaterThanOrEqual(16);
     }
+  });
+
+  test('the link is big enough to press (44px)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const box = (await page.getByRole('link', { name: words.link }).boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
   });
 });

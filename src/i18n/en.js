@@ -41,6 +41,9 @@ export default {
   'noJs.fallback.text':
     'This diary works best with JavaScript turned on. If you cannot use JavaScript, you can fill in a simpler version of the diary instead.',
   'noJs.fallback.link': 'Open the simpler version of the diary',
+  // shown without JavaScript when there is no simpler version to link to (#389)
+  'noJs.needsJavascript.text':
+    'This diary needs JavaScript to work. Please turn JavaScript on in your browser, or use a different browser, and then reload this page.',
   'noJs.submit': 'Diary Complete',
   'noJs.progress': 'Diary progress: {chunk} of {total}',
   'noJs.notAnswered': 'Not answered',

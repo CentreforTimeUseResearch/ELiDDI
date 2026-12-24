@@ -4,6 +4,7 @@ import { readFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { buildDiaryHtml } from './generateNoJs';
 import { addCatalogue } from '../../src/i18n/i18n';
+import en from '../../src/i18n/en';
 
 // vitest runs from the project root (and under jsdom, URL is jsdom's, which fs rejects)
 const CONFIG_JSON = readFileSync(path.join(process.cwd(), 'config', 'config.json'), 'utf8');
@@ -25,9 +26,12 @@ const withBackend = (change = () => {}) =>
     change(config);
   });
 
-// the GLOBALS block and an empty mount point: all the JS layer needs
+// with no link to offer: the GLOBALS block and a mount point for the JS layer,
+// holding only the <noscript> message that the diary needs JavaScript (#389)
 const MINIMAL = (json) =>
-  `<script>GLOBALS = {DATA: ${json.replaceAll('<', BACKSLASH + 'u003c')} }; </script><el-dynamic-timeline></el-dynamic-timeline>`;
+  `<script>GLOBALS = {DATA: ${json.replaceAll('<', BACKSLASH + 'u003c')} }; </script>` +
+  `<el-dynamic-timeline><noscript><header><h1>${en['noJs.heading']}</h1></header>` +
+  `<p>${en['noJs.needsJavascript.text']}</p></noscript></el-dynamic-timeline>`;
 
 describe('buildDiaryHtml', () => {
   describe('the link to the backend’s no-JS diary (ADR 0010)', () => {
@@ -103,12 +107,51 @@ describe('buildDiaryHtml', () => {
     });
   });
 
-  it('emits only the GLOBALS block and an empty mount point when the HTML fallback is off', () => {
+  it('emits no link, only the needs-JavaScript message, when the HTML fallback is off', () => {
     const json = withBackend((config) => {
       config.general.accessibility.generateHtmlFallback = false;
     });
 
     expect(buildDiaryHtml(json, { siteUrl: SITE })).toBe(MINIMAL(json));
+  });
+
+  // #389: a Respondent without JavaScript must not be left on a blank page
+  describe('the needs-JavaScript message', () => {
+    const noscript = (json, siteUrl = SITE) =>
+      parse(buildDiaryHtml(json, { siteUrl })).querySelector('el-dynamic-timeline noscript');
+
+    it('is written whenever there is no link, whatever the reason', () => {
+      const reasons = {
+        'no backend_url': CONFIG_JSON,
+        'fallback off': withBackend((c) => (c.general.accessibility.generateHtmlFallback = false)),
+        'server accounts': withBackend((c) => (c.general.server_accounts = true)),
+        'day restriction': withBackend(
+          (c) => (c.general.day_restriction = { mode: 'weekday_weekend' })
+        ),
+      };
+      for (const [reason, json] of Object.entries(reasons)) {
+        const message = noscript(json);
+        expect(message, reason).not.toBeNull();
+        expect(message.querySelector('h1').textContent, reason).toBe(en['noJs.heading']);
+        expect(message.querySelector('p').textContent, reason).toBe(
+          en['noJs.needsJavascript.text']
+        );
+        expect(message.querySelector('a'), reason).toBeNull();
+      }
+    });
+
+    it('is also written when no site address is known', () => {
+      expect(noscript(withBackend(), '')).not.toBeNull();
+    });
+
+    it('is not written when there is a link to offer', () => {
+      expect(noscript(withBackend())).toBeNull();
+    });
+
+    it('is the only content: nothing outside <noscript> shows to someone with JavaScript', () => {
+      const mount = parse(buildDiaryHtml(CONFIG_JSON)).querySelector('el-dynamic-timeline');
+      expect([...mount.children].map((child) => child.tagName)).toEqual(['NOSCRIPT']);
+    });
   });
 
   it('emits no link when server accounts are on, even if the fallback is asked for', () => {
@@ -213,6 +256,14 @@ describe('the language of the link', () => {
 
   it('escapes translated text, so a quote or markup in a translation cannot break the page', () => {
     expect(mountOf(zzJson).querySelector('h1 b')).toBeNull();
+  });
+
+  it('writes the message in the study language too, when there is no link', () => {
+    const noLink = withConfig((config) => (config.general.language = 'zz'));
+    const message = parse(buildDiaryHtml(noLink)).querySelector('noscript');
+
+    expect(message.querySelector('h1').textContent).toBe('Zz <b>diary</b>');
+    expect(message.querySelector('p').textContent).toBe(en['noJs.needsJavascript.text']); // English fills the gap
   });
 
   it('is English for a language with no catalogue, and when none is named', () => {

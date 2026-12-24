@@ -239,3 +239,11 @@ Left as they are, with reasons:
 - **4, document title:** the title names the site, and the shell and the diary are the same site.
 - **5, the logo request:** `/ctur-logo.svg` is the favicon, not an image the shell fails to show; the hidden SVG defs and templates are what the JS layer uses. Nothing is wasted.
 - A JS Respondent may now glimpse the shell between the HTML arriving and the app's module script running (the fade-in hid that). Not yet judged to be a problem; if it is, the answer is something driven by the `no-js` class rather than a timer.
+
+## Status after #389
+
+Finding 1 (blank page) is fixed: with no link to offer, the shell is a `<noscript>` holding the heading and `noJs.needsJavascript.text`. Scenario 4.1 now asserts the message instead of the empty page, and 4.2 asserts the `<noscript>` is gone when JS renders.
+
+- `<noscript>`, not an in-page paragraph: most studies have no backend, so this is the page nearly every Respondent gets, and "needs JavaScript" must not flash up for those who have it.
+- The cost: the message does not show where JavaScript is on but the app's script fails to load (the link variant does, because it is in the page). Deliberate; not covered by a spec.
+- Playwright text locators skip `<noscript>`; the spec reads `noscript p` with `innerText`.

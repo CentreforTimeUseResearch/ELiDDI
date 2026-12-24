@@ -16,6 +16,7 @@ export const words = {
   heading: catalogue['noJs.heading'],
   explanation: catalogue['noJs.fallback.text'],
   link: catalogue['noJs.fallback.link'],
+  needsJavascript: catalogue['noJs.needsJavascript.text'],
 };
 
 /**

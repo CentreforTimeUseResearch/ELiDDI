@@ -50,7 +50,12 @@ function noJsDiaryUrl(config, siteUrl) {
 // With nothing to offer - the fallback is off, the study has no backend_url or
 // no siteUrl is known, or a plain form could not do the job (server accounts
 // need a login; a day restriction needs the days limited) - the output is the
-// GLOBALS block and an empty mount point for the JS layer to render into.
+// GLOBALS block and a mount point for the JS layer to render into, holding only
+// a <noscript> message that the diary needs JavaScript (#389). <noscript>, not
+// a paragraph in the page: most studies have no backend, so this is the page
+// nearly every Respondent gets, and "needs JavaScript" must not flash up for
+// those who have it. (It does not show where JavaScript is on but a script
+// fails to load; the link above is written into the page for that reason.)
 export function buildDiaryHtml(configJson, { siteUrl } = {}) {
   const config = JSON.parse(configJson);
   const html = generateGlobalsScript(configJson);
@@ -62,13 +67,16 @@ export function buildDiaryHtml(configJson, { siteUrl } = {}) {
     config.general?.server_accounts !== true &&
     !hasDayRestriction(config);
   const href = offered ? noJsDiaryUrl(config, siteUrl) : undefined;
-  if (!href) {
-    return `${html}<el-dynamic-timeline></el-dynamic-timeline>`;
-  }
 
   // the words, in the study's language (general.language; absent or without a
   // catalogue means English) - fixed for this call, no global state set
   const tr = translatorFor(config.general?.language);
+  if (!href) {
+    return (
+      `${html}<el-dynamic-timeline><noscript><header><h1>${escapeHtml(tr('noJs.heading'))}</h1></header>` +
+      `<p>${escapeHtml(tr('noJs.needsJavascript.text'))}</p></noscript></el-dynamic-timeline>`
+    );
+  }
   return (
     `${html}<el-dynamic-timeline><header><h1>${escapeHtml(tr('noJs.heading'))}</h1></header>` +
     `<p>${escapeHtml(tr('noJs.fallback.text'))}</p>` +

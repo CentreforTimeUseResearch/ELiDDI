@@ -32,7 +32,7 @@ Where `buildDiaryHtml` generates the 144-card form today, it generates one parag
 
 The JS layer replaces this content when it loads, as it does the form now, so the link also shows where JS is present but fails (an old browser, a blocked script), which a `<noscript>` block would not cover. The words come from the message catalogue ([0008](0008-ui-strings-from-a-message-catalogue.md)), in the study's language.
 
-The link is generated only when `generateHtmlFallback` is not `false`, `backend_url` is set, and neither `server_accounts` nor `day_restriction` is on. Those two keep today's rule (a plain page cannot log in or limit days) until the backend learns them; with either on, the page is just the empty mount point, as now.
+The link is generated only when `generateHtmlFallback` is not `false`, `backend_url` is set, and neither `server_accounts` nor `day_restriction` is on. Those two keep today's rule (a plain page cannot log in or limit days) until the backend learns them; with either on, the page is just the mount point, as now, holding a `<noscript>` message that the diary needs JavaScript (the same for every case with no link to offer, #389). It is `<noscript>` rather than a paragraph in the page because most studies have no backend, so this is the page nearly every Respondent gets and "needs JavaScript" must not flash up for those who have it; the cost is that it does not show where JavaScript is on but a script fails to load.
 
 `index.html` stops carrying the form: it is the shell, the config in `GLOBALS` (about 92 kB of JSON today) and the link. The "before" is 2.1 MB (53 kB gzipped); the "after" is recorded in the PR that makes the switch.
 

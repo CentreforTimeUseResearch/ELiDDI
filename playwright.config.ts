@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 
 // Ports of our own, so the suite never collides with a `npm run dev` left running.
@@ -17,6 +18,12 @@ export default defineConfig({
   testDir: './e2e',
   outputDir: './test-results',
   fullyParallel: true,
+  // Every page loads the app's ~90 modules one request each from one unbundled
+  // dev server, and a reload does it again. By default Playwright runs half
+  // the cores at once (7 on a 14-core machine) and the server cannot keep up:
+  // page.reload() specs time out at 30s. Capped like vitest's maxWorkers in
+  // vite.config.js. CI keeps Playwright's default, which suits its 4 cores.
+  workers: process.env.CI ? undefined : Math.min(4, availableParallelism()),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],

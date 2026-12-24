@@ -17,6 +17,7 @@ npm run build        # production build, outputs to dist/ (base path is relative
 npm run preview      # preview production build locally
 npm test             # run vitest in watch mode
 npm test -- --run    # run vitest once (used in CI)
+npm run e2e          # Playwright end-to-end tests (e2e/, plans in specs/); starts the app itself on port 5199, accounts off
 npm run lint         # ESLint over src/ and scripts/
 npm run lint:fix     # ESLint with auto-fix
 npm run format       # Prettier over src/ and scripts/
@@ -88,7 +89,7 @@ The diary covers a full day in 10-minute slots starting at 04:00, producing 144 
 
 `scripts/generate_no_js.js` checks `process.env.ACTIONS_ENV`. When absent, it reads `config/config.json` from disk. When set, it uses the env var value directly as the JSON input, allowing the activities config to be injected at deploy time without a file on disk.
 
-- `.github/workflows/checks.yml` runs `npm test -- --run` and `npm run build` on every PR into `main`.
+- `.github/workflows/checks.yml` runs lint and format checks, `npm test -- --run`, `npm run build` and `npm run e2e` (Chromium, desktop, mobile and no-js projects) on every PR into `main`; a failed e2e run uploads its report and traces as the `playwright-report` artifact.
 - `.github/workflows/deploy.yml` is a manually-triggered (`workflow_dispatch`) deploy to GitHub Pages; it accepts an optional `data` input that is passed through as `ACTIONS_ENV` so a deploy can use a different activities config than the one committed to the repo. It also accepts an optional `researcher_email` input; when non-empty, a final step emails that address (via the Resend API, using a `RESEND_API_KEY` repo secret) with the deployed Pages URL, read from the preceding `deploy-pages` step's `page_url` output. That step is `continue-on-error: true` so an email failure never fails the deployment itself.
 
 ### Additional Notes

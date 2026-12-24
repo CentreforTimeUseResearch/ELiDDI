@@ -234,6 +234,8 @@ export default {
   'onboarding.next': 'next',
   'onboarding.start': 'start',
   'onboarding.progress': '{step} of {total}',
+  'onboarding.progressLabel': 'Progress',
+  'onboarding.dialogLabel': 'Instructions',
 
   'navbar.menu.instructions': 'Instructions',
   'navbar.menu.shortcuts': 'Keyboard shortcuts',

@@ -208,7 +208,7 @@ Recorded by the planner while exploring the live app on desktop (mobile was read
 
 - Findings 1 (label), 3 (focus) and 5 (step past the end) were fixed in #377; the specs for them pass. Skip and Escape are confirmed intended (finding 2).
 - **10. Screen 4 did not open the details panel.** `config.json` said `"showPanel": "activity"` after commit bfab1b1 renamed the panel to `details`. Fixed in #379 (config now says `details`); scenario 1.10 is a passing spec in `e2e/onboarding/panel.spec.ts`. (The plan's claim that it opens "the activity panel" came from reading the config, not from watching the app.)
-- **1.12** is partly `test.fixme` (progress and dialog accessible names, finding 4).
+- **1.12** (finding 4, progress and dialog accessible names) was fixed in #386; both are specs in `e2e/onboarding/a11y.spec.ts`.
 - **1.13:** persistence validates each key on its own, so a bad `onboarding` flag with a good `onboardingStep` keeps the step (the spec asserts that).
 - **1.11:** Tab can wrap round to the browser's own controls past a native modal, so the spec asserts focus never lands on the page _behind_ the dialog, not that it never leaves `#dialog`.
 - 1.9's per-screen screenshot comparison was not written; the spec checks the CSS values and that "next" and "skip" are inside the viewport instead.

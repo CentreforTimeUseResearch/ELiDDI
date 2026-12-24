@@ -36,6 +36,20 @@ describe('DialogWidget', () => {
     expect(actions).toHaveProperty('moveModalTop');
   });
 
+  it('names the dialog with the label prop, and has no name without one', () => {
+    expect(createDialog({}).querySelector('dialog').hasAttribute('aria-label')).toBe(false);
+    document.body.innerHTML = '';
+    const el = createDialog({ label: 'Instructions' });
+    expect(el.querySelector('dialog').getAttribute('aria-label')).toBe('Instructions');
+  });
+
+  it('escapes the label so it cannot end the attribute early', () => {
+    const el = createDialog({ label: '"><script>x</script>' });
+    const dialog = el.querySelector('dialog');
+    expect(dialog.getAttribute('aria-label')).toBe('"><script>x</script>');
+    expect(el.querySelector('script')).toBeNull();
+  });
+
   it('opens and closes the underlying <dialog> when the registered actions are called', () => {
     let dialogActions;
     const el = createDialog({ registerDialogActions: (actions) => (dialogActions = actions) });

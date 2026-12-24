@@ -1,6 +1,7 @@
 import './dialogWidget.css';
 import { TinyBase } from '../base';
 import { t } from '../../i18n/i18n';
+import { escapeHtml } from '../../utils/html';
 
 const ID = 'id';
 const TEXT = 'text';
@@ -116,7 +117,7 @@ export class DialogWidget extends TinyBase {
     // Anything dynamic or Respondent-entered must go through escapeHtml
     // (utils/html.js) before it is put in the content string (#117)
     this.innerHTML = `
-        <dialog>
+        <dialog${this.props?.label ? ` aria-label="${escapeHtml(this.props.label)}"` : ''}>
             <div class="dialog-layout">
                 <div class="dialog-content">
                     ${this.props?.content ?? ''}

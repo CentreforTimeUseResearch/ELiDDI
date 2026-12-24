@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { onboarding, progress } from './helpers';
+import { next, onboarding, progress, screens } from './helpers';
 
 test.describe('Onboarding: screen reader semantics', () => {
   test('buttons are named for what they do', async ({ freshPage }) => {
@@ -7,13 +7,15 @@ test.describe('Onboarding: screen reader semantics', () => {
     await expect(freshPage.locator('#dialog').getByRole('button', { name: 'skip' })).toBeVisible();
   });
 
-  // The "N of 5" is text nested inside <progress>, which assistive technology
-  // ignores, and the dialog has no accessible name (see specs/onboarding.md,
-  // finding 4). Fix those, then drop the fixme.
-  test.fixme('progress and the dialog have accessible names', async ({ freshPage }) => {
-    await expect(progress(freshPage)).toHaveAccessibleName(/1 of 5/);
-    await expect(onboarding(freshPage).locator('xpath=ancestor::dialog')).toHaveAccessibleName(
-      /\S/
-    );
+  test('the progress bar has a name and says "N of total" as its value', async ({ freshPage }) => {
+    await expect(progress(freshPage)).toHaveAccessibleName('Progress');
+    await expect(progress(freshPage)).toHaveAttribute('aria-valuetext', `1 of ${screens.length}`);
+
+    await next(freshPage).click();
+    await expect(progress(freshPage)).toHaveAttribute('aria-valuetext', `2 of ${screens.length}`);
+  });
+
+  test('the dialog has an accessible name', async ({ freshPage }) => {
+    await expect(freshPage.getByRole('dialog', { name: 'Instructions' })).toBeVisible();
   });
 });

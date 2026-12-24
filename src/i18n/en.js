@@ -174,11 +174,13 @@ export default {
   'dialog.cancel': 'cancel',
   'resetDialog.message': "Clear every entry for the selected day? This can't be undone.",
   'resetDialog.confirm': 'Clear this day',
+  'resetDialog.label': 'Clear this day',
 
   // joins sentence fragments ("Choose an activity. An entry must last…")
   'common.sentenceJoin': '. ',
 
   'datePicker.label': 'Choose date:',
+  'datePicker.dialogLabel': 'Choose a day',
   'datePicker.daysLabel': 'Days in this diary',
   'datePicker.dayStatus': '{date}: {status}',
   'deadline.warning': '{day} will be deleted at {time} on {deadlineDay} unless you complete it.',

@@ -320,6 +320,7 @@ export class ValidationPanel extends TinyBase {
             <p>${t('validationPanel.confirm.intro')}</p>
             <ul class="validation-soft-failures"></ul>
             <button type="button" class="validation-confirm" data-confirm-submit>${t('validationPanel.confirm.submitAnyway')}</button>`,
+          label: t('validationPanel.confirm.title'),
           closeLabel: t('validationPanel.confirm.goBack'),
           onRequestClose: () => {
             this.isConfirming = false;
@@ -334,6 +335,7 @@ export class ValidationPanel extends TinyBase {
             <p class="validation-discard-intro"></p>
             <ul class="validation-discard-days"></ul>
             <button type="button" class="validation-confirm" data-confirm-discard>${t('validationPanel.discard.confirm')}</button>`,
+          label: t('validationPanel.discard.title'),
           closeLabel: t('validationPanel.discard.goBack'),
           autofocusClose: true,
           onRequestClose: () => {

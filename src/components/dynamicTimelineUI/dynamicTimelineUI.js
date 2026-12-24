@@ -329,6 +329,7 @@ export class DynamicTimelineUI extends TinyBase {
         this.loginDialogActions = actions;
       },
       content: '<el-login></el-login>',
+      label: t('login.title'),
       dismissible: false,
     })}></el-dialog>`;
   }
@@ -344,6 +345,7 @@ export class DynamicTimelineUI extends TinyBase {
         this.questionnaireDialogActions = actions;
       },
       content: '<el-questionnaire-gate></el-questionnaire-gate>',
+      label: t('questionnaire.gate.title'),
       dismissible: false,
     })}></el-dialog>`;
   }
@@ -374,6 +376,7 @@ export class DynamicTimelineUI extends TinyBase {
                 this.dateDialogActions = actions;
               },
               content: '<el-date-picker></el-date-picker>',
+              label: t('datePicker.dialogLabel'),
               onRequestClose: () => this.store.dispatch({ type: HIDE_PANEL }),
             })}></el-dialog>
             <el-dialog id="shortcuts-dialog" ${this.setProps({
@@ -381,6 +384,7 @@ export class DynamicTimelineUI extends TinyBase {
                 this.shortcutsDialogActions = actions;
               },
               content: '<el-keyboard-help></el-keyboard-help>',
+              label: t('keyboardHelp.title'),
               onRequestClose: () => this.store.dispatch({ type: HIDE_PANEL }),
             })}></el-dialog>
             ${this.renderLoginDialog()}
@@ -391,6 +395,7 @@ export class DynamicTimelineUI extends TinyBase {
               },
               content: `<p>${t('resetDialog.message')}</p>
                 <button type="button" data-confirm-reset>${t('resetDialog.confirm')}</button>`,
+              label: t('resetDialog.label'),
               closeLabel: t('dialog.cancel'),
               onRequestClose: () => this.store.dispatch({ type: HIDE_PANEL }),
             })}></el-dialog>

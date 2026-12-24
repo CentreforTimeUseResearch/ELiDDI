@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { appSession } from '../../auth/session';
 import { appSyncStatus, SYNC_STATUS } from '../../sync/syncStatus';
 import './login';
@@ -296,6 +298,17 @@ describe('Login', () => {
       expect(ui.el.querySelector('[data-login-gate]').hidden).toBe(true);
     });
 
+    it('leaves no message or buttons behind once the diary is ready (#370)', () => {
+      const ui = mount();
+      appSyncStatus.set(SYNC_STATUS.LOADING);
+
+      appSyncStatus.set(SYNC_STATUS.IDLE);
+
+      expect(ui.el.querySelector('[data-login-gate]').hidden).toBe(true);
+      expect(ui.el.querySelector('[data-login-gate-text]').textContent).toBe('');
+      expect(ui.el.querySelector('[data-gate]')).toBeNull();
+    });
+
     it('says the diary is loading, in place of the form, with a way to log out', () => {
       const ui = mount();
 
@@ -457,5 +470,15 @@ describe('Login', () => {
     appSession.end('logout');
 
     expect(ui.input.value).toBe('typed');
+  });
+});
+
+// #370: .login-gate sets its own display, which beat [hidden] because it came
+// later with the same specificity; the hidden rule must win whatever the order
+describe('login.css', () => {
+  it('keeps hidden elements hidden even where a later rule sets their display', () => {
+    const css = readFileSync(join(import.meta.dirname, 'login.css'), 'utf8');
+
+    expect(css).toMatch(/\[hidden\]\s*\{\s*display:\s*none\s*!important/);
   });
 });

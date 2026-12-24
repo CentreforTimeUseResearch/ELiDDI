@@ -66,6 +66,9 @@ export class Login extends TinyBase {
     this.form.hidden = Boolean(gate);
     this.gateElement.hidden = !gate;
     if (!gate) {
+      // nothing left over from the last message to show again
+      this.gateText.textContent = '';
+      this.gateButtons.replaceChildren();
       return;
     }
     this.gateText.textContent = t(gate.text);

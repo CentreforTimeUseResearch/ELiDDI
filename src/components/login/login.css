@@ -9,9 +9,9 @@ el-login {
   }
 
   /* the form and the gate swap with [hidden]; their own display rules would
-     otherwise win over the browser's hidden style */
+     otherwise win over the browser's hidden style, whichever comes later */
   [hidden] {
-    display: none;
+    display: none !important;
   }
 
   .login-gate {

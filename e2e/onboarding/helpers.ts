@@ -57,15 +57,8 @@ export async function goToScreen(page: Page, index: number) {
 
 /**
  * Whether the details panel (which the "Add activity details" screen opens) is
- * on screen. It is always in the page and slides in from beyond the right edge.
+ * open: the component marks itself with the `active` class, in both layouts.
  */
 export async function detailsPanelOpen(page: Page) {
-  return page.evaluate(() => {
-    const panel = document.querySelector('el-details-panel');
-    if (!panel) {
-      return false;
-    }
-    const { left, right } = panel.getBoundingClientRect();
-    return left < window.innerWidth && right > 0;
-  });
+  return page.evaluate(() => !!document.querySelector('el-details-panel.active'));
 }

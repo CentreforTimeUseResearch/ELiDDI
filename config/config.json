@@ -46,7 +46,7 @@
       "text": "Use the activity picker to fill out the activity details",
       "spotlight": [50, 70, 35],
       "modalTop": "-290",
-      "showPanel": "activity"
+      "showPanel": "details"
     },
     {
       "title": "Submit your diary",

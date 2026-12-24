@@ -70,11 +70,17 @@ export class Onboarding extends TinyBase {
   }
 
   render() {
-    const { onboarding, onboardingStep, uipanel } = this.store.getState();
+    const { onboarding, onboardingStep: storedStep, uipanel } = this.store.getState();
     if (!onboarding) {
       return;
     }
     const steps = onboardingSteps();
+    if (steps.length === 0) {
+      return;
+    }
+    // a saved step past the end (an edited study config, a damaged save) shows
+    // the last screen rather than throwing
+    const onboardingStep = Math.min(storedStep, steps.length - 1);
     const isLastStep = onboardingStep === steps.length - 1; // index is zero indexed so last index is one less than the step count;
     const { title, text, spotlight, modalTop, showPanel } = steps[onboardingStep];
 
@@ -89,6 +95,11 @@ export class Onboarding extends TinyBase {
     }
     this.props.moveModalTop(modalTop || 0);
 
+    // the markup below is replaced on every render, which destroys the button
+    // that has focus; note which one it was so focus can go back to its twin
+    const hadFocus = this.contains(document.activeElement);
+    const hadBackFocus = hadFocus && document.activeElement.matches('[data-back]');
+
     // title is plain text; text is deliberately HTML (e.g. <strong>), written
     // by whoever authors the study config - trusted, like DialogWidget's
     // content (#117)
@@ -99,14 +110,20 @@ export class Onboarding extends TinyBase {
               <div>${text}</div> 
             </div>
             <div class="navigation">
-              <progress id="onboarding-progress" max="${steps.length}" value="${onboardingStep + 1}">${t('onboarding.progress', { step: onboardingStep, total: steps.length })}</progress>
+              <progress id="onboarding-progress" max="${steps.length}" value="${onboardingStep + 1}">${t('onboarding.progress', { step: onboardingStep + 1, total: steps.length })}</progress>
               <div class="button-bar">
                 ${onboardingStep > 0 ? `<button data-back>${t('onboarding.back')}</button>` : ''}
-                <button data-next ${isLastStep ? `class="last"` : ''} >${isLastStep ? t('onboarding.start') : t('onboarding.next')}</button>
+                <button data-next autofocus ${isLastStep ? `class="last"` : ''} >${isLastStep ? t('onboarding.start') : t('onboarding.next')}</button>
               </div>
             </div>
         `;
     this.assignEventHandlers(isLastStep);
+
+    // `autofocus` above puts focus on "next" when the dialog opens; this keeps
+    // it in the dialog afterwards ("back" is gone on the first screen)
+    if (hadFocus) {
+      (hadBackFocus && this.back ? this.back : this.next)?.focus();
+    }
   }
 }
 

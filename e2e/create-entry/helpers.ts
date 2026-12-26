@@ -69,6 +69,11 @@ export async function expectPanelTimes(page: Page, start: string, end: string) {
 export async function chooseFirstActivityAndSave(page: Page) {
   await panel(page).locator('[role="combobox"]').click();
   await panel(page).locator('.activity-button').first().click();
+  // a multiple-choice Dimension keeps its list open, over Save, until "Done"
+  const done = panel(page).getByRole('button', { name: 'Done' });
+  if (await done.isVisible()) {
+    await done.click();
+  }
   await saveButton(page).click();
   await expect(panel(page)).not.toHaveClass(/active/);
 }

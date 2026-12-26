@@ -75,6 +75,7 @@ export class DetailsPanel extends TinyBase {
     // own Escape handling runs; the bubble one then acts
     this.listen(this, 'keydown', (e) => this.noteListOpen(e), true);
     this.listen(this, 'keydown', (e) => this.onKeyDown(e));
+    this.listen(window, 'keydown', (e) => this.onOutsideKeyDown(e));
     this.registerCleanup(this.store.subscribe(this.onStoreUpdate.bind(this)));
     this.getChildElementReferences();
     this.assignEventHandlers();
@@ -302,7 +303,23 @@ export class DetailsPanel extends TinyBase {
 
   noteListOpen(e) {
     if (e.key === 'Escape') {
-      this.listWasOpenOnEscape = this.isActivityListOpen();
+      this.listWasOpenOnEscape =
+        this.activityPicker?.contains(e.target) && this.isActivityListOpen();
+    }
+  }
+
+  // A click or drag can leave focus on the Timeline while a new Entry is open.
+  onOutsideKeyDown(e) {
+    if (
+      e.key === 'Escape' &&
+      !e.defaultPrevented &&
+      this.open &&
+      this.baseline !== undefined &&
+      this.state.id === undefined &&
+      !e.composedPath().includes(this) &&
+      !e.target?.closest?.('dialog[open]')
+    ) {
+      this.requestClose();
     }
   }
 

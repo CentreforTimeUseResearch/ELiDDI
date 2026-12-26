@@ -609,6 +609,10 @@ export class BaseTimeline extends TinyBase {
   }
 
   onGlobalKeyDown(e) {
+    // A drag gets the first Escape. Leave the panel's draft open after restoring the block.
+    if (e.key === 'Escape' && (this.activeDrag || this.createController.activeDrag)) {
+      e.preventDefault();
+    }
     this.resizeController.handleGlobalKeyDown(e);
     this.createController.handleGlobalKeyDown(e);
   }

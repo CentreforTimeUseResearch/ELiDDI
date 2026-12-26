@@ -22,6 +22,12 @@ export async function completeOnboarding(page: Page) {
 }
 
 type Fixtures = {
+  /**
+   * Fix the browser's clock before the app loads, so "now" is the same on every
+   * run (the diary will not let a block pass "now" on the current day). The
+   * clock still ticks. Unset: the real clock. Use `test.use({ clockAt: '...' })`.
+   */
+  clockAt: string | undefined;
   /** A page on the diary as a first-time Respondent sees it: onboarding showing. */
   freshPage: Page;
   /** A page on the diary with onboarding done: the starting point for most scenarios. */
@@ -29,7 +35,11 @@ type Fixtures = {
 };
 
 export const test = base.extend<Fixtures>({
-  freshPage: async ({ page }, use) => {
+  clockAt: [undefined, { option: true }],
+  freshPage: async ({ page, clockAt }, use) => {
+    if (clockAt) {
+      await page.clock.install({ time: new Date(clockAt) });
+    }
     await page.goto('/');
     await expect(page.locator('el-dynamic-timeline')).toBeVisible();
     await use(page);

@@ -1,0 +1,101 @@
+import { expect, type Page } from '@playwright/test';
+
+// Fixed "now" for the create-entry specs: late enough that every slot a spec
+// reaches (04:00-09:50 are the ones on screen without scrolling) is in the past.
+export const EVENING = '2026-06-15T18:00:00';
+
+// The day starts at 04:00 and is cut into 144 ten-minute slots (CLAUDE.md).
+const DAY_START_MINS = 4 * 60;
+const SLOT_MINS = 10;
+const SLOTS_IN_DAY = 144;
+
+/** "06:30" -> its slot number, 0 = 04:00. */
+export function slotOf(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number);
+  return (hours * 60 + minutes - DAY_START_MINS) / SLOT_MINS;
+}
+
+/** "06:30" -> minutes after 04:00, the offsets the store keeps. */
+export const offsetOf = (time: string) => slotOf(time) * SLOT_MINS;
+
+export const timelineZone = (page: Page, dimension = 0) =>
+  page.locator('el-horizontal-timeline').nth(dimension).locator('[data-part="gridline-zone"]');
+
+export const panel = (page: Page) => page.locator('el-details-panel');
+export const saveButton = (page: Page) => panel(page).locator('.btn-save-btn');
+
+// The details panel slides over the right of the page and covers whatever is
+// under it, so a press there lands on the panel, not the timeline.
+const PANEL_LEFT_EDGE = 880;
+
+/** Where on the page a pointer at the middle of `time`'s slot is. */
+export async function pointAt(page: Page, time: string, dimension = 0) {
+  const zone = timelineZone(page, dimension);
+  const box = (await zone.boundingBox())!;
+  const slotWidth = box.width / SLOTS_IN_DAY;
+  const x = box.x + slotOf(time) * slotWidth + slotWidth / 2;
+  if (x > PANEL_LEFT_EDGE) {
+    throw new Error(
+      `${time} is under the details panel (x=${Math.round(x)}); scroll or pick an earlier time`
+    );
+  }
+  return { x, y: box.y + box.height / 2 };
+}
+
+/** Click empty time at `time`. */
+export async function clickAt(page: Page, time: string, dimension = 0) {
+  const { x, y } = await pointAt(page, time, dimension);
+  await page.mouse.click(x, y);
+}
+
+/** Press at `from`, move in steps, release on `to`: paints a block, either direction. */
+export async function paint(page: Page, from: string, to: string, dimension = 0) {
+  const start = await pointAt(page, from, dimension);
+  const end = await pointAt(page, to, dimension);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move((start.x + end.x) / 2, start.y, { steps: 4 });
+  await page.mouse.move(end.x, end.y, { steps: 4 });
+  await page.mouse.up();
+}
+
+export async function expectPanelTimes(page: Page, start: string, end: string) {
+  await expect(panel(page)).toHaveClass(/active/);
+  await expect(panel(page).locator('#startTime')).toHaveValue(start);
+  await expect(panel(page).locator('#endTime')).toHaveValue(end);
+}
+
+/** The first activity in the list, and Save: turns the open block into an Entry. */
+export async function chooseFirstActivityAndSave(page: Page) {
+  await panel(page).locator('[role="combobox"]').click();
+  await panel(page).locator('.activity-button').first().click();
+  await saveButton(page).click();
+  await expect(panel(page)).not.toHaveClass(/active/);
+}
+
+type SavedEntry = { startOffsetMins: number; endOffsetMins: number; id: number; activity: string };
+
+/** What the store has persisted for today's Timeline of one Dimension (src/store/persistence.js). */
+export async function savedEntries(page: Page, dimension = 0): Promise<SavedEntry[]> {
+  return page.evaluate((index) => {
+    const state = JSON.parse(localStorage.getItem('state') ?? 'null')?.state;
+    return state?.diaries?.[state.currentDate]?.timelines?.[index] ?? [];
+  }, dimension);
+}
+
+/** No Entry on a Timeline starts before the previous one ends. */
+export function expectNoOverlap(entries: SavedEntry[]) {
+  const sorted = [...entries].sort((a, b) => a.startOffsetMins - b.startOffsetMins);
+  sorted.forEach((entry, i) => {
+    if (i > 0) {
+      expect(entry.startOffsetMins).toBeGreaterThanOrEqual(sorted[i - 1].endOffsetMins);
+    }
+  });
+}
+
+/** The two resize handles of the block being drafted (there is only ever one). */
+export const draftHandles = (page: Page, dimension = 0) =>
+  page
+    .locator('el-horizontal-timeline')
+    .nth(dimension)
+    .locator('[data-part="drag-handles"] .resize-handle');

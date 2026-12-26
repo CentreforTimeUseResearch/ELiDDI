@@ -779,8 +779,10 @@ describe('Timeline drag-to-resize handles', () => {
     });
     el.onEntryPointerMove({ target: hitArea, pointerId: 2, clientX: 0, clientY: 103 });
 
-    el.onGlobalKeyDown({ key: 'Escape' });
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    el.onGlobalKeyDown(escape);
 
+    expect(escape.defaultPrevented).toBe(true);
     expect(dispatchSpy.mock.calls.some(([action]) => action.type === UPDATE_ENTRY)).toBe(false);
     expect(el.activeDrag).toBeUndefined();
     const rect = el.querySelector('[data-part="events"] rect[data-id="1"]');

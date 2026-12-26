@@ -74,7 +74,7 @@ The question itself is `DeleteConfirmFlow` (`deleteConfirmFlow.js`), a plain cla
 
 ## Keyboard
 
-Escape closes the panel, like its close button (`HIDE_PANEL`), except that when the activity list is open that Escape is for closing the list: the next one closes the panel. The list is only known to be open from its popover (`:popover-open`), because the combobox's `aria-expanded` is never set to true, and the list opens as soon as the field is focused, so the panel notes in the capture phase whether it was open, lets the list's own handling run, and closes the list itself if that left it open.
+Escape closes the panel like its close button (`HIDE_PANEL`). It also closes a new Entry's panel when focus stays on the Timeline after a pointer gesture. If focus is in the Activity picker and its list is open, the first Escape closes the list and the next closes the panel. Escape while dragging cancels the drag and keeps the panel open. The list is only known to be open from its popover (`:popover-open`), because the combobox's `aria-expanded` is never set to true, and the list opens as soon as the field is focused, so the panel notes in the capture phase whether it was open, lets the list's own handling run, and closes the list itself if that left it open.
 
 ## Store interaction
 

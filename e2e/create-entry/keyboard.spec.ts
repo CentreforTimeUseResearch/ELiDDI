@@ -10,6 +10,7 @@ import {
   offsetOf,
   clickAt,
   chooseFirstActivityAndSave,
+  dragBlock,
 } from './helpers';
 import type { Page } from '@playwright/test';
 
@@ -98,25 +99,49 @@ test.describe('creating an Entry with the keyboard', () => {
   });
 });
 
-// A block made with the pointer: the same rules should hold (#398). Today focus
-// stays on the timeline when the panel opens, and is on the page body after Save.
+// A block made with the pointer gets the same focus treatment as one made with
+// the keyboard (#398): focus goes into the Activity field when the panel opens,
+// and comes back to the Timeline when it closes, without a focus ring.
 test.describe('focus after a block made with the pointer', () => {
   test.use({ clockAt: EVENING });
-  test.skip(({ isMobile }) => isMobile, 'a mouse click; taps have their own specs');
+  test.skip(({ isMobile }) => isMobile, 'a mouse click; taps leave focus alone, see touch.spec.ts');
 
-  test.fixme('the Activity field has focus when the panel opens (#398)', async ({ diaryPage }) => {
+  test('the Activity field has focus when the panel opens', async ({ diaryPage }) => {
     await clickAt(diaryPage, '06:00');
     await expectPanelTimes(diaryPage, '06:00', '06:30');
 
     await expect(activityField(diaryPage)).toBeFocused();
   });
 
-  test.fixme('after Save, focus is on the new Entry (#398)', async ({ diaryPage }) => {
+  test('after Save, focus is on the new Entry, with no focus ring', async ({ diaryPage }) => {
     await clickAt(diaryPage, '06:00');
     await chooseFirstActivityAndSave(diaryPage);
 
     await expect(
       diaryPage.getByRole('button', { name: /, 06:00 to 06:30, Primary activity$/ })
+    ).toBeFocused();
+    await expect(diaryPage.locator('[data-part="focus-ring"] rect')).toHaveCount(0);
+  });
+
+  test('after cancelling, focus is back on the slot it started from', async ({ diaryPage }) => {
+    await clickAt(diaryPage, '06:00');
+    await expectPanelTimes(diaryPage, '06:00', '06:30');
+
+    await closeButton(diaryPage).click();
+
+    await expect(panel(diaryPage)).not.toHaveClass(/active/);
+    await expect(slotButton(diaryPage, '06:00')).toBeFocused();
+  });
+
+  test('if the block was moved first, focus goes to where it now starts', async ({ diaryPage }) => {
+    await clickAt(diaryPage, '06:00');
+    await dragBlock(diaryPage, '06:10', '07:10'); // an hour later: 07:00-07:30
+    await expectPanelTimes(diaryPage, '07:00', '07:30');
+
+    await chooseFirstActivityAndSave(diaryPage);
+
+    await expect(
+      diaryPage.getByRole('button', { name: /, 07:00 to 07:30, Primary activity$/ })
     ).toBeFocused();
   });
 });

@@ -79,7 +79,7 @@ test.describe('cancelling a new Entry', () => {
 });
 
 // Escape cancels the new block from wherever focus is. In the Activity field,
-// which opens its list when it takes focus, the first Escape closes the list
+// once its list is open, the first Escape closes the list
 // (as in any combobox) and the second cancels.
 test.describe('Escape cancels a new Entry', () => {
   test.use({ clockAt: EVENING });
@@ -130,7 +130,9 @@ test.describe('Escape cancels a new Entry', () => {
     diaryPage,
   }) => {
     await clickAt(diaryPage, '06:00');
-    await panel(diaryPage).locator('[role="combobox"]').focus();
+    // focus is already in the field, without its list: a click opens the list
+    await panel(diaryPage).locator('[role="combobox"]').click();
+    await expect(panel(diaryPage).locator('.activity-button').first()).toBeVisible();
 
     await diaryPage.keyboard.press('Escape');
     await expect(panel(diaryPage)).toHaveClass(/active/);

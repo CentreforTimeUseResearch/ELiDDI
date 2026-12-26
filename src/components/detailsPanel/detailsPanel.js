@@ -69,7 +69,7 @@ export class DetailsPanel extends TinyBase {
       requestClose: () => this.requestClose(),
       hasUnsavedEdits: () => this.hasUnsavedEdits(),
       reportSaveConflict: (message) => this.showError(message),
-      focus: () => this.focusActivity(),
+      focus: (options) => this.focusActivity(options),
     });
     // Escape closes the activity list if that is open, else the panel. The
     // capture listener notes whether the list was open before the list's
@@ -297,8 +297,14 @@ export class DetailsPanel extends TinyBase {
   }
 
   // keyboard: the way in after opening an Entry from a Timeline
-  focusActivity() {
-    this.querySelector('[role="combobox"]')?.focus();
+  // options: { openList: false } to put focus in the field without the list
+  focusActivity(options) {
+    const picker = this.querySelector('el-activity-picker');
+    if (picker?.focusInput) {
+      picker.focusInput(options);
+    } else {
+      this.querySelector('[role="combobox"]')?.focus();
+    }
   }
 
   noteListOpen(e) {

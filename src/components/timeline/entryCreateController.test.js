@@ -77,7 +77,8 @@ describe('EntryCreateController', () => {
           endOffsetMins: 100,
           atLimit: false,
         },
-        60
+        60,
+        'mouse'
       );
     });
 
@@ -92,7 +93,8 @@ describe('EntryCreateController', () => {
           endOffsetMins: 100,
           atLimit: false,
         },
-        90
+        90,
+        'mouse'
       );
     });
 
@@ -157,7 +159,8 @@ describe('EntryCreateController', () => {
           endOffsetMins: 100,
           atLimit: true,
         },
-        60
+        60,
+        'mouse'
       );
     });
 
@@ -175,7 +178,8 @@ describe('EntryCreateController', () => {
           endOffsetMins: 210,
           atLimit: false,
         },
-        60
+        60,
+        'mouse'
       );
     });
 
@@ -315,7 +319,8 @@ describe('EntryCreateController', () => {
           endOffsetMins: 100,
           atLimit: false,
         },
-        60
+        60,
+        'touch'
       );
     });
 

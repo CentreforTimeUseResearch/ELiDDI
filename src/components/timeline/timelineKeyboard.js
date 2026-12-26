@@ -37,7 +37,7 @@ export class TimelineKeyboard {
   slotElement; // the button for the current stop when that is an empty slot
   usingKeyboard = false; // the last input was a key, so a focus ring is shown
   refocusAfterRender = false;
-  pendingReturn; // { startOffsetMins }: focus goes back here once the panel has closed
+  pendingReturn; // { startOffsetMins, pointer }: focus goes back here once the panel has closed (pointer: it was a pointer that opened it, so no focus ring)
   session; // the GrabSession while an Entry is picked up
 
   constructor({
@@ -593,6 +593,25 @@ export class TimelineKeyboard {
 
   // --- returning from the panel ------------------------------------------
 
+  // a pointer made a new block and focus went into the panel: when the panel
+  // closes, focus comes back to the Timeline, at the new Entry (or the slot,
+  // when cancelled), without the keyboard's focus ring
+  armReturn(startOffsetMins, { pointer = false } = {}) {
+    this.pendingReturn = { startOffsetMins, pointer };
+  }
+
+  // the block being made moved: focus returns to where it now starts
+  moveReturn(startOffsetMins) {
+    if (this.pendingReturn) {
+      this.pendingReturn.startOffsetMins = startOffsetMins;
+    }
+  }
+
+  // another Entry was opened: the earlier return no longer applies
+  clearReturn() {
+    this.pendingReturn = undefined;
+  }
+
   // the panel has closed (saved, cancelled or deleted): focus goes back to
   // where the Respondent was, which may now be a different stop - an Entry
   // that now covers the slot, or the empty slot where an Entry was deleted.
@@ -617,8 +636,12 @@ export class TimelineKeyboard {
     this.pendingReturn = undefined;
     this.cursor = stopContaining(this.stops(), pending.startOffsetMins);
     this.syncRoving();
-    this.noteInput(true);
+    if (!pending.pointer) {
+      this.noteInput(true);
+    }
     this.focusCursor();
-    this.ring.show(this.cursor);
+    if (!pending.pointer) {
+      this.ring.show(this.cursor);
+    }
   }
 }

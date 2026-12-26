@@ -232,3 +232,13 @@ Smaller deferred items (Cancel button, draft block names) are in #399.
 
 1. Findings 2-4 and 6 need the owner's decision before specs 3.3.4, 5.1 and 5.2 can be written as passing (or `test.fixme` with issue numbers).
 2. Helpers + clock fixture (small PR), then paint/click/clamp/now/save (green), then adjust, then keyboard/a11y with fixmes, then touch and autoscroll last (highest flake risk).
+
+## Status after writing the specs (#400)
+
+Built in PRs #404, #406, #408, #410, #412, #414 and the touch PR (#415); 41 specs run on desktop, 3 on the mobile project.
+
+- **Written and passing:** 1.1 (paint both ways, not an Entry until saved), 1.2 (click, cut short by a neighbour, click on the block), 1.3, 2.1 (both directions, multiple-choice not clamped), 2.2 (day start; day end on yesterday), 2.3 (now), 3.1 (Save, persistence, no overlap, status), 3.3 (chevron, leave prompt, Escape from a time field), 4.1, 4.2, 5.1 (keyboard create, Save, focus after Save and cancel), 5.2 (names), 6.1 (tap, hold-and-drag, swipe; sent as CDP touch events because Playwright can only tap), 7.1 (scroll, stop on leaving, stop on release).
+- **`test.fixme`, each confirmed failing first:** #396 (Escape from the timeline and from the Activity field), #397 (announcements), #398 (focus after a pointer-made block).
+- **Not written:** 3.2 (editing the panel's time fields moves the block), the mid-drag readout in 1.1, the hover highlight, the click-with-under-10-minutes-free case in 1.2, the overlap-refusal in 3.1 (a seeded overlap, belongs to the edit-entry plan), the 24x24 target size (finding 12), and a console-errors check across the flow. Listed in #399.
+- **Held for later plans:** the `weekday_weekend` deadline notice (needs a third dev server and a study with a day restriction); the submit-confirmation and discard dialog names from #388 (need a completed-day helper).
+- Findings 9-12 are small and in #399; 2-4 are #396-#398.

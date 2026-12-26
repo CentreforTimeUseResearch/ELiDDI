@@ -1,0 +1,229 @@
+# ELiDDI Create-Entry Test Plan
+
+## Application Overview
+
+Source of truth: `docs/design/flows/create-entry.md` (acceptance criteria). This plan maps each criterion to a spec and records what was seen in the live app (desktop, 1280x800, accounts off). The planner agent was not available this session, so the app was explored with a throwaway Playwright script; **mobile (touch) was not exercised in a browser**.
+
+Starting state unless noted: `diaryPage` fixture (onboarding done), today's Diary, Primary activity Dimension, no Entries, status in progress (`status: 0`).
+
+### How the UI is built (selectors)
+
+- One `el-horizontal-timeline` per Dimension, each with an SVG. Empty time is `[data-part="gridline-zone"]` (a `rect`); a press there starts a block. 144 slots of 10 minutes from 04:00; the SVG is 2880px wide, so **20px per slot**, and at 1280px only about 36 slots (04:00-09:50) are visible before the details panel (x >= 900) covers the rest. Specs must scroll, zoom out, or stay in the visible slots; a press under the panel hits the panel.
+- Slot buttons: `getByRole('button', { name: 'Add entry at 04:00, Primary activity' })`, one per Timeline (roving tabindex; arrows move it, Enter creates a 30-minute block and focuses the Activity field).
+- Saved Entry: `rect[data-id]` with `role=button` and `aria-label="sleeping, 06:00 to 06:30, Primary activity"` (stable name, good for `getByRole`).
+- Provisional block: two `g.resize-handle` in `[data-part="drag-handles"]` (44x44 hit areas, no label, no `data-edge`), plus a dashed blue block. No stable selector for the block itself.
+- Panel: `el-details-panel.active` when open; `#startTime`, `#endTime`, `#activity-input_0` (combobox), `.activity-button` (40 of them), `.btn-save-btn` (`aria-disabled="true"` until an Activity is chosen), `.save-hint` ("Choose an activity"), `[data-openCloseButton]` (chevron close), `.leave-prompt` with `.btn-leave-save/-discard/-keep`.
+- Persisted result: localStorage `state` -> `diaries[<date>].timelines[<dimension>]` = `[{startOffsetMins, endOffsetMins, id, activity}]` (offsets from 04:00; 06:00 = 120).
+
+### Harness decisions the specs need
+
+1. **Control "now".** The flow clamps at "now" on the current day, and the real clock changes the result (a click at 08:00 worked at 10:19 and would be refused at 07:00). Every spec installs `page.clock.install({ time })` before `goto`, to 18:00 by default so the whole visible morning is past. A helper `paintFromTo(page, fromSlot, toSlot)` and `slotX(n)` go in `e2e/create-entry/helpers.ts`. Clamp-at-now specs use 07:00 instead.
+2. **Fixture.** `diaryPage` does not take a clock. Add a `diaryAt(time)` option (or a `clock` fixture ahead of `freshPage`) in `e2e/fixtures.ts`.
+3. **Paint is end-inclusive:** pressing slot 12 (06:00) and releasing on slot 18 gives 06:00-07:10. Assert this deliberately; it is the behaviour the flow describes ("from the press slot to the current slot").
+4. **Mobile project:** mouse drag is desktop-only. Mobile specs use touch (`page.touchscreen`/CDP `Input.dispatchTouchEvent` with the 150 ms hold) or are skipped with a reason, as with the onboarding keyboard specs.
+5. **Pointer coordinates** come from `boundingBox()` of the zone, never hard-coded pixels, because the layout depends on the viewport project.
+
+## Test Scenarios
+
+### 1. Painting a block
+
+**Seed:** `e2e/seed.spec.ts`
+
+#### 1.1. Drag paints a block snapped to 10 minutes, in both directions (Desktop)
+
+**File:** `e2e/create-entry/paint.spec.ts`
+
+1. Drag from 06:00 to 07:00 left to right, release.
+   - expect: panel opens with Start 06:00 and End 07:10 (end-inclusive), Duration 1h10
+   - expect: nothing in localStorage `diaries` yet (a block is not an Entry)
+2. Drag from 07:00 back to 06:00 (right to left).
+   - expect: same span, start before end
+3. Mid-drag, before release, take a screenshot.
+   - expect: a block is shown while the panel is still closed; the start/end/duration readout from the flow ("A readout shows start, end and duration") is visible. **Not seen yet: the readout was not checked mid-drag; verify.**
+
+#### 1.2. A plain click makes a 30-minute block and opens the panel (Desktop and Mobile)
+
+**File:** `e2e/create-entry/click.spec.ts`
+
+1. Click empty time at 06:00.
+   - expect: Start 06:00, End 06:30, Duration 0h 30m
+   - expect: Save is `aria-disabled`, hint "Choose an activity"
+2. Click at 06:10 with an Entry already at 06:20.
+   - expect: block is 10 minutes (clamped), panel opens
+3. Click in a free gap shorter than 10 minutes cannot exist on a 10-minute grid, so the "nothing is created" case is the flow's _less than 10 minutes free_ case: click the slot immediately after an Entry that ends at "now".
+   - expect: no panel, no block, limit signalled (see Finding 3)
+4. Click on the provisional block itself.
+   - expect: block and panel unchanged
+
+#### 1.3. Press-and-drag does not also create a second block on release (Desktop)
+
+**File:** `e2e/create-entry/click.spec.ts`
+
+1. Drag 06:00-07:00 then release.
+   - expect: exactly one provisional block (the click that follows a drag is suppressed)
+
+### 2. Limits
+
+#### 2.1. Block stops at a neighbouring Entry on a single-choice Dimension (Desktop)
+
+**File:** `e2e/create-entry/clamp.spec.ts`
+
+1. Seed one saved Entry 06:00-06:30 (through the UI: paint, pick an activity, Save). Drag from 05:00 across it to 08:00.
+   - expect: span is 05:00-06:00 (observed live: it stops at the neighbour)
+2. Same drag leftwards from 07:00 across the Entry.
+   - expect: stops at 06:30
+3. Repeat on a multiple-choice Dimension (Secondary activity: check `config.json` for the mode).
+   - expect: overlap allowed, block not clamped
+
+#### 2.2. Block stops at the day edges (Desktop)
+
+**File:** `e2e/create-entry/clamp.spec.ts`
+
+1. Drag leftwards past 04:00 and rightwards past the end of the day (needs the stack scrolled; use zoom out).
+   - expect: Start never before 04:00, End never after 04:00 next day
+
+#### 2.3. Block stops at "now" on the current day, not on other days (Desktop)
+
+**File:** `e2e/create-entry/now.spec.ts`
+
+1. Clock 07:00. Click at 06:30.
+   - expect: 06:30-07:00 (observed live)
+2. Drag from 06:20 to 08:00.
+   - expect: 06:20-07:00
+3. Click at 08:00.
+   - expect: nothing created, no panel (observed live)
+4. Go to yesterday (navbar "Previous day") and paint after 07:00.
+   - expect: not clamped
+
+### 3. The panel after painting
+
+#### 3.1. Save needs an Activity, then closes the panel and creates the Entry (Desktop and Mobile)
+
+**File:** `e2e/create-entry/save.spec.ts`
+
+1. Paint 06:00-06:30, check Save is disabled, open the combobox, choose the first activity.
+   - expect: `aria-disabled` removed, hint cleared, input shows the chosen name
+2. Save.
+   - expect: panel closes, `rect[data-id]` with name matching `/, 06:00 to 06:30, Primary activity/`
+   - expect: localStorage timeline holds one entry `{startOffsetMins:120,endOffsetMins:150,activity:<name>}`; diary `status` still 0
+   - expect: re-open with reload: entry persists
+3. Save is refused when it would overlap (single-choice): the error shows in `.entry-error` and the panel stays. Needs a seeded overlap, which the UI cannot make by painting; do this in the edit-entry plan instead.
+
+#### 3.2. Editing the panel's time fields moves the block (Desktop)
+
+**File:** `e2e/create-entry/panel-times.spec.ts`
+
+1. Paint 06:00-06:30, change End to 07:00 through `#endTime`.
+   - expect: block end moves, duration shows 1h 0m
+2. Change Duration to 45 minutes.
+   - expect: End 06:45
+
+#### 3.3. Cancel paths leave no trace (Desktop)
+
+**File:** `e2e/create-entry/cancel.spec.ts`
+
+1. Paint, then click the chevron.
+   - expect: panel closes, no block, `diaries` unchanged
+2. Paint, focus the Activity field, press Escape until the panel closes (the first Escape closes the activity list if it is open: see Finding 2).
+   - expect: same
+3. Paint, choose an activity (an unsaved edit), press chevron.
+   - expect: leave prompt "You have unsaved changes to this entry." with Save, Discard, Keep editing; Keep returns to the panel; Discard closes with nothing saved; Save saves.
+4. Paint, then press Escape with focus on the timeline.
+   - expect (flow): panel closes. **Observed: nothing happens (Finding 2).** Mark `test.fixme` against the issue.
+
+### 4. Adjusting the provisional block
+
+#### 4.1. Release, drag the start earlier, then the end later: both kept (Desktop)
+
+**File:** `e2e/create-entry/adjust.spec.ts`
+
+1. Paint 06:00-06:30. Drag the start handle (`.resize-handle` first) to 05:30, then the end handle to 07:00.
+   - expect: block 05:30-07:00 and the panel's Start 05:30, End 07:00 (this is the flow's own acceptance example)
+2. Press the block body and drag right by 3 slots.
+   - expect: moves, length unchanged, panel times follow on release
+3. Plain click on the block.
+   - expect: nothing changes
+4. Press on empty time elsewhere (within visible slots, left of the panel).
+   - expect: a fresh block replaces it
+5. Press Escape mid-drag.
+   - expect: block back where it was before that drag
+
+#### 4.2. A draft stops at its neighbours and never trims a saved Entry (Desktop)
+
+**File:** `e2e/create-entry/adjust.spec.ts`
+
+1. With a saved Entry 06:00-06:30 and a draft at 07:00-07:30, drag the draft's start handle left past 06:30.
+   - expect: stops at 06:30; the saved Entry is unchanged in localStorage
+2. Move the draft over the saved Entry.
+   - expect: stops at its edge
+
+### 5. Keyboard and screen reader
+
+#### 5.1. Create by keyboard (Desktop)
+
+**File:** `e2e/create-entry/keyboard.spec.ts`
+
+1. Focus the Primary activity slot button, ArrowRight twice, Enter.
+   - expect: focus is on the Activity combobox, Start 04:20, End 04:50 (observed live)
+2. Choose an activity with the keyboard and Save.
+   - expect: **focus returns to the new Entry's block** (flow) - see Finding 4
+3. Cancel from the keyboard.
+   - expect: **focus returns to the originating slot** (flow)
+
+The keyboard-interaction flow has its own grab/move/resize-by-key criteria; they belong to a separate plan.
+
+#### 5.2. Announcements and names (Desktop)
+
+**File:** `e2e/create-entry/a11y.spec.ts`
+
+1. Slot buttons are named "Add entry at HH:MM, <Dimension>".
+2. After a block is painted, a polite live region reads "New entry 09:10 to 09:40, 30 minutes". **Observed: no live region carries text (Finding 3).**
+3. The panel is a labelled dialog region.
+4. Pointer targets (slot, handle, Save, chevron) are at least 24x24 CSS px (handles measured 44x44).
+
+### 6. Touch (Mobile)
+
+#### 6.1. Press-and-hold paints, a quick swipe scrolls (Mobile)
+
+**File:** `e2e/create-entry/touch.spec.ts`
+
+1. Touch-drag horizontally at once: the Timeline scrolls, no block.
+2. Hold ~150 ms then drag: block is painted, Timeline does not scroll.
+   - **Not explored yet; may need CDP touch events.** If unreliable under Playwright, keep as a manual check in `docs/` and say so.
+
+### 7. Edge scrolling (Desktop)
+
+#### 7.1. Holding a drag near the right edge scrolls and the end keeps updating (Desktop)
+
+**File:** `e2e/create-entry/autoscroll.spec.ts`
+
+1. Press at 08:00, move to within the edge zone of the stack, wait, read the panel End after release.
+   - expect: End later than the visible area allows without scrolling; scroll stops on release and when leaving the edge.
+
+### 8. Cross-cutting
+
+- **No overlap on a single-choice Dimension:** after every spec above that saves, assert `timelines[0]` has no overlapping spans (helper `expectNoOverlap`).
+- **No console errors** across the create flow.
+- **Day restriction notice (`weekday_weekend`)**: needs a study config with `day_restriction`. A third dev server (or `--day-restriction weekday_weekend`) would be needed; deferred to the navigate plan unless wanted.
+- **Without JavaScript:** covered by `specs/no-js-baseline.md` up to the link; the card form is served by the backend and out of scope (frontend-only).
+- **Submit confirmation and discard dialog names** (deferred from #388): submitting needs a diary that passes the hard checks (every Dimension complete for the day). Painting that is a long fixture; add a `completeDay` helper that writes `state` straight to localStorage and use it for these dialogs in `e2e/dialogs/names.spec.ts`.
+
+## Findings
+
+Recorded while exploring the live app on desktop. Items marked **bug?** will make the matching scenario fail until the app changes or are confirmed as intended.
+
+1. **Visible slots are few.** At 1280px the panel covers everything right of x=900, so only about 36 slots are reachable without scrolling. A press under the panel is not on the timeline. This is a test constraint, not a defect.
+2. **bug? (#396) Escape cancels the draft only when focus is in the panel.** With focus on the timeline after a click or drag (where it lands, `svg`), Escape does nothing and the panel stays open. With focus in the Activity field, the first Escape closed nothing (the activity list opens on focus; the code treats that Escape as "close the list"), so Cancel by keyboard takes two presses. Confirm with the owner whether Escape from the timeline should cancel (flow state 8 says "Escape ... removes the provisional block").
+3. **bug? (#397) Clamp and creation are not announced.** Clicking at a future time creates nothing and shows/announces nothing; the flow requires "Limited by next entry at 09:40", and a polite live region for "New entry 09:10 to 09:40". No `aria-live`, `role=status` or `role=alert` element held text at any point (the panel's own `.entry-error` was empty). Not exercised: the visible resize-limit flash.
+4. **bug? (#398) Focus after save/cancel.** Pointer click or drag leaves focus on the SVG or `BODY` when the panel opens; the flow says it moves to the Activity field (the keyboard path does this). After Save, focus lands on `BODY`, not the new Entry's block. Both are flow requirements.
+5. **Panel has no Cancel button**, only the chevron (named "Close"? unverified) and Escape. The flow says "Escape, Cancel or dismissing the panel"; confirm that the chevron is the Cancel and give it a stable name.
+6. **Testability:** the provisional block and its handles have no accessible name or `data-` attribute; the handles are bare `g.resize-handle` (no `data-edge`). Adding `aria-label` ("Start of new entry, 06:00") would help both screen-reader users and specs.
+7. Saving leaves `status` at 0 (in progress), as CONTEXT.md says for a changed Diary.
+8. **Unverified:** mid-drag readout, edge auto-scroll, touch gestures, mobile layout, hover highlight, weekday_weekend notice, bad saves (overlap refusal).
+
+Smaller deferred items (Cancel button, draft block names) are in #399.
+
+## Order of work
+
+1. Findings 2-4 and 6 need the owner's decision before specs 3.3.4, 5.1 and 5.2 can be written as passing (or `test.fixme` with issue numbers).
+2. Helpers + clock fixture (small PR), then paint/click/clamp/now/save (green), then adjust, then keyboard/a11y with fixmes, then touch and autoscroll last (highest flake risk).

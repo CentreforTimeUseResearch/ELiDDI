@@ -231,6 +231,36 @@ describe.each(LAYOUTS)('drag to create - $name', (layout) => {
     expect(preview()).toBeNull();
   });
 
+  describe('the status bar', () => {
+    const said = () => document.querySelector('.keyboard-status')?.textContent;
+
+    it('says a painted block, with the limit that cut it short', () => {
+      mount(PRIMARY, [{ startOffsetMins: 100, endOffsetMins: 140, activity: 'sleeping' }]);
+
+      drag(60, 200);
+
+      expect(said()).toBe(
+        'New entry 05:00 to 05:40, 40 minutes. Limited by the next entry at 05:40.'
+      );
+    });
+
+    it('says a plain-click block', () => {
+      mount();
+
+      click(60);
+
+      expect(said()).toBe('New entry 05:00 to 05:30, 30 minutes.');
+    });
+
+    it('says why a click on a covered slot made nothing', () => {
+      mount(PRIMARY, [{ startOffsetMins: 100, endOffsetMins: 140, activity: 'sleeping' }]);
+
+      click(110);
+
+      expect(said()).toBe('No room here: there is already an entry at this time.');
+    });
+  });
+
   describe('Escape with the block showing', () => {
     const pressEscape = (target = document.body) => {
       const event = new KeyboardEvent('keydown', {
@@ -369,6 +399,15 @@ describe.each(LAYOUTS)('drag to create - $name', (layout) => {
       expect(previewSpan()).toEqual({ start: 30, end: 150 });
       expect(el.panelActions.setNewEntryTimes).toHaveBeenLastCalledWith(30, 150);
       expect(openNewEntry).toHaveBeenCalledOnce(); // never replaced by a fresh block
+    });
+
+    it('says the new times, in the status bar, after each adjustment', () => {
+      dragHandle('start', 30);
+      dragHandle('end', 150);
+
+      expect(document.querySelector('.keyboard-status').textContent).toBe(
+        'New entry 04:30 to 06:30, 2 hours.'
+      );
     });
 
     it('moves the block by its body, keeping its length', () => {

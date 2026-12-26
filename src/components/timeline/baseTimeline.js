@@ -6,7 +6,9 @@ import { CreatePreview } from './createPreview';
 import { DRAFT_ENTRY_ID } from './draftSpan';
 import { TimelineKeyboard } from './timelineKeyboard';
 import { isDayOutsideRestriction, stepDay, goToToday, stepDimension } from '../../utils/navigation';
-import { clampCreateSpan, getNowLimitOffsetMins } from './createSpan';
+import { clampCreateSpan, getNowLimitOffsetMins, limitReason, noRoomReason } from './createSpan';
+import { newEntryMessage, noRoomMessage } from './createAnnouncement';
+import { endKeyboardStatus } from './keyboardStatus';
 import { EntryCommands, formatOverlapMessage } from './entryCommands';
 import { SVGNS, MINUTES_PER_DAY, MIN_ENTRY_DURATION_MINS } from './timelineConstants';
 import { guardUnsavedEdits } from '../../utils/unsavedEdits';
@@ -217,7 +219,7 @@ export class BaseTimeline extends TinyBase {
       getCurrentDate: () => this.currentDate,
       clientToSvgCoord: (clientX, clientY) => this.clientToSvgCoord(clientX, clientY),
       calculateTheTimeSlotClicked: (coord) => this.calculateTheTimeSlotClicked(coord),
-      onCreate: (span) => this.startNewEntry(span),
+      onCreate: (span, anchorMins) => this.startNewEntry(span, anchorMins),
       onPaintStart: () => this.clearDraft(),
       isOnDraft: (e) => this.resizeController.isDraftBodyPress(e),
     });
@@ -347,10 +349,10 @@ export class BaseTimeline extends TinyBase {
     }
     const span = this.defaultSpanAt(anchorMins);
     if (!span) {
-      this.createPreview.flashNoRoom(anchorMins);
+      this.refuseNewEntry(anchorMins);
       return false;
     }
-    this.startNewEntry(span);
+    this.startNewEntry(span, anchorMins);
     this.panelActions.focus?.();
     return true;
   }
@@ -376,7 +378,8 @@ export class BaseTimeline extends TinyBase {
 
   // opens the details panel for a new Entry spanning `span`, and keeps a
   // provisional block on the Timeline until the panel closes (saved or not)
-  startNewEntry({ startOffsetMins, endOffsetMins, atLimit }) {
+  // anchorMins: the slot the gesture began on, so a limit can be named
+  startNewEntry({ startOffsetMins, endOffsetMins, atLimit }, anchorMins) {
     if (this.refuseIfViewOnly()) {
       return;
     }
@@ -390,7 +393,35 @@ export class BaseTimeline extends TinyBase {
       // syncCreatePreview hides the block unless the panel is showing
       this.createPreview.show({ startOffsetMins, endOffsetMins, atLimit });
       this.setDraft({ startOffsetMins, endOffsetMins });
+      this.announceNewEntry({ startOffsetMins, endOffsetMins, atLimit }, anchorMins);
     });
+  }
+
+  // says the new block ("New entry 09:10 to 09:40, 30 minutes."), and what cut
+  // it short, in the polite status bar (create-entry flow, Accessibility)
+  announceNewEntry(span, anchorMins) {
+    const limit =
+      anchorMins === undefined
+        ? undefined
+        : limitReason({
+            anchorMins,
+            span,
+            entries: this.entries,
+            singleChoice: this.isSingleChoiceDimension,
+            nowLimitMins: getNowLimitOffsetMins(this.currentDate),
+          });
+    endKeyboardStatus(newEntryMessage(span, limit));
+  }
+
+  // a click or Enter on a slot that cannot hold a block: the flash on the
+  // Timeline, and the reason said
+  refuseNewEntry(anchorMins) {
+    this.createPreview.flashNoRoom(anchorMins);
+    endKeyboardStatus(
+      noRoomMessage(
+        noRoomReason({ anchorMins, nowLimitMins: getNowLimitOffsetMins(this.currentDate) })
+      )
+    );
   }
 
   // the provisional block is now this span, with handles: the Respondent can
@@ -411,6 +442,7 @@ export class BaseTimeline extends TinyBase {
     this.createPreview.show({ ...span, atLimit: false });
     this.setDraft(span);
     this.panelActions.setNewEntryTimes?.(span.startOffsetMins, span.endOffsetMins);
+    this.announceNewEntry(span);
   }
 
   // the panel's start or end field changed: the block follows (when the times
@@ -672,10 +704,10 @@ export class BaseTimeline extends TinyBase {
       const anchorMins = this.calculateTheTimeSlotClicked(svgCoord >= 0 ? svgCoord : 0);
       const span = this.defaultSpanAt(anchorMins);
       if (!span) {
-        this.createPreview.flashNoRoom(anchorMins);
+        this.refuseNewEntry(anchorMins);
         return;
       }
-      this.startNewEntry(span);
+      this.startNewEntry(span, anchorMins);
     }
   }
 

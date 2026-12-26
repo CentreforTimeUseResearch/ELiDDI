@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clampCreateSpan, DEFAULT_NEW_ENTRY_MINS } from './createSpan';
+import { clampCreateSpan, limitReason, noRoomReason, DEFAULT_NEW_ENTRY_MINS } from './createSpan';
 
 const entry = (startOffsetMins, endOffsetMins, id = startOffsetMins) => ({
   id,
@@ -160,5 +160,53 @@ describe('clampCreateSpan - multiple-choice Dimensions', () => {
       endOffsetMins: 620,
       atLimit: true,
     });
+  });
+});
+
+describe('limitReason', () => {
+  const reason = (input) => {
+    const span = clampCreateSpan({ ...base, ...input });
+    return limitReason({ ...base, ...input, span });
+  };
+
+  it('is nothing when the block was not cut short', () => {
+    expect(reason({ anchorMins: 60 })).toBeUndefined();
+  });
+
+  it('names the next Entry, and where it starts', () => {
+    expect(reason({ anchorMins: 60, entries: [entry(80, 120)] })).toEqual({
+      kind: 'nextEntry',
+      atMins: 80,
+    });
+  });
+
+  it('names the previous Entry for a block painted backwards, and where it ends', () => {
+    expect(reason({ anchorMins: 100, currentMins: 0, entries: [entry(20, 60)] })).toEqual({
+      kind: 'previousEntry',
+      atMins: 60,
+    });
+  });
+
+  it('names the start and the end of the day', () => {
+    expect(reason({ anchorMins: 40, currentMins: -100 })).toEqual({ kind: 'dayStart' });
+    expect(reason({ anchorMins: 1430 })).toEqual({ kind: 'dayEnd' });
+  });
+
+  it('names the current time when that is what stopped it', () => {
+    expect(reason({ anchorMins: 200, nowLimitMins: 220 })).toEqual({ kind: 'now' });
+  });
+
+  it('does not blame a neighbour on a multiple-choice Dimension', () => {
+    expect(
+      reason({ anchorMins: 60, entries: [entry(80, 120)], singleChoice: false })
+    ).toBeUndefined();
+  });
+});
+
+describe('noRoomReason', () => {
+  it('is "future" for a slot that is not yet past, "covered" otherwise', () => {
+    expect(noRoomReason({ anchorMins: 300, nowLimitMins: 290 })).toBe('future');
+    expect(noRoomReason({ anchorMins: 280, nowLimitMins: 290 })).toBe('covered');
+    expect(noRoomReason({ anchorMins: 280, nowLimitMins: 1440 })).toBe('covered');
   });
 });

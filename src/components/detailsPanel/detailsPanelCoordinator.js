@@ -67,6 +67,7 @@ export class DetailsPanelCoordinator {
       setNewEntryTimes: (startOffsetMins, endOffsetMins) =>
         this.panelActions?.setNewEntryTimes?.(startOffsetMins, endOffsetMins),
       close: () => this.panelActions?.close(),
+      requestClose: () => this.panelActions?.requestClose?.(),
       hasUnsavedEdits: () => this.panelActions?.hasUnsavedEdits?.() ?? false,
       focus: () => this.panelActions?.focus?.(),
       reportSaveConflict: (message) => this.panelActions?.reportSaveConflict(message),

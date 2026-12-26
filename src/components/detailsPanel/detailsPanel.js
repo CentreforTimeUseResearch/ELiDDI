@@ -66,6 +66,7 @@ export class DetailsPanel extends TinyBase {
       setNewEntryTimes: (startOffsetMins, endOffsetMins) =>
         this.setNewEntryTimes(startOffsetMins, endOffsetMins),
       close: () => this.reset(),
+      requestClose: () => this.requestClose(),
       hasUnsavedEdits: () => this.hasUnsavedEdits(),
       reportSaveConflict: (message) => this.showError(message),
       focus: () => this.focusActivity(),

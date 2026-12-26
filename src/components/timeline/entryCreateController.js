@@ -146,11 +146,14 @@ export class EntryCreateController {
     }
   }
 
+  // -> whether this Escape cancelled a drag (so nothing else should act on it)
   handleGlobalKeyDown(e) {
     if (e.key === 'Escape' && this.activeDrag) {
       this.escapedPointerId = this.activeDrag.pointerId;
       this.cancelDrag();
+      return true;
     }
+    return false;
   }
 
   // a touch that has been held long enough, or is painting, must not also scroll

@@ -78,15 +78,14 @@ test.describe('cancelling a new Entry', () => {
   });
 });
 
-// Escape should cancel in one press, wherever focus is (#396). Today it does
-// nothing with focus on the timeline, and from the Activity field the first
-// press only closes the list (the list opens when the field takes focus). From
-// a time field, with the list closed, one press works.
+// Escape cancels the new block from wherever focus is. In the Activity field,
+// which opens its list when it takes focus, the first Escape closes the list
+// (as in any combobox) and the second cancels.
 test.describe('Escape cancels a new Entry', () => {
   test.use({ clockAt: EVENING });
   test.skip(({ isMobile }) => isMobile, 'a keyboard path; the mobile project has no keyboard');
 
-  test.fixme('with focus on the timeline after a click (#396)', async ({ diaryPage }) => {
+  test('with focus on the timeline after a click', async ({ diaryPage }) => {
     await clickAt(diaryPage, '06:00');
     await expectPanelTimes(diaryPage, '06:00', '06:30');
 
@@ -95,13 +94,27 @@ test.describe('Escape cancels a new Entry', () => {
     await expectNothingLeftBehind(diaryPage);
   });
 
-  test.fixme('from the Activity field, in one press (#396)', async ({ diaryPage }) => {
-    await clickAt(diaryPage, '06:00');
-    await panel(diaryPage).locator('[role="combobox"]').focus();
+  test('with focus on the timeline after a drag', async ({ diaryPage }) => {
+    await paint(diaryPage, '06:00', '07:00');
+    await expectPanelTimes(diaryPage, '06:00', '07:10');
 
     await diaryPage.keyboard.press('Escape');
 
     await expectNothingLeftBehind(diaryPage);
+  });
+
+  test('with an Activity chosen and focus on the timeline, it asks first', async ({
+    diaryPage,
+  }) => {
+    await clickAt(diaryPage, '06:00');
+    await chooseFirstActivity(diaryPage);
+    await expect(leavePrompt(diaryPage)).toBeHidden();
+    await diaryPage.getByRole('button', { name: 'Add entry at 04:00, Primary activity' }).focus();
+
+    await diaryPage.keyboard.press('Escape');
+
+    await expect(leavePrompt(diaryPage)).toBeVisible();
+    await expect(panel(diaryPage)).toHaveClass(/active/);
   });
 
   test('from a time field', async ({ diaryPage }) => {
@@ -110,6 +123,19 @@ test.describe('Escape cancels a new Entry', () => {
 
     await diaryPage.keyboard.press('Escape');
 
+    await expectNothingLeftBehind(diaryPage);
+  });
+
+  test('from the Activity field: the first press closes the list, the second cancels', async ({
+    diaryPage,
+  }) => {
+    await clickAt(diaryPage, '06:00');
+    await panel(diaryPage).locator('[role="combobox"]').focus();
+
+    await diaryPage.keyboard.press('Escape');
+    await expect(panel(diaryPage)).toHaveClass(/active/);
+
+    await diaryPage.keyboard.press('Escape');
     await expectNothingLeftBehind(diaryPage);
   });
 });

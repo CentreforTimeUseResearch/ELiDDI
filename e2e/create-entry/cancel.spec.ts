@@ -5,6 +5,7 @@ import {
   clickAt,
   paint,
   panel,
+  closeButton,
   draftHandles,
   expectPanelTimes,
   savedEntries,
@@ -13,7 +14,6 @@ import {
 // docs/design/flows/create-entry.md, state 8: Escape, Cancel or dismissing the
 // panel removes the provisional block; the Diary is unchanged. The panel has no
 // Cancel button, only the chevron at its top (no accessible name yet, #399).
-const closeButton = (page: Page) => panel(page).locator('[data-openCloseButton]');
 const leavePrompt = (page: Page) =>
   panel(page).getByRole('group', { name: 'You have unsaved changes to this entry.' });
 

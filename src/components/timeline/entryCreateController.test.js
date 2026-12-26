@@ -71,11 +71,14 @@ describe('EntryCreateController', () => {
       controller.handlePointerUp(pointer(90));
 
       expect(onCreate).toHaveBeenCalledOnce();
-      expect(onCreate).toHaveBeenCalledWith({
-        startOffsetMins: 60,
-        endOffsetMins: 100,
-        atLimit: false,
-      });
+      expect(onCreate).toHaveBeenCalledWith(
+        {
+          startOffsetMins: 60,
+          endOffsetMins: 100,
+          atLimit: false,
+        },
+        60
+      );
     });
 
     it('follows the pointer in both directions', () => {
@@ -83,11 +86,14 @@ describe('EntryCreateController', () => {
       controller.onPointerMove(pointer(60));
       controller.handlePointerUp(pointer(60));
 
-      expect(onCreate).toHaveBeenCalledWith({
-        startOffsetMins: 60,
-        endOffsetMins: 100,
-        atLimit: false,
-      });
+      expect(onCreate).toHaveBeenCalledWith(
+        {
+          startOffsetMins: 60,
+          endOffsetMins: 100,
+          atLimit: false,
+        },
+        90
+      );
     });
 
     it('swallows the click that ends a drag, once', () => {
@@ -145,11 +151,14 @@ describe('EntryCreateController', () => {
       controller.onPointerMove(pointer(200));
       controller.handlePointerUp(pointer(200));
 
-      expect(onCreate).toHaveBeenCalledWith({
-        startOffsetMins: 60,
-        endOffsetMins: 100,
-        atLimit: true,
-      });
+      expect(onCreate).toHaveBeenCalledWith(
+        {
+          startOffsetMins: 60,
+          endOffsetMins: 100,
+          atLimit: true,
+        },
+        60
+      );
     });
 
     it('may overlap neighbours on a multiple-choice Dimension', () => {
@@ -160,11 +169,14 @@ describe('EntryCreateController', () => {
       controller.onPointerMove(pointer(200));
       controller.handlePointerUp(pointer(200));
 
-      expect(onCreate).toHaveBeenCalledWith({
-        startOffsetMins: 60,
-        endOffsetMins: 210,
-        atLimit: false,
-      });
+      expect(onCreate).toHaveBeenCalledWith(
+        {
+          startOffsetMins: 60,
+          endOffsetMins: 210,
+          atLimit: false,
+        },
+        60
+      );
     });
 
     it('creates nothing, and hides the block, if the press began on a covered slot', () => {
@@ -297,11 +309,14 @@ describe('EntryCreateController', () => {
       controller.onPointerMove(touch(90));
       controller.handlePointerUp(touch(90));
 
-      expect(onCreate).toHaveBeenCalledWith({
-        startOffsetMins: 60,
-        endOffsetMins: 100,
-        atLimit: false,
-      });
+      expect(onCreate).toHaveBeenCalledWith(
+        {
+          startOffsetMins: 60,
+          endOffsetMins: 100,
+          atLimit: false,
+        },
+        60
+      );
     });
 
     it('tolerates a few pixels of finger wobble while resting', () => {

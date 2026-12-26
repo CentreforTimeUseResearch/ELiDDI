@@ -72,3 +72,39 @@ export function clampCreateSpan({
   const endOffsetMins = Math.min(wantedEndMins, upper);
   return { startOffsetMins, endOffsetMins, atLimit: endOffsetMins !== wantedEndMins };
 }
+
+// What cut a span short, for the announcement ("Limited by the next entry at
+// 09:40"). Call it with the span clampCreateSpan returned for the same input.
+// -> undefined when nothing did, else { kind, atMins } with kind one of
+// 'nextEntry', 'previousEntry', 'now', 'dayEnd', 'dayStart'; atMins is the
+// neighbour's edge for the two entry kinds
+export function limitReason({ anchorMins, span, entries, singleChoice, nowLimitMins }) {
+  if (!span?.atLimit) {
+    return undefined;
+  }
+  if (span.startOffsetMins < anchorMins) {
+    // painted backwards: the start was held back
+    const previous = singleChoice
+      ? entries.find((entry) => entry.endOffsetMins === span.startOffsetMins)
+      : undefined;
+    return previous
+      ? { kind: 'previousEntry', atMins: previous.endOffsetMins }
+      : { kind: 'dayStart' };
+  }
+  const next = singleChoice
+    ? entries.find((entry) => entry.startOffsetMins === span.endOffsetMins)
+    : undefined;
+  if (next) {
+    return { kind: 'nextEntry', atMins: next.startOffsetMins };
+  }
+  return nowLimitMins < MINUTES_PER_DAY ? { kind: 'now' } : { kind: 'dayEnd' };
+}
+
+// Why a click on this slot makes no block: 'future' (it is not yet in the
+// past, on the current day) or 'covered' (an Entry is already there, or the
+// slot is boxed in)
+export function noRoomReason({ anchorMins, nowLimitMins }) {
+  return anchorMins + MIN_ENTRY_DURATION_MINS > Math.min(MINUTES_PER_DAY, nowLimitMins)
+    ? 'future'
+    : 'covered';
+}

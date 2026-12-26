@@ -33,11 +33,11 @@ The no-JS diary is a form the ELiDDI backend serves ([ADR 0010](../../adr/0010-b
 ## Accessibility
 
 - Empty time is exposed as focusable slot buttons (roving tabindex), each labelled with its time, e.g. "Add entry at 09:10, Primary activity".
-- Provisional block is announced via a polite live region: "New entry 09:10 to 09:40, 30 minutes".
+- Provisional block is announced via a polite live region, the status bar at the foot of the window (text for everyone, `role=status` for a screen reader): "New entry 09:10 to 09:40, 30 minutes.", again after each adjustment by pointer.
 - Focus moves to the panel's Activity field on open; on save or cancel it returns to the new Entry's block (or the originating slot on cancel).
 - The panel is a labelled dialog region; Escape closes it.
 - Escape cancels the new block from wherever focus is, including the timeline after a pointer gesture. In the Activity field, whose list opens when it takes focus, the first Escape closes the list and the second cancels; with an unsaved change, cancelling asks first (Save, Discard, Keep editing).
-- Clamp limits are announced ("Limited by next entry at 09:40"), not by colour or flash alone.
+- Clamp limits are announced in the same place, appended to the new-block message ("Limited by the next entry at 09:40.", "...by the previous entry, which ends at 09:10.", "...by the current time.", "...by the end of the day.", "...by the start of the day."), not by colour or flash alone. A click that makes nothing says why ("No room here: it is after the current time." or "...there is already an entry at this time.").
 - Pointer targets at least 24x24 CSS px (WCAG 2.2 AA).
 
 ## Acceptance criteria

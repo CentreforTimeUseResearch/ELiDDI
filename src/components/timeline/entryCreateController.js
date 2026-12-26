@@ -43,7 +43,7 @@ export class EntryCreateController {
     this.getCurrentDate = getCurrentDate;
     this.clientToSvgCoord = clientToSvgCoord;
     this.calculateTheTimeSlotClicked = calculateTheTimeSlotClicked;
-    this.onCreate = onCreate;
+    this.onCreate = onCreate; // (span, anchorMins) => void: the slot the drag began on, so a limit can be named
     this.onPaintStart = onPaintStart; // () => void: a fresh block is being painted, replacing any provisional one
     this.isOnDraft = isOnDraft; // (e) => whether a press is on the provisional block's body, which moves it instead
     // scrolls the horizontal timeline stack when a drag is held near its edge
@@ -226,11 +226,11 @@ export class EntryCreateController {
   }
 
   commitDrag() {
-    const span = this.activeDrag?.span;
+    const { span, anchorMins } = this.activeDrag ?? {};
     this.endDrag();
     this.suppressClicks();
     if (span) {
-      this.onCreate(span);
+      this.onCreate(span, anchorMins);
     } else {
       this.preview.hide();
     }

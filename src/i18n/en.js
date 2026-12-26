@@ -87,6 +87,22 @@ export default {
   // on-screen feedback while dragging / creating; {text} is a time range
   'timeline.withLimit': '{text} · limit',
   'createPreview.noRoom': 'No room here',
+  // spoken (and shown in the status bar) when a new block is made or cannot be
+  // (create-entry flow, Accessibility; createAnnouncement.js)
+  'createEntry.announce.newEntry': 'New entry {range}, {duration}.',
+  'createEntry.announce.duration.minutes': '{minutes} minutes',
+  'createEntry.announce.duration.hour': '1 hour',
+  'createEntry.announce.duration.hours': '{hours} hours',
+  'createEntry.announce.duration.hourMinutes': '1 hour {minutes} minutes',
+  'createEntry.announce.duration.hoursMinutes': '{hours} hours {minutes} minutes',
+  'createEntry.announce.limit.nextEntry': 'Limited by the next entry at {time}.',
+  'createEntry.announce.limit.previousEntry':
+    'Limited by the previous entry, which ends at {time}.',
+  'createEntry.announce.limit.now': 'Limited by the current time.',
+  'createEntry.announce.limit.dayEnd': 'Limited by the end of the day.',
+  'createEntry.announce.limit.dayStart': 'Limited by the start of the day.',
+  'createEntry.announce.noRoom.future': 'No room here: it is after the current time.',
+  'createEntry.announce.noRoom.covered': 'No room here: there is already an entry at this time.',
   'entryCommands.overlap':
     'This overlaps with your existing "{activity}" entry ({start}–{end}). Adjust the time, or edit/delete that entry first.',
 

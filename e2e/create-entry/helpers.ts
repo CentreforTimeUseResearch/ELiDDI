@@ -150,3 +150,17 @@ export async function dragBlock(page: Page, from: string, to: string) {
   await pressAndMove(page, start, end);
   await page.mouse.up();
 }
+
+/** The element that scrolls the Timelines sideways. */
+export const scroller = (page: Page) => page.locator('el-horizontal-timeline-stack');
+export const scrollLeft = (page: Page) => scroller(page).evaluate((element) => element.scrollLeft);
+export const maxScrollLeft = (page: Page) =>
+  scroller(page).evaluate((element) => element.scrollWidth - element.clientWidth);
+
+/** The panel's start and end, as text. */
+export async function panelTimes(page: Page) {
+  return [
+    await panel(page).locator('#startTime').inputValue(),
+    await panel(page).locator('#endTime').inputValue(),
+  ];
+}

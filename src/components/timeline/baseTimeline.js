@@ -609,8 +609,28 @@ export class BaseTimeline extends TinyBase {
   }
 
   onGlobalKeyDown(e) {
-    this.resizeController.handleGlobalKeyDown(e);
-    this.createController.handleGlobalKeyDown(e);
+    // (not `||`: both controllers get to see the key)
+    const cancelledDrag = [
+      this.resizeController.handleGlobalKeyDown(e),
+      this.createController.handleGlobalKeyDown(e),
+    ].includes(true);
+    if (!cancelledDrag && this.isEscapeForDraft(e)) {
+      e.preventDefault();
+      this.panelActions.requestClose?.();
+    }
+  }
+
+  // Escape with the new-entry block showing cancels it, wherever focus is on
+  // the page (create-entry flow, state 8). Not when something else took the
+  // key (a grab, a drag, an open dialog) and not from inside the panel, which
+  // has its own Escape rules (the activity list, the unsaved-changes question).
+  isEscapeForDraft(e) {
+    return (
+      e.key === 'Escape' &&
+      this.draft !== undefined &&
+      !e.defaultPrevented &&
+      !e.target?.closest?.('el-details-panel, dialog')
+    );
   }
 
   onTimelineClick(e) {

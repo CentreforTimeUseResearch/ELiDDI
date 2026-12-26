@@ -255,9 +255,10 @@ export class EntryResizeController {
     }
   }
 
+  // -> whether this Escape cancelled a drag (so nothing else should act on it)
   handleGlobalKeyDown(e) {
     if (e.key !== 'Escape') {
-      return;
+      return false;
     }
     const drag = this.session.drag;
     if (drag) {
@@ -266,12 +267,13 @@ export class EntryResizeController {
         this.ignoredPointerId = drag.pointerId;
       }
       this.cancelDrag();
-      return;
+      return true;
     }
     if (this.activeHandleEntryId !== undefined && this.activeHandleEntryId !== DRAFT_ENTRY_ID) {
       // (the provisional block's handles go with the block, when the panel closes)
       this.hideHandles();
     }
+    return false;
   }
 
   // the click that follows the pointerup of a press that just fired a

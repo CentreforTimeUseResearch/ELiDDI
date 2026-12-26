@@ -231,6 +231,64 @@ describe.each(LAYOUTS)('drag to create - $name', (layout) => {
     expect(preview()).toBeNull();
   });
 
+  describe('Escape with the block showing', () => {
+    const pressEscape = (target = document.body) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    it('asks the panel to close, wherever focus is on the page', () => {
+      mount();
+      drag(60, 90);
+      el.panelActions.requestClose = vi.fn();
+
+      const event = pressEscape();
+
+      expect(el.panelActions.requestClose).toHaveBeenCalledOnce();
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('leaves it to the panel when focus is inside the panel', () => {
+      mount();
+      drag(60, 90);
+      el.panelActions.requestClose = vi.fn();
+      const panel = document.createElement('el-details-panel');
+      const field = document.createElement('input');
+      panel.append(field);
+      document.body.append(panel);
+
+      pressEscape(field);
+
+      expect(el.panelActions.requestClose).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when no block is showing', () => {
+      mount();
+      el.panelActions.requestClose = vi.fn();
+
+      pressEscape();
+
+      expect(el.panelActions.requestClose).not.toHaveBeenCalled();
+    });
+
+    it('is spent on cancelling a drag in progress, and does not also close the panel', () => {
+      mount();
+      drag(60, 90);
+      el.panelActions.requestClose = vi.fn();
+      fire('pointerdown', 120);
+      fire('pointermove', 150);
+
+      pressEscape();
+
+      expect(el.panelActions.requestClose).not.toHaveBeenCalled();
+    });
+  });
+
   it('removes the block when the Respondent moves to another Dimension', () => {
     mount();
     drag(60, 90);

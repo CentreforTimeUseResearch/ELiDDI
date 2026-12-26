@@ -104,3 +104,47 @@ export const draftHandles = (page: Page, dimension = 0) =>
     .locator('el-horizontal-timeline')
     .nth(dimension)
     .locator('[data-part="drag-handles"] .resize-handle');
+
+/** Where the line between two slots is: the left edge of `time`'s slot. A handle snaps to the nearest such line. */
+export async function edgeAt(page: Page, time: string, dimension = 0) {
+  const { x, y } = await pointAt(page, time, dimension);
+  const box = (await timelineZone(page, dimension).boundingBox())!;
+  return { x: x - box.width / SLOTS_IN_DAY / 2, y };
+}
+
+/** The middle of the draft's start or end handle. */
+export async function handleCentre(page: Page, which: 'start' | 'end', dimension = 0) {
+  const centres = await draftHandles(page, dimension).evaluateAll((handles) =>
+    handles.map((handle) => {
+      const box = handle.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    })
+  );
+  expect(centres).toHaveLength(2);
+  const [first, second] = centres.sort((a, b) => a.x - b.x);
+  return which === 'start' ? first : second;
+}
+
+/** Press at `from`, move in steps to `to`. Release with `releasePointer`, or hold it to do something mid-drag. */
+export async function pressAndMove(page: Page, from: { x: number; y: number }, to: { x: number }) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move((from.x + to.x) / 2, from.y, { steps: 3 });
+  await page.mouse.move(to.x, from.y, { steps: 3 });
+}
+
+/** Drag the draft's start or end handle to the line at `time`, and release. */
+export async function dragHandle(page: Page, which: 'start' | 'end', time: string) {
+  const from = await handleCentre(page, which);
+  const to = await edgeAt(page, time);
+  await pressAndMove(page, from, to);
+  await page.mouse.up();
+}
+
+/** Press the draft's body at `from` and drag it to `to`, and release. */
+export async function dragBlock(page: Page, from: string, to: string) {
+  const start = await pointAt(page, from);
+  const end = await pointAt(page, to);
+  await pressAndMove(page, start, end);
+  await page.mouse.up();
+}

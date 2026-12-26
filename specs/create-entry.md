@@ -72,7 +72,7 @@ Starting state unless noted: `diaryPage` fixture (onboarding done), today's Diar
    - expect: span is 05:00-06:00 (observed live: it stops at the neighbour)
 2. Same drag leftwards from 07:00 across the Entry.
    - expect: stops at 06:30
-3. Repeat on a multiple-choice Dimension (Secondary activity: check `config.json` for the mode).
+3. Repeat on a multiple-choice Dimension (Who, the fourth Dimension; Secondary activity is single-choice. Its list stays open over Save until "Done" is pressed).
    - expect: overlap allowed, block not clamped
 
 #### 2.2. Block stops at the day edges (Desktop)
@@ -218,8 +218,9 @@ Recorded while exploring the live app on desktop. Items marked **bug?** will mak
 4. **bug? (#398) Focus after save/cancel.** Pointer click or drag leaves focus on the SVG or `BODY` when the panel opens; the flow says it moves to the Activity field (the keyboard path does this). After Save, focus lands on `BODY`, not the new Entry's block. Both are flow requirements.
 5. **Panel has no Cancel button**, only the chevron (named "Close"? unverified) and Escape. The flow says "Escape, Cancel or dismissing the panel"; confirm that the chevron is the Cancel and give it a stable name.
 6. **Testability:** the provisional block and its handles have no accessible name or `data-` attribute; the handles are bare `g.resize-handle` (no `data-edge`). Adding `aria-label` ("Start of new entry, 06:00") would help both screen-reader users and specs.
-7. Saving leaves `status` at 0 (in progress), as CONTEXT.md says for a changed Diary.
-8. **Unverified:** mid-drag readout, edge auto-scroll, touch gestures, mobile layout, hover highlight, weekday_weekend notice, bad saves (overlap refusal).
+7. **After Save the saved Entry keeps its two resize handles**, and the end handle covers the next slot's centre, so a click on the slot right after a just-saved Entry hits the handle and creates nothing (a click one slot further on works). Listed in #399; specs avoid that slot.
+8. Saving leaves `status` at 0 (in progress), as CONTEXT.md says for a changed Diary.
+9. **Unverified:** mid-drag readout, edge auto-scroll, touch gestures, mobile layout, hover highlight, weekday_weekend notice, bad saves (overlap refusal).
 
 Smaller deferred items (Cancel button, draft block names) are in #399.
 

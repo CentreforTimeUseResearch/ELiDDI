@@ -6,7 +6,12 @@ import './detailsPanel.css';
 import { escapeHtml } from '../../utils/html';
 import { guardUnsavedEdits } from '../../utils/unsavedEdits';
 import { MIN_ENTRY_DURATION_MINS } from '../timeline/timelineConstants';
-import { getDayBoundaryInMinutes } from '../../utils/time';
+import {
+  getCurrentDiaryDateKey,
+  getCurrentOffsetMins,
+  formatOffsetAsClockTime,
+  getDayBoundaryInMinutes,
+} from '../../utils/time';
 import { t } from '../../i18n/i18n';
 import { DeleteConfirmFlow } from './deleteConfirmFlow';
 import { LeavePromptFlow } from './leavePromptFlow';
@@ -135,7 +140,19 @@ export class DetailsPanel extends TinyBase {
       typeof startOffsetMins === 'number' &&
       typeof endOffsetMins === 'number' &&
       endOffsetMins - startOffsetMins >= MIN_ENTRY_DURATION_MINS &&
+      !this.endsAfterNow() &&
       hasActivity
+    );
+  }
+
+  // an Entry on today's Diary cannot end after the current time (#430): the
+  // time fields say so, and without this Save would still store it
+  endsAfterNow() {
+    const { endOffsetMins } = this.state;
+    return (
+      typeof endOffsetMins === 'number' &&
+      this.store.getState().currentDate === getCurrentDiaryDateKey() &&
+      endOffsetMins > getCurrentOffsetMins()
     );
   }
 
@@ -158,6 +175,11 @@ export class DetailsPanel extends TinyBase {
       endOffsetMins - startOffsetMins < MIN_ENTRY_DURATION_MINS
     ) {
       reasons.push(t('detailsPanel.reason.minDuration', { minutes: MIN_ENTRY_DURATION_MINS }));
+    }
+    if (this.endsAfterNow()) {
+      reasons.push(
+        t('detailsPanel.reason.future', { time: formatOffsetAsClockTime(getCurrentOffsetMins()) })
+      );
     }
     return reasons;
   }

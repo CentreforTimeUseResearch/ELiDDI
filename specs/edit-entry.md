@@ -73,7 +73,7 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 2. End over the next Entry, then Save.
    - expect: the overlap message in `.entry-error` naming the other Entry, panel open, `savedEntries` unchanged
 3. End after "now", then Save.
-   - expect: the "cannot be in the future" message, nothing stored. **Observed: with the field value set directly, the future end is saved with no message (#430); `test.fixme`. The flow's "Save disabled" is a `test.fixme` too (#423).**
+   - expect: Save `aria-disabled` and the hint "An entry cannot end after the current time, 18:00"; pressing Save stores nothing. (Fixed in #430: before, a future end set directly in the field was saved with no message. The overlap half of the flow's "Save disabled" is still a `test.fixme`, #423.)
 
 ### 3. Saving
 

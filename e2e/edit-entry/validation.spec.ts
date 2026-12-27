@@ -56,8 +56,7 @@ test.describe('an invalid edit', () => {
     expect(await savedEntries(diaryPage)).toEqual(before);
   });
 
-  // #430: a future end is saved when the field's value is set directly.
-  test.fixme('an end after now is refused at Save and nothing is stored (#430)', async ({
+  test('an end after now turns Save off, says why, and nothing is stored (#430)', async ({
     diaryPage,
   }) => {
     await saveEntryAt(diaryPage, '06:00');
@@ -65,15 +64,18 @@ test.describe('an invalid edit', () => {
     const before = await savedEntries(diaryPage);
 
     await editTime(diaryPage, 'end', '18:30');
-    await saveButton(diaryPage).click();
 
+    await expect(saveButton(diaryPage)).toHaveAttribute('aria-disabled', 'true');
+    await expect(panel(diaryPage).locator('.save-hint')).toHaveText(
+      'An entry cannot end after the current time, 18:00'
+    );
+    // aria-disabled, not disabled: still focusable and pressable, and a press changes nothing
+    await saveButton(diaryPage).click({ force: true });
     await expect(panel(diaryPage)).toHaveClass(/active/);
-    await expect(
-      panel(diaryPage)
-        .getByText(/cannot be in the future/)
-        .first()
-    ).toBeVisible();
     expect(await savedEntries(diaryPage)).toEqual(before);
+
+    await editTime(diaryPage, 'end', '18:00'); // now itself is fine
+    await expect(saveButton(diaryPage)).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   // #423: the flow says Save is disabled while a problem shows.

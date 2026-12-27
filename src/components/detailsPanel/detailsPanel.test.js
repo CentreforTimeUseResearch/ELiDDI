@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DetailsPanel } from './detailsPanel';
 import { TinyBase } from '../base';
 import { appStore } from '../../store/appStore';
-import { SHOW_PANEL, HIDE_PANEL } from '../../store/actionTypes';
+import { SHOW_PANEL, HIDE_PANEL, SWITCH_DATE } from '../../store/actionTypes';
 import { registerUnsavedEditsGuard } from '../../utils/unsavedEdits';
 
 class TestHarness extends TinyBase {}
@@ -11,11 +11,22 @@ if (!customElements.get('test-harness-detailspanel')) {
 }
 
 describe('DetailsPanel', () => {
+  // a past day, so no end time is "after now" whatever the time of day the
+  // suite runs at (#430; the tests that are about "now" set the clock and day)
+  const PAST_DAY = '2026-01-01';
+  let todayBefore;
+
   beforeEach(() => {
     if (!customElements.get('el-details-panel')) {
       customElements.define('el-details-panel', DetailsPanel);
     }
     document.body.innerHTML = '';
+    todayBefore = appStore.getState().currentDate;
+    appStore.dispatch({ type: SWITCH_DATE, payload: PAST_DAY });
+  });
+
+  afterEach(() => {
+    appStore.dispatch({ type: SWITCH_DATE, payload: todayBefore });
   });
 
   function createPanel() {
@@ -389,6 +400,63 @@ describe('DetailsPanel', () => {
 
       expect(save(el).getAttribute('aria-disabled')).toBe('true');
       expect(hintText(el)).toBe('Choose an activity');
+    });
+
+    // #430: a time field can be set to a future time directly, so Save has to
+    // refuse it too. With the clock at 12:00 (offset 480 from 04:00)
+    describe('an end after the current time', () => {
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(2026, 5, 15, 12, 0));
+        appStore.dispatch({ type: SWITCH_DATE, payload: '2026-06-15' });
+      });
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it('turns Save off and says why, on the current Diary day', () => {
+        const { el } = mountPanel();
+        el.openNewEntry(60, 90);
+        el.onSetActivityOnSelectedEntry('sleeping');
+        expect(save(el).hasAttribute('aria-disabled')).toBe(false);
+
+        el.setEndTime(540); // 13:00
+
+        expect(save(el).getAttribute('aria-disabled')).toBe('true');
+        expect(hintText(el)).toBe('An entry cannot end after the current time, 12:00');
+      });
+
+      it('does not save when pressed', () => {
+        const { el, saveEntry } = mountPanel();
+        el.openNewEntry(60, 90);
+        el.onSetActivityOnSelectedEntry('sleeping');
+        el.setEndTime(540);
+
+        save(el).click();
+
+        expect(saveEntry).not.toHaveBeenCalled();
+      });
+
+      it('allows an end at the current time', () => {
+        const { el } = mountPanel();
+        el.openNewEntry(60, 90);
+        el.onSetActivityOnSelectedEntry('sleeping');
+
+        el.setEndTime(480); // 12:00
+
+        expect(save(el).hasAttribute('aria-disabled')).toBe(false);
+      });
+
+      it('does not apply to another day', () => {
+        appStore.dispatch({ type: SWITCH_DATE, payload: '2026-06-14' });
+        const { el } = mountPanel();
+        el.openNewEntry(60, 90);
+        el.onSetActivityOnSelectedEntry('sleeping');
+
+        el.setEndTime(540);
+
+        expect(save(el).hasAttribute('aria-disabled')).toBe(false);
+      });
     });
 
     it('does not save when pressed, and takes focus to what needs choosing', () => {

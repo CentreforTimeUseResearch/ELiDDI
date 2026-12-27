@@ -347,6 +347,21 @@ export class BaseTimeline extends TinyBase {
     });
   }
 
+  // what follows opening an Entry with a pointer (#421), the same as for a new
+  // block (startNewEntry): focus moves into the panel, without opening the
+  // Activity list, and comes back to the Entry when it closes, with no focus
+  // ring. A tap (pointerType 'touch') leaves focus alone: it would raise the
+  // on-screen keyboard -> a function for openEntryGuarded, or undefined
+  focusAfterPointerOpen(entry, pointerType) {
+    if (pointerType === 'touch') {
+      return undefined;
+    }
+    return () => {
+      this.panelActions.focus?.({ openList: false });
+      this.keyboard?.armReturn(entry.startOffsetMins, { pointer: true });
+    };
+  }
+
   // Enter on an empty slot: the same as clicking it -> whether anything opened
   createAtFromKeyboard(anchorMins) {
     if (this.refuseIfViewOnly()) {
@@ -720,7 +735,7 @@ export class BaseTimeline extends TinyBase {
         console.error('Problem with identifying entry from click', e.target);
         return;
       }
-      this.openEntryGuarded(entry);
+      this.openEntryGuarded(entry, this.focusAfterPointerOpen(entry, e.pointerType ?? ''));
     } else {
       // only a click in the gridline zone starts a new Entry
       if (e.target.dataset?.part !== 'gridline-zone') {

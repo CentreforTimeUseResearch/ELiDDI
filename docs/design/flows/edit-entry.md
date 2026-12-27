@@ -2,7 +2,7 @@
 
 ## Trigger
 
-The Respondent clicks or taps an existing Entry block (or activates it by keyboard) to change its Activity, times, or to delete it.
+The Respondent clicks or taps an existing Entry block (or presses Enter on it; Space picks it up to move it, see keyboard-interaction) to change its Activity, times, or to delete it.
 
 ## States
 
@@ -38,7 +38,7 @@ The Respondent changes the control on the relevant card(s) and resubmits the for
 
 ## Acceptance criteria
 
-- [ ] Click, tap, Enter or Space on an Entry opens it in the panel.
+- [ ] Click, tap or Enter on an Entry opens it in the panel (Space grabs it, see keyboard-interaction).
 - [ ] Activity, start, end and duration can be changed and are kept consistent with each other.
 - [ ] Invalid values are explained next to the field and Save stays disabled.
 - [ ] Save writes the change as one undoable step; Escape on a clean panel closes it, and on an edited one asks.

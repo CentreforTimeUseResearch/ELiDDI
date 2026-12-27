@@ -61,6 +61,8 @@ test.describe('editing an Entry on a phone', () => {
     await expect(panel(diaryPage).locator('[role="combobox"]')).toHaveValue('sleeping');
     await expect(saveButton(diaryPage)).not.toHaveAttribute('aria-disabled', 'true');
     await expect(deleteButton(diaryPage)).toBeVisible();
+    // a tap leaves focus where it was: moving it into the field would raise the on-screen keyboard
+    await expect(panel(diaryPage).locator('[role="combobox"]')).not.toBeFocused();
   });
 
   test('a new Activity and Save change the one Entry', async ({ diaryPage }) => {

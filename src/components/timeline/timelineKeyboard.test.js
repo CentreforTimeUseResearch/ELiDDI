@@ -457,9 +457,9 @@ describe.each(LAYOUTS)('keyboard access - $name', (layout) => {
       expect(label()).toBe('Walking, 05:00 to 05:30, Location');
     });
 
-    it('does not pull focus back after a mouse-opened panel closes', async () => {
+    it('does not pull focus back after a tap-opened panel closes', async () => {
       mount(LOCATION, [A]);
-      el.onTimelineClick({ target: { dataset: { id: '1' } } });
+      el.onTimelineClick({ target: { dataset: { id: '1' } }, pointerType: 'touch' });
       appStore.dispatch({ type: SHOW_PANEL, payload: 'details' });
       const outside = document.createElement('button');
       document.body.appendChild(outside);
@@ -469,6 +469,22 @@ describe.each(LAYOUTS)('keyboard access - $name', (layout) => {
       await Promise.resolve();
 
       expect(focused()).toBe(outside);
+    });
+
+    // #421: a mouse click on an Entry moves focus into the panel (the panel's
+    // own job, not tested here), so it comes back to the Entry when it closes
+    it('gives focus back to the Entry after a mouse-opened panel closes', async () => {
+      mount(LOCATION, [A]);
+      el.onTimelineClick({ target: { dataset: { id: '1' } }, pointerType: 'mouse' });
+      appStore.dispatch({ type: SHOW_PANEL, payload: 'details' });
+      const outside = document.createElement('button');
+      document.body.appendChild(outside);
+      outside.focus();
+
+      appStore.dispatch({ type: HIDE_PANEL });
+      await Promise.resolve();
+
+      expect(focused()).toBe(el.querySelector('[data-part="events"] rect'));
     });
   });
 });

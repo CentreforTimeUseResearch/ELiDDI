@@ -38,13 +38,47 @@ test.describe('an Entry opened with the pointer', () => {
   });
 
   // #422: the flow exposes the selected Entry and shows its edge handles.
-  test.fixme('is exposed as selected and shows its handles (#422)', async ({ diaryPage }) => {
+  test('is exposed as selected and shows its handles (#422)', async ({ diaryPage }) => {
     await saveEntryAt(diaryPage, '06:00');
 
     await openEntryAt(diaryPage, '06:10');
 
-    await expect(entryButton(diaryPage, '06:00', '06:30')).toHaveAttribute('aria-pressed', 'true');
+    await expect(entryButton(diaryPage, '06:00', '06:30')).toHaveAttribute('aria-current', 'true');
     await expect(diaryPage.locator('el-horizontal-timeline .resize-handle')).toHaveCount(2);
+    await expect(entryButton(diaryPage, '06:00', '06:30')).toHaveClass(/selected/);
+  });
+
+  test('only the open Entry is selected, and the mark moves with the next one (#422)', async ({
+    diaryPage,
+  }) => {
+    await saveEntryAt(diaryPage, '06:00');
+    await saveEntryAt(diaryPage, '07:00');
+    const first = entryButton(diaryPage, '06:00', '06:30');
+    const second = entryButton(diaryPage, '07:00', '07:30');
+
+    await openEntryAt(diaryPage, '06:10');
+    await expect(first).toHaveAttribute('aria-current', 'true');
+    await expect(second).not.toHaveAttribute('aria-current');
+
+    await closeButton(diaryPage).click(); // nothing edited: no question
+    await openEntryAt(diaryPage, '07:10');
+    await expect(second).toHaveAttribute('aria-current', 'true');
+    await expect(first).not.toHaveAttribute('aria-current');
+    await expect(diaryPage.locator('el-horizontal-timeline .resize-handle')).toHaveCount(2);
+  });
+
+  test('stays marked after Save, and goes when a press lands elsewhere (#422)', async ({
+    diaryPage,
+  }) => {
+    await saveEntryAt(diaryPage, '06:00');
+    await openEntryAt(diaryPage, '06:10');
+
+    await saveButton(diaryPage).click();
+    await expect(entryButton(diaryPage, '06:00', '06:30')).toHaveAttribute('aria-current', 'true');
+
+    await diaryPage.mouse.click(5, 400); // empty page, not a Timeline
+    await expect(entryButton(diaryPage, '06:00', '06:30')).not.toHaveAttribute('aria-current');
+    await expect(diaryPage.locator('el-horizontal-timeline .resize-handle')).toHaveCount(0);
   });
 });
 
@@ -60,6 +94,7 @@ test.describe('an Entry opened with the keyboard', () => {
     await entry.focus();
     await diaryPage.keyboard.press('Enter');
     await expect(panel(diaryPage).locator('[role="combobox"]')).toBeFocused();
+    await expect(entry).toHaveAttribute('aria-current', 'true'); // selected by Enter too (#422)
     await diaryPage.keyboard.press('Escape'); // closes the Activity list, which is open by default
 
     // each time field is several tab stops, and how many depends on the browser build; keep one per field and stop at Delete

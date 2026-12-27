@@ -173,6 +173,7 @@ export class BaseTimeline extends TinyBase {
       crossAxisCenter: this.constructor.crossAxisCenter,
       onCommitResize: (entryId, span, neighbourChanges) =>
         this.commitEntryChange(entryId, span, neighbourChanges),
+      onHandledChange: () => this.markSelectedEntry(),
     });
   }
 
@@ -343,6 +344,7 @@ export class BaseTimeline extends TinyBase {
       this.keyboard?.clearReturn(); // (Enter arms it again, once this has returned)
       this.selectedID = entry.id;
       this.panelActions.openEntry(entry);
+      this.resizeController.showHandles(entry);
       afterOpen?.();
     });
   }
@@ -516,7 +518,26 @@ export class BaseTimeline extends TinyBase {
   renderEntries() {
     this.keyboard?.beforeRender();
     this.drawEntries();
+    this.markSelectedEntry();
     this.keyboard?.afterRender();
+  }
+
+  // the selected Entry is the one with its edge handles showing: opened in the
+  // panel, or just saved or moved (edit-entry flow, state 3 and 5). Marked for
+  // assistive technology (aria-current) and for sight (the "selected" class)
+  // on its block; a redraw replaces every block, so this follows each one (#422)
+  markSelectedEntry() {
+    const handled = this.resizeController?.activeHandleEntryId;
+    const selected = handled === DRAFT_ENTRY_ID ? undefined : handled;
+    this.entriesLayer?.querySelectorAll('rect[data-id]').forEach((rect) => {
+      const isSelected = selected !== undefined && Number(rect.dataset.id) === selected;
+      rect.classList.toggle('selected', isSelected);
+      if (isSelected) {
+        rect.setAttribute('aria-current', 'true');
+      } else {
+        rect.removeAttribute('aria-current');
+      }
+    });
   }
 
   // reads this Timeline's Entries for the current Diary date from the store

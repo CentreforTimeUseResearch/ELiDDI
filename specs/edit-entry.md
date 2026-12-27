@@ -180,7 +180,7 @@ Recorded while exploring the live app. Items marked **bug?** will make the match
 3. **bug? (#423) Save is not disabled for an overlap or a future end.** Both are caught when Save is pressed (clear messages, nothing stored), and a stale overlap message stays beside a later future-end message. The flow (state 4): inline message and Save disabled.
 4. **bug? (#424) Overlapping multiple-choice Entries are drawn on top of each other**, not side by side as the flow says; the covered part of the lower one cannot be clicked (keyboard only).
 5. **bug? (#425) Escape in the Activity field blanks the shown text** (`sleeping` became empty) while the Entry is unchanged; Save stays enabled and keeps `sleeping`, so the field and the data disagree. Two Escapes were needed to close the panel (the first closes the list, as designed).
-6. **Flow conflict:** edit-entry says Enter or Space opens an Entry; keyboard-interaction says Space grabs it, and the app grabs. The edit-entry flow should be corrected.
+6. **Flow conflict (fixed in the flow doc, #436):** edit-entry said Enter or Space opens an Entry; keyboard-interaction says Space grabs it, and the app grabs. The edit-entry flow now says Enter.
 7. **Minor:** the hover tooltip (`title` on the label) shows the Activity only; the flow says Activity, start and end.
 8. **Unverified:** after switching Dimension and back with an edit, the fields hold the edit but the panel is not shown; mobile layout; touch; the status-bar message "New entry ..." lingers for 5 s after opening an Entry.
 

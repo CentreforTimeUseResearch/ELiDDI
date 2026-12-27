@@ -214,6 +214,7 @@ export default {
   'detailsPanel.reason.times': 'Choose a start and end time',
   'detailsPanel.reason.activity': 'Choose an activity',
   'detailsPanel.reason.minDuration': 'An entry must last at least {minutes} minutes',
+  'detailsPanel.reason.future': 'An entry cannot end after the current time, {time}',
 
   'deleteConfirm.question': "Delete this entry? This can't be undone.",
   'deleteConfirm.confirm': 'Delete',

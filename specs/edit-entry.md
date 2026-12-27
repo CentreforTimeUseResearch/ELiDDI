@@ -141,7 +141,7 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 **File:** `e2e/edit-entry/leave.spec.ts`
 
 1. Edit the end, switch Dimension, switch back.
-   - expect: the edit is back (the panel's fields showed `06:00`-`06:50` again). **Observed: the panel stays closed after switching back (Finding 8); assert what is restored once it is clear whether opening it shows the edit.**
+   - expect: the edit is back (the panel's fields showed `06:00`-`06:50` again). **Observed (phone, #442): the panel closes on the switch and stays closed on the way back; tapping the Entry brings the edit back and nothing is asked. A passing phone spec covers it; a desktop version is still to write.**
 
 ### 6. Overlapping Entries on a multiple-choice Dimension
 
@@ -182,7 +182,7 @@ Recorded while exploring the live app. Items marked **bug?** will make the match
 5. **bug? (#425) Escape in the Activity field blanks the shown text** (`sleeping` became empty) while the Entry is unchanged; Save stays enabled and keeps `sleeping`, so the field and the data disagree. Two Escapes were needed to close the panel (the first closes the list, as designed).
 6. **Flow conflict (fixed in the flow doc, #436):** edit-entry said Enter or Space opens an Entry; keyboard-interaction says Space grabs it, and the app grabs. The edit-entry flow now says Enter.
 7. **Minor:** the hover tooltip (`title` on the label) shows the Activity only; the flow says Activity, start and end.
-8. **Unverified:** after switching Dimension and back with an edit, the fields hold the edit but the panel is not shown; mobile layout; touch; the status-bar message "New entry ..." lingers for 5 s after opening an Entry.
+8. **Unverified:** the desktop version of switching Dimension and back (the phone one works: see Phone layout); touch dragging; the status-bar message "New entry ..." lingers for 5 s after opening an Entry (on a phone it covers the Duration fields, #440).
 
 ## Order of work
 
@@ -200,12 +200,12 @@ Explored with throwaway Playwright scripts on the `mobile` project (Pixel 7, 412
 - **Slots and Entries:** 20px per slot (`slotCentre` as in `e2e/create-entry/touch.spec.ts`). A tap on empty time makes a 30-minute block (create-entry 6.x); a tap inside an Entry opens it (tap, not click, works: `page.touchscreen.tap`). The Entry's button reads `sleeping, 06:00 to 06:30, Primary activity`, 220x60 at 06:00.
 - **Focus after a tap:** on `svg`, the timeline, as on desktop (#421).
 - **Delete:** tap Delete, the question shows with **Keep it** focused; tapping the confirming button removes the Entry, closes the panel, focus on `Add entry at 06:00, Primary activity`. Same as desktop.
-- **Switching Dimension** with the select closes the panel (`activity-input_2` for Location). Back on Primary activity the panel stays closed, the End field inside it still reads 06:50, and tapping the Entry opens it with **06:30**: the edit is lost and nothing was asked (#439). The leave prompt did not appear.
+- **Switching Dimension** with the select closes the panel (`activity-input_2` for Location) and asks nothing. Back on Primary activity the panel stays closed; tapping the Entry opens it with the unsaved edit (End 06:50), so the draft is kept as the flow says. (An earlier note here said the edit was lost, #439; that came from tapping while the sheet was still sliding down, and the issue was retracted.) The lesson for every phone spec: after Save the sheet slides for about 300 ms and a tap then lands on it, so wait until it has settled (`sheetSettled` in `phone.spec.ts`).
 - **Status message** "New entry 06:00 to 06:30, 30 minutes." (`role=status`) sits over the sheet at y 616-678, across the Duration fields, for about 5 s and is still there on opening an Entry (#440).
 
 ### Findings (phone)
 
-9. **bug (#439) Switching Dimension drops an unsaved edit silently**, the flow says the draft is kept per Dimension. (Desktop finding 8 is the same bug.)
+9. ~~Switching Dimension drops an unsaved edit~~ (#439, retracted: it does not; see the note above).
 10. **bug (#440) On a phone the status message covers the Duration fields** of the panel.
 
 ### Scenarios to build (mobile project)
@@ -215,7 +215,7 @@ All in `e2e/edit-entry/phone.spec.ts`, each skipped on desktop, using `finger`-s
 - **P1. A tap opens an Entry with its values** (1.1): tap, panel active, Activity `sleeping`, 06:00-06:30, Delete visible.
 - **P2. Changing the Activity and tapping Save** (3.1): panel closes, name now `washing, dressing, ...`, one Entry.
 - **P3. Delete asks, Keep it is focused; confirming removes only that Entry, focus on the gap slot** (4.1).
-- **P4. Switching Dimension and back keeps the edit** (5.3): `test.fixme` (#439); assert today what is true (the panel closes).
+- **P4. Switching Dimension and back keeps the edit** (5.3): a passing spec (the panel closes on the switch, a tap on the Entry brings the edit back).
 - **P5. The status message does not cover the Duration fields** (#440): `test.fixme`.
 
 Not explored: tablet widths between the phone and desktop layouts, landscape, the on-screen keyboard raised by the Activity field, an edit made by touch drag of the Entry's edges.

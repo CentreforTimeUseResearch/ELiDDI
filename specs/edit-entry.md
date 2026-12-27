@@ -175,16 +175,16 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 
 Recorded while exploring the live app. Items marked **bug?** will make the matching scenario fail until the app changes or are confirmed as intended.
 
-1. **bug? Focus after a pointer-opened edit.** Click an Entry and the panel opens with focus still on the timeline (`svg`); Save closes it with focus on the page body. The flow: focus moves into the panel on open, returns to the Entry on close. (The keyboard path puts focus in the Activity field on open. The same pointer fix as #398 was only applied to new blocks.)
-2. **bug? No selected state.** The Entry's `rect` has no `aria-pressed`, no `aria-current` and no class; no resize handles show after a click-open (they do stay after a Save). The flow: selected state exposed, edge handles on the selected block.
-3. **bug? Save is not disabled for an overlap or a future end.** Both are caught when Save is pressed (clear messages, nothing stored), and a stale overlap message stays beside a later future-end message. The flow (state 4): inline message and Save disabled.
-4. **bug? Overlapping multiple-choice Entries are drawn on top of each other**, not side by side as the flow says; the covered part of the lower one cannot be clicked (keyboard only).
-5. **bug? Escape in the Activity field blanks the shown text** (`sleeping` became empty) while the Entry is unchanged and Save stays enabled; to verify what Save then does. Two Escapes were needed to close the panel (the first closes the list, as designed).
+1. **bug? (#421) Focus after a pointer-opened edit.** Click an Entry and the panel opens with focus still on the timeline (`svg`); Save closes it with focus on the page body. The flow: focus moves into the panel on open, returns to the Entry on close. (The keyboard path puts focus in the Activity field on open. The same pointer fix as #398 was only applied to new blocks.)
+2. **bug? (#422) No selected state.** The Entry's `rect` has no `aria-pressed`, no `aria-current` and no class; no resize handles show after a click-open (they do stay after a Save). The flow: selected state exposed, edge handles on the selected block.
+3. **bug? (#423) Save is not disabled for an overlap or a future end.** Both are caught when Save is pressed (clear messages, nothing stored), and a stale overlap message stays beside a later future-end message. The flow (state 4): inline message and Save disabled.
+4. **bug? (#424) Overlapping multiple-choice Entries are drawn on top of each other**, not side by side as the flow says; the covered part of the lower one cannot be clicked (keyboard only).
+5. **bug? (#425) Escape in the Activity field blanks the shown text** (`sleeping` became empty) while the Entry is unchanged; Save stays enabled and keeps `sleeping`, so the field and the data disagree. Two Escapes were needed to close the panel (the first closes the list, as designed).
 6. **Flow conflict:** edit-entry says Enter or Space opens an Entry; keyboard-interaction says Space grabs it, and the app grabs. The edit-entry flow should be corrected.
 7. **Minor:** the hover tooltip (`title` on the label) shows the Activity only; the flow says Activity, start and end.
 8. **Unverified:** after switching Dimension and back with an edit, the fields hold the edit but the panel is not shown; mobile layout; touch; the status-bar message "New entry ..." lingers for 5 s after opening an Entry.
 
 ## Order of work
 
-1. Findings 1-5 need your decision (bug or intended) before specs 2.2.3, 6.1, 7.1 can be passing specs or `test.fixme`.
+1. Findings 1-5 are filed as #421-#425; specs 2.2.3, 6.1 and 7.1 go in as `test.fixme` against them, each confirmed failing first.
 2. Helpers and open (1.x), then fields and validation (2.x), save (3.x), delete (4.x), leave (1.3, 5.x), overlap (6.x), keyboard and a11y (7.x), then the mobile subset.

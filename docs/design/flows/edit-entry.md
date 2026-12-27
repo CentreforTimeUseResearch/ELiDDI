@@ -24,7 +24,7 @@ The Respondent changes the control on the relevant card(s) and resubmits the for
 ## Enhanced behaviour with JavaScript
 
 - One panel for the whole app ([ADR 0005](../../adr/0005-one-details-panel-in-every-layout.md)); per-Dimension drafts are kept by the panel coordinator so switching Dimension does not lose unsaved edits.
-- Activity picker: combobox with search plus a category grid; multiple-choice Dimensions allow several selections.
+- Activity picker: combobox with search plus a category grid; multiple-choice Dimensions allow several selections. Escape drops what was typed to search and shows the chosen Activity again, so the field never says something else than the Entry holds.
 - Opening another Entry (or an empty slot), starting a new one, changing day, and closing the panel with Escape or the chevron all ask first when the panel has unsaved edits: "You have unsaved changes to this entry." with Save, Discard and Keep editing, in the panel (no browser dialog), Keep editing focused, announced politely. Save is offered only if the entry is complete (otherwise the reason is given as text, an overlap with another Entry included); nothing is lost. Keep editing, or Escape, leaves everything as it was, with focus back where it was. With nothing unsaved nothing is asked. Switching Dimension is not asked about: the draft is kept per Dimension, and a restored draft is protected like any other.
 - Every change sets Diary status back to in-progress.
 

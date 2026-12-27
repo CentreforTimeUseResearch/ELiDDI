@@ -66,7 +66,8 @@ export class ActivityPicker extends TinyBase {
   }
 
   setInputValue(activity) {
-    this.input.value = Array.isArray(activity) ? activity.join(', ') : activity || '';
+    this.chosenText = Array.isArray(activity) ? activity.join(', ') : activity || '';
+    this.input.value = this.chosenText;
   }
 
   assignEventHandlers() {
@@ -142,11 +143,14 @@ export class ActivityPicker extends TinyBase {
     this.input.setAttribute('aria-activedescendant', item.id);
   }
 
-  // On Firefox the input does not get cleared unless wrapped in a
-  // setTimeout - invoked by the keyboard-navigation state machine on Escape
+  // Escape in the field drops what was typed to search and shows the chosen
+  // Activity again (nothing, when none is chosen), so the field never says
+  // something else than the Entry holds (#425). On Firefox the input does not
+  // change unless wrapped in a setTimeout - invoked by the keyboard-navigation
+  // state machine on Escape
   clearInputDeferred() {
     setTimeout(() => {
-      this.input.value = '';
+      this.input.value = this.chosenText ?? '';
     }, 1);
   }
 

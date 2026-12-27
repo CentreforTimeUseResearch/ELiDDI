@@ -103,6 +103,48 @@ describe('ActivityPicker', () => {
     expect(el.textContent).not.toContain('undefined');
   });
 
+  // #425: Escape used to blank the field while the Entry kept its Activity
+  describe('Escape in the field', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('shows the chosen Activity again, after dropping what was typed', () => {
+      const el = createPicker();
+      el.setInputValue('sleeping');
+      el.input.value = 'wal'; // typed to search
+
+      el.clearInputDeferred();
+      vi.advanceTimersByTime(5);
+
+      expect(el.input.value).toBe('sleeping');
+    });
+
+    it('shows the chosen Activities of a multiple-choice Dimension as they were', () => {
+      const el = createPicker();
+      el.setInputValue(['Alone', 'Partner']);
+      el.input.value = '';
+
+      el.clearInputDeferred();
+      vi.advanceTimersByTime(5);
+
+      expect(el.input.value).toBe('Alone, Partner');
+    });
+
+    it('leaves the field empty when nothing is chosen', () => {
+      const el = createPicker();
+      el.input.value = 'wal';
+
+      el.clearInputDeferred();
+      vi.advanceTimersByTime(5);
+
+      expect(el.input.value).toBe('');
+    });
+  });
+
   describe('opening the list', () => {
     // jsdom has no Popover API: only the open check and showPopover are stubbed
     function pickerWithList(open = false) {

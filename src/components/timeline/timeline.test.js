@@ -229,6 +229,32 @@ describe('Timeline panelActions contract', () => {
     expect(openEntry).toHaveBeenCalledWith(entry);
   });
 
+  // #422: the open Entry is selected, for assistive technology and for sight,
+  // and its edge handles show; the mark goes with the handles
+  it('marks the clicked block selected and shows its handles, and unmarks it with them', () => {
+    const el = createTimeline(1); // Secondary activity
+    el.entries = [
+      { id: 7, startOffsetMins: 0, endOffsetMins: 30, activity: 'Reading' },
+      { id: 8, startOffsetMins: 60, endOffsetMins: 90, activity: 'Reading' },
+    ];
+    el.renderEntries();
+    const rect = (id) => el.querySelector(`[data-part="events"] rect[data-id="${id}"]`);
+
+    el.onTimelineClick({ target: { dataset: { id: '7' } } });
+
+    expect(rect(7).getAttribute('aria-current')).toBe('true');
+    expect(rect(7).classList.contains('selected')).toBe(true);
+    expect(rect(8).hasAttribute('aria-current')).toBe(false);
+    expect(el.querySelectorAll('[data-part="drag-handles"] .resize-handle')).toHaveLength(2);
+
+    el.renderEntries(); // a redraw replaces every block: the mark follows
+    expect(rect(7).getAttribute('aria-current')).toBe('true');
+
+    el.resizeController.hideHandles();
+    expect(rect(7).hasAttribute('aria-current')).toBe(false);
+    expect(rect(7).classList.contains('selected')).toBe(false);
+  });
+
   // regression coverage (#144): Number() never returns a non-number, so the
   // old `typeof entry_id !== 'number'` guard could never fire - a stale
   // data-id (entries changed since the last render) or a malformed one fell
@@ -1249,7 +1275,8 @@ describe('Timeline drag lifecycle', () => {
     expect(el.querySelectorAll('[data-part="drag-handles"] .resize-handle')).toHaveLength(0);
   });
 
-  it("dismisses this entry's handles when a later click opens a different entry, even after a completed drag", () => {
+  // (the handles move to the Entry opened: it is the selected one now, #422)
+  it("moves this entry's handles to the different entry a later click opens, even after a completed drag", () => {
     const el = createTimeline(2);
     el.createEntry({ startOffsetMins: 30, endOffsetMins: 90, activity: 'Reading' });
     el.createEntry({ startOffsetMins: 200, endOffsetMins: 230, activity: 'Walking' });
@@ -1275,7 +1302,7 @@ describe('Timeline drag lifecycle', () => {
     rectB.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     el.onTimelineClick({ target: rectB });
 
-    expect(el.activeHandleEntryId).toBeUndefined();
+    expect(el.activeHandleEntryId).toBe(entryB.id);
     expect(openEntry).toHaveBeenCalledWith(
       expect.objectContaining({ id: entryB.id, startOffsetMins: 200 })
     );

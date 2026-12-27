@@ -82,7 +82,9 @@ export class EntryResizeController {
     axis,
     getPxPerMinute,
     crossAxisCenter,
+    onHandledChange = () => {},
   }) {
+    this.onHandledChange = onHandledChange;
     this.svg = svg;
     this.entriesLayer = entriesLayer;
     this.handlesLayer = handlesLayer;
@@ -565,6 +567,7 @@ export class EntryResizeController {
   showHandles(entry) {
     this.activeHandleEntryId = entry.id;
     this.renderHandles(entry);
+    this.onHandledChange(entry.id);
   }
 
   hideHandles() {
@@ -573,6 +576,7 @@ export class EntryResizeController {
     if (this.handlesLayer) {
       this.handlesLayer.innerHTML = '';
     }
+    this.onHandledChange(undefined);
   }
 
   // a press anywhere in the document: handles stay only for a press on their

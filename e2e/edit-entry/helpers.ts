@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { clickAt, chooseFirstActivityAndSave, panel } from '../create-entry/helpers';
 
 export {
+  closeButton,
   EVENING,
   panel,
   saveButton,

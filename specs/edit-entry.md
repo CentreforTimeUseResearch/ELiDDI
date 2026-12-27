@@ -188,3 +188,34 @@ Recorded while exploring the live app. Items marked **bug?** will make the match
 
 1. Findings 1-5 are filed as #421-#425; specs 2.2.3, 6.1 and 7.1 go in as `test.fixme` against them, each confirmed failing first.
 2. Helpers and open (1.x), then fields and validation (2.x), save (3.x), delete (4.x), leave (1.3, 5.x), overlap (6.x), keyboard and a11y (7.x), then the mobile subset.
+
+## Phone layout (explored for #438)
+
+Explored with throwaway Playwright scripts on the `mobile` project (Pixel 7, 412x839, touch, clock at 18:00); the specs are not written yet.
+
+### How it behaves
+
+- **One Timeline at a time.** The vertical `el-timeline` shows the Dimension chosen in a select inside `el-timeline-picker` in the top bar (`el-timeline-picker select`, options "Primary activity" to "Enjoyment"). There is no tab list.
+- **Panel:** a bottom sheet, `el-details-panel.active`, 375 wide and about 610 tall (from y=227 to the foot of the page) once an Entry is open; the same fields and ids as desktop (`#startTime`, `#endTime`, `#duration-*`, `[role=combobox]`, `.btn-save-btn`, `.btn-delete-btn`). Save and Delete are below the fold of the sheet on a short screen and are reached by scrolling the sheet (Save is at y~1232 in page coordinates).
+- **Slots and Entries:** 20px per slot (`slotCentre` as in `e2e/create-entry/touch.spec.ts`). A tap on empty time makes a 30-minute block (create-entry 6.x); a tap inside an Entry opens it (tap, not click, works: `page.touchscreen.tap`). The Entry's button reads `sleeping, 06:00 to 06:30, Primary activity`, 220x60 at 06:00.
+- **Focus after a tap:** on `svg`, the timeline, as on desktop (#421).
+- **Delete:** tap Delete, the question shows with **Keep it** focused; tapping the confirming button removes the Entry, closes the panel, focus on `Add entry at 06:00, Primary activity`. Same as desktop.
+- **Switching Dimension** with the select closes the panel (`activity-input_2` for Location). Back on Primary activity the panel stays closed, the End field inside it still reads 06:50, and tapping the Entry opens it with **06:30**: the edit is lost and nothing was asked (#439). The leave prompt did not appear.
+- **Status message** "New entry 06:00 to 06:30, 30 minutes." (`role=status`) sits over the sheet at y 616-678, across the Duration fields, for about 5 s and is still there on opening an Entry (#440).
+
+### Findings (phone)
+
+9. **bug (#439) Switching Dimension drops an unsaved edit silently**, the flow says the draft is kept per Dimension. (Desktop finding 8 is the same bug.)
+10. **bug (#440) On a phone the status message covers the Duration fields** of the panel.
+
+### Scenarios to build (mobile project)
+
+All in `e2e/edit-entry/phone.spec.ts`, each skipped on desktop, using `finger`-style taps from the create-entry touch specs:
+
+- **P1. A tap opens an Entry with its values** (1.1): tap, panel active, Activity `sleeping`, 06:00-06:30, Delete visible.
+- **P2. Changing the Activity and tapping Save** (3.1): panel closes, name now `washing, dressing, ...`, one Entry.
+- **P3. Delete asks, Keep it is focused; confirming removes only that Entry, focus on the gap slot** (4.1).
+- **P4. Switching Dimension and back keeps the edit** (5.3): `test.fixme` (#439); assert today what is true (the panel closes).
+- **P5. The status message does not cover the Duration fields** (#440): `test.fixme`.
+
+Not explored: tablet widths between the phone and desktop layouts, landscape, the on-screen keyboard raised by the Activity field, an edit made by touch drag of the Entry's edges.

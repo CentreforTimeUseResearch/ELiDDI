@@ -783,6 +783,20 @@ export class BaseTimeline extends TinyBase {
     return this.entryCommands.findNextEntryAfter(afterOffsetMins, this.selectedID);
   }
 
+  // what the times in the panel would overlap, in words, or undefined: the panel
+  // asks as the times change, so Save is off while they do (#423); saveEntry
+  // still checks, as the last line
+  findOverlapMessage({ startOffsetMins, endOffsetMins }) {
+    if (typeof startOffsetMins !== 'number' || typeof endOffsetMins !== 'number') {
+      return undefined;
+    }
+    const conflict = this.entryCommands.findConflict(
+      { startOffsetMins, endOffsetMins },
+      this.selectedID
+    );
+    return conflict ? formatOverlapMessage(conflict) : undefined;
+  }
+
   createEntry(entry) {
     return this.entryCommands.create(entry);
   }

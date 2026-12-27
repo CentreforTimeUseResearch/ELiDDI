@@ -15,8 +15,6 @@ test.describe('an invalid edit', () => {
   test.use({ clockAt: EVENING });
   test.skip(({ isMobile }) => isMobile, 'typing into fields; the phone layout has its own specs');
 
-  const error = (page: import('@playwright/test').Page) => panel(page).locator('.entry-error');
-
   test('an end under 10 minutes after the start is explained and Save waits', async ({
     diaryPage,
   }) => {
@@ -37,7 +35,7 @@ test.describe('an invalid edit', () => {
     await expect(saveButton(diaryPage)).not.toHaveAttribute('aria-disabled', 'true');
   });
 
-  test('an end over the next Entry is refused at Save, naming that Entry', async ({
+  test('an end over the next Entry turns Save off, naming that Entry, until it is corrected (#423)', async ({
     diaryPage,
   }) => {
     await saveEntryAt(diaryPage, '06:00');
@@ -46,14 +44,18 @@ test.describe('an invalid edit', () => {
     const before = await savedEntries(diaryPage);
 
     await editTime(diaryPage, 'end', '07:10');
-    await saveButton(diaryPage).click();
 
-    await expect(error(diaryPage)).toContainText(
-      'This overlaps with your existing "sleeping" entry'
-    );
-    await expect(error(diaryPage)).toContainText('07:00–07:30');
+    await expect(saveButton(diaryPage)).toHaveAttribute('aria-disabled', 'true');
+    const hint = panel(diaryPage).locator('.save-hint');
+    await expect(hint).toContainText('This overlaps with your existing "sleeping" entry');
+    await expect(hint).toContainText('07:00–07:30');
+    await saveButton(diaryPage).click({ force: true });
     await expectPanelTimes(diaryPage, '06:00', '07:10');
     expect(await savedEntries(diaryPage)).toEqual(before);
+
+    await editTime(diaryPage, 'end', '07:00'); // ends where the next one starts: no overlap
+    await expect(saveButton(diaryPage)).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(hint).toBeHidden();
   });
 
   test('an end after now turns Save off, says why, and nothing is stored (#430)', async ({
@@ -76,20 +78,5 @@ test.describe('an invalid edit', () => {
 
     await editTime(diaryPage, 'end', '18:00'); // now itself is fine
     await expect(saveButton(diaryPage)).not.toHaveAttribute('aria-disabled', 'true');
-  });
-
-  // #423: the flow says Save is disabled while a problem shows.
-  test.fixme('an end over the next Entry or after now disables Save (#423)', async ({
-    diaryPage,
-  }) => {
-    await saveEntryAt(diaryPage, '06:00');
-    await saveEntryAt(diaryPage, '07:00');
-    await openEntryAt(diaryPage, '06:10');
-
-    await editTime(diaryPage, 'end', '07:10');
-    await expect(saveButton(diaryPage)).toHaveAttribute('aria-disabled', 'true');
-
-    await editTime(diaryPage, 'end', '18:30');
-    await expect(saveButton(diaryPage)).toHaveAttribute('aria-disabled', 'true');
   });
 });

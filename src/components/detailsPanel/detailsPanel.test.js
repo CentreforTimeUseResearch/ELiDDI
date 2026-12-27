@@ -459,6 +459,56 @@ describe('DetailsPanel', () => {
       });
     });
 
+    // #423: the Timeline says what the times overlap as they change
+    describe('times that overlap another Entry', () => {
+      function mountWith(findOverlapMessage) {
+        const harness = document.createElement('test-harness-detailspanel');
+        const saveEntry = vi.fn();
+        const key = harness.setProps(
+          { findNextEntryAfter: () => undefined, findOverlapMessage, saveEntry },
+          true
+        );
+        const el = document.createElement('el-details-panel');
+        el.setAttribute('key', key);
+        el.setAttribute('dimensionindex', '0');
+        el.setAttribute('heading', 'Heading');
+        el.setAttribute('instruction', 'Instruction');
+        document.body.appendChild(el);
+        return { el, saveEntry };
+      }
+
+      it('turns Save off and gives the Timeline’s message as the reason', () => {
+        const message = 'This overlaps with your existing "walking" entry (07:00–07:30).';
+        const { el, saveEntry } = mountWith(({ endOffsetMins }) =>
+          endOffsetMins > 100 ? message : undefined
+        );
+        el.openNewEntry(60, 90);
+        el.onSetActivityOnSelectedEntry('sleeping');
+        expect(save(el).hasAttribute('aria-disabled')).toBe(false);
+
+        el.setEndTime(120);
+
+        expect(save(el).getAttribute('aria-disabled')).toBe('true');
+        expect(hintText(el)).toBe(message);
+        save(el).click();
+        expect(saveEntry).not.toHaveBeenCalled();
+
+        el.setEndTime(90); // corrected: the reason goes and Save is back
+        expect(save(el).hasAttribute('aria-disabled')).toBe(false);
+        expect(hintText(el)).toBe('');
+      });
+
+      it('is asked with the times the panel holds', () => {
+        const asked = vi.fn();
+        const { el } = mountWith(asked);
+        el.openNewEntry(60, 90);
+
+        expect(asked).toHaveBeenLastCalledWith(
+          expect.objectContaining({ startOffsetMins: 60, endOffsetMins: 90 })
+        );
+      });
+    });
+
     it('does not save when pressed, and takes focus to what needs choosing', () => {
       const { el, saveEntry } = mountPanel();
       el.openNewEntry(60, 90);

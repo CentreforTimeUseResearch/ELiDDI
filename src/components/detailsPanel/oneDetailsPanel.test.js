@@ -393,18 +393,20 @@ describe.each([
         expect(panel().state.id).toBe(1);
       });
 
-      it('Save that is refused (an overlap) shows why, opens nothing, and loses nothing', () => {
+      // #423: the overlap is known as the time is typed, so the edit is
+      // incomplete: Save is not offered, the reason is given, nothing is lost
+      it('does not offer Save for an overlap, says why, opens nothing and loses nothing', () => {
         click(0);
         panel().setEndTime(130); // runs into Entry 1 (120-150)
         click(1);
 
-        button('save').click();
-
+        expect(asking()).toBe(true);
+        expect(
+          button('save').closest('[hidden]') ?? button('save').hasAttribute('hidden')
+        ).toBeTruthy();
+        expect(prompt().textContent).toContain('overlaps');
         expect(stored().find((entry) => entry.id === 0).endOffsetMins).toBe(90);
-        expect(asking()).toBe(false);
         expect(panel().state).toMatchObject({ id: 0, endOffsetMins: 130 });
-        expect(panel().querySelector('.entry-error').hasAttribute('hidden')).toBe(false);
-        expect(panel().querySelector('.entry-error').textContent).toContain('overlaps');
         expect(timelines()[0].selectedID).toBe(0);
       });
 

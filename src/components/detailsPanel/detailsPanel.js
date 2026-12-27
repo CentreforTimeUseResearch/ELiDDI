@@ -141,8 +141,15 @@ export class DetailsPanel extends TinyBase {
       typeof endOffsetMins === 'number' &&
       endOffsetMins - startOffsetMins >= MIN_ENTRY_DURATION_MINS &&
       !this.endsAfterNow() &&
+      !this.overlapMessage() &&
       hasActivity
     );
+  }
+
+  // what the times would overlap on a single-choice Dimension, in words, or
+  // undefined: Save is off while they do, and the reason is shown (#423)
+  overlapMessage() {
+    return this.props?.findOverlapMessage?.(this.state);
   }
 
   // an Entry on today's Diary cannot end after the current time (#430): the
@@ -175,6 +182,10 @@ export class DetailsPanel extends TinyBase {
       endOffsetMins - startOffsetMins < MIN_ENTRY_DURATION_MINS
     ) {
       reasons.push(t('detailsPanel.reason.minDuration', { minutes: MIN_ENTRY_DURATION_MINS }));
+    }
+    const overlap = this.overlapMessage();
+    if (overlap) {
+      reasons.push(overlap);
     }
     if (this.endsAfterNow()) {
       reasons.push(

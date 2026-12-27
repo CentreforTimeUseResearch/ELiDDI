@@ -47,6 +47,7 @@ export class DetailsPanelCoordinator {
           saveEntry: (entry) => this.activeTimeline()?.saveEntry(entry),
           deleteEntry: (id) => this.activeTimeline()?.deleteEntry(id),
           findNextEntryAfter: (offsetMins) => this.activeTimeline()?.findNextEntryAfter(offsetMins),
+          findOverlapMessage: (times) => this.activeTimeline()?.findOverlapMessage(times),
           onNewEntryTimesChanged: (startOffsetMins, endOffsetMins) =>
             this.activeTimeline()?.syncDraftFromPanel(startOffsetMins, endOffsetMins),
         },

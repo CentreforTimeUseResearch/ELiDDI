@@ -71,9 +71,9 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 1. End 5 minutes after the start.
    - expect: the field message, the hint, Save `aria-disabled`; correcting it re-enables Save
 2. End over the next Entry, then Save.
-   - expect: the overlap message in `.entry-error` naming the other Entry, panel open, `savedEntries` unchanged
+   - expect (after #423): Save `aria-disabled` and the overlap message naming the other Entry in the hint (`.save-hint`), panel open, `savedEntries` unchanged; correcting the end brings Save back
 3. End after "now", then Save.
-   - expect: Save `aria-disabled` and the hint "An entry cannot end after the current time, 18:00"; pressing Save stores nothing. (Fixed in #430: before, a future end set directly in the field was saved with no message. The overlap half of the flow's "Save disabled" is still a `test.fixme`, #423.)
+   - expect: Save `aria-disabled` and the hint "An entry cannot end after the current time, 18:00"; pressing Save stores nothing. (Fixed in #430: before, a future end set directly in the field was saved with no message. The overlap half, #423, is fixed too: see 2.2.2.)
 
 ### 3. Saving
 
@@ -177,7 +177,7 @@ Recorded while exploring the live app. Items marked **bug?** will make the match
 
 1. **Fixed (#421) Focus after a pointer-opened edit.** (Was:) Click an Entry and the panel opens with focus still on the timeline (`svg`); Save closes it with focus on the page body. The flow: focus moves into the panel on open, returns to the Entry on close. (The keyboard path puts focus in the Activity field on open. The same pointer fix as #398 was only applied to new blocks.)
 2. **Fixed (#422) No selected state.** (Was:) The Entry's `rect` has no `aria-pressed`, no `aria-current` and no class; no resize handles show after a click-open (they do stay after a Save). The flow: selected state exposed, edge handles on the selected block.
-3. **bug? (#423) Save is not disabled for an overlap or a future end.** Both are caught when Save is pressed (clear messages, nothing stored), and a stale overlap message stays beside a later future-end message. The flow (state 4): inline message and Save disabled.
+3. **Fixed (#423, and #430 for the future end) Save is not disabled for an overlap or a future end.** (Was:) Both are caught when Save is pressed (clear messages, nothing stored), and a stale overlap message stays beside a later future-end message. The flow (state 4): inline message and Save disabled.
 4. **bug? (#424) Overlapping multiple-choice Entries are drawn on top of each other**, not side by side as the flow says; the covered part of the lower one cannot be clicked (keyboard only).
 5. **bug? (#425) Escape in the Activity field blanks the shown text** (`sleeping` became empty) while the Entry is unchanged; Save stays enabled and keeps `sleeping`, so the field and the data disagree. Two Escapes were needed to close the panel (the first closes the list, as designed).
 6. **Flow conflict (fixed in the flow doc, #436):** edit-entry said Enter or Space opens an Entry; keyboard-interaction says Space grabs it, and the app grabs. The edit-entry flow now says Enter.

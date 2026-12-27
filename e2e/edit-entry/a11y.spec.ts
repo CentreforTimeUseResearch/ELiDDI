@@ -44,9 +44,9 @@ test.describe('an Entry opened with the keyboard', () => {
     await expect(panel(diaryPage).locator('[role="combobox"]')).toBeFocused();
     await diaryPage.keyboard.press('Escape'); // closes the Activity list, which is open by default
 
-    // each time field is several tab stops (hours, minutes, picker); keep one per field
+    // each time field is several tab stops, and how many depends on the browser build; keep one per field and stop at Delete
     const order: string[] = [];
-    for (let stop = 0; stop < 12; stop++) {
+    for (let stop = 0; stop < 40 && order.at(-1) !== 'btn-delete-btn'; stop++) {
       const id = await diaryPage.evaluate(() => {
         const active = document.activeElement as HTMLElement;
         return (

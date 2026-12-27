@@ -33,7 +33,7 @@ The no-JS diary is a form the ELiDDI backend serves ([ADR 0010](../../adr/0010-b
 ## Accessibility
 
 - Empty time is exposed as focusable slot buttons (roving tabindex), each labelled with its time, e.g. "Add entry at 09:10, Primary activity".
-- Provisional block is announced via a polite live region, the status bar at the foot of the window (text for everyone, `role=status` for a screen reader): "New entry 09:10 to 09:40, 30 minutes.", again after each adjustment by pointer.
+- Provisional block is announced via a polite live region, the status bar at the foot of the window, or at the top on a phone while the panel is open (text for everyone, `role=status` for a screen reader): "New entry 09:10 to 09:40, 30 minutes.", again after each adjustment by pointer.
 - Focus moves to the panel's Activity field on open, whichever way the block was made; on save or cancel it returns to the new Entry's block (or the originating slot on cancel), where it now starts if the block was moved first. A pointer-made block puts focus in the field without opening the Activity list (a click on the field opens it) and leaves no focus ring behind; a touch leaves focus where it is, so the on-screen keyboard does not rise.
 - The panel is a labelled dialog region; Escape closes it.
 - Escape cancels the new block from wherever focus is, including the timeline after a pointer gesture. In the Activity field with its list open, the first Escape closes the list and the second cancels; with an unsaved change, cancelling asks first (Save, Discard, Keep editing).

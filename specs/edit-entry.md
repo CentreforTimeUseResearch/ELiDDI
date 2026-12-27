@@ -206,7 +206,7 @@ Explored with throwaway Playwright scripts on the `mobile` project (Pixel 7, 412
 ### Findings (phone)
 
 9. ~~Switching Dimension drops an unsaved edit~~ (#439, retracted: it does not; see the note above).
-10. **bug (#440) On a phone the status message covers the Duration fields** of the panel.
+10. **Fixed (#440) On a phone the status message covers the Duration fields** of the panel.
 
 ### Scenarios to build (mobile project)
 
@@ -216,6 +216,6 @@ All in `e2e/edit-entry/phone.spec.ts`, each skipped on desktop, using `finger`-s
 - **P2. Changing the Activity and tapping Save** (3.1): panel closes, name now `washing, dressing, ...`, one Entry.
 - **P3. Delete asks, Keep it is focused; confirming removes only that Entry, focus on the gap slot** (4.1).
 - **P4. Switching Dimension and back keeps the edit** (5.3): a passing spec (the panel closes on the switch, a tap on the Entry brings the edit back).
-- **P5. The status message does not cover the Duration fields** (#440): `test.fixme`.
+- **P5. The status message does not cover the Duration fields** (#440): a passing spec; the message moves to the top while the panel is open.
 
 Not explored: tablet widths between the phone and desktop layouts, landscape, the on-screen keyboard raised by the Activity field, an edit made by touch drag of the Entry's edges.

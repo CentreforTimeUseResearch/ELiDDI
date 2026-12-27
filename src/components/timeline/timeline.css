@@ -172,6 +172,15 @@ el-timeline {
   .keyboard-status {
     bottom: 9.5rem;
   }
+
+  /* with the panel open the strip has grown to a sheet that fills most of the
+     window (its Duration fields would be under the message, #440), so the
+     message moves to the top, under the page header, over the timeline's
+     visible part */
+  body:has(el-details-panel.active) .keyboard-status {
+    top: 6rem;
+    bottom: auto;
+  }
 }
 
 .keyboard-status.is-active {

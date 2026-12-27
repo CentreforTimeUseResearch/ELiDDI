@@ -76,6 +76,22 @@ export class ActivityPicker extends TinyBase {
     this.input.addEventListener('keyup', (evt) => this.gridNavigation.handleKeyUp(evt));
     this.input.addEventListener('keydown', (evt) => this.gridNavigation.handleKeyDown(evt));
     this.input.addEventListener('focus', () => this.handleInputFocus());
+    // a click on a field that already has focus (it was given focus without
+    // the list, or the list was closed with Escape) opens the list
+    this.input.addEventListener('click', () => {
+      if (!this.popoverElement.matches(':popover-open')) {
+        this.showPopover();
+      }
+    });
+  }
+
+  // puts focus in the field; the list opens with it, as when a Respondent
+  // tabs in, unless openList is false (focus moved here for them, over the
+  // block they have just painted, which the list would cover)
+  focusInput({ openList = true } = {}) {
+    this.openListOnFocus = openList;
+    this.input.focus();
+    this.openListOnFocus = true;
   }
 
   handleClickOutside(e) {
@@ -88,7 +104,9 @@ export class ActivityPicker extends TinyBase {
   }
 
   handleInputFocus() {
-    this.showPopover();
+    if (this.openListOnFocus !== false) {
+      this.showPopover();
+    }
     this.props.onFocusCallback?.();
   }
 

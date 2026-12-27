@@ -103,6 +103,67 @@ describe('ActivityPicker', () => {
     expect(el.textContent).not.toContain('undefined');
   });
 
+  describe('opening the list', () => {
+    // jsdom has no Popover API: only the open check and showPopover are stubbed
+    function pickerWithList(open = false) {
+      const el = createPicker();
+      el.props = {}; // the panel's callbacks; none needed here
+      vi.spyOn(el.popoverElement, 'matches').mockImplementation(
+        (selector) => selector === ':popover-open' && open
+      );
+      el.showPopover = vi.fn();
+      return el;
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('opens when the field takes focus', () => {
+      const el = pickerWithList();
+
+      el.focusInput();
+
+      expect(el.showPopover).toHaveBeenCalledOnce();
+    });
+
+    it('stays closed when focus is put in the field without the list', () => {
+      const el = pickerWithList();
+
+      el.focusInput({ openList: false });
+
+      expect(document.activeElement).toBe(el.input);
+      expect(el.showPopover).not.toHaveBeenCalled();
+    });
+
+    it('opens on a click in a field that already has focus', () => {
+      const el = pickerWithList();
+      el.focusInput({ openList: false });
+
+      el.input.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(el.showPopover).toHaveBeenCalledOnce();
+    });
+
+    it('does not try to open a list that is already open on a click', () => {
+      const el = pickerWithList(true);
+
+      el.input.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(el.showPopover).not.toHaveBeenCalled();
+    });
+
+    it('opens when the field takes focus again after it was put there without the list', () => {
+      const el = pickerWithList();
+      el.focusInput({ openList: false });
+      el.input.blur();
+
+      el.input.focus();
+
+      expect(el.showPopover).toHaveBeenCalledOnce();
+    });
+  });
+
   describe('click outside', () => {
     // jsdom has no Popover API, so the popover is reported open by stubbing
     // only that check - the click itself is a real event dispatched on the

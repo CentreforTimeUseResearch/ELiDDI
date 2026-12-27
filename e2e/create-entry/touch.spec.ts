@@ -50,6 +50,8 @@ test.describe('creating an Entry by touch', () => {
     await diaryPage.touchscreen.tap(x, y);
 
     await expectPanelTimes(diaryPage, '06:00', '06:30');
+    // focus stays out of the Activity field: it would raise the on-screen keyboard
+    await expect(panel(diaryPage).locator('[role="combobox"]')).not.toBeFocused();
   });
 
   test('pressing, holding and dragging paints a block, and the Timeline stays put', async ({

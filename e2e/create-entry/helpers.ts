@@ -69,7 +69,12 @@ export async function expectPanelTimes(page: Page, start: string, end: string) {
 
 /** The first activity in the list, and Save: turns the open block into an Entry. */
 export async function chooseFirstActivityAndSave(page: Page) {
-  await panel(page).locator('[role="combobox"]').click();
+  // the list opens by itself when focus lands in the field (after a click that
+  // made a block, or Enter on a slot); clicking the field then would close it
+  const list = panel(page).locator('#activity-picker-popover');
+  if (!(await list.evaluate((element) => element.matches(':popover-open')))) {
+    await panel(page).locator('[role="combobox"]').click();
+  }
   await panel(page).locator('.activity-button').first().click();
   // a multiple-choice Dimension keeps its list open, over Save, until "Done"
   const done = panel(page).getByRole('button', { name: 'Done' });

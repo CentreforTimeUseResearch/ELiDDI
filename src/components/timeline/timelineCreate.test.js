@@ -231,6 +231,44 @@ describe.each(LAYOUTS)('drag to create - $name', (layout) => {
     expect(preview()).toBeNull();
   });
 
+  describe('focus', () => {
+    // the browser's click event carries the kind of pointer; jsdom's does not
+    function clickWith(mins, pointerType) {
+      const event = new MouseEvent('click', { bubbles: true, ...layout.at(mins, el) });
+      Object.assign(event, { pointerType });
+      zone().dispatchEvent(event);
+    }
+
+    it('goes into the panel after a block is dragged with a mouse', () => {
+      mount();
+      el.panelActions.focus = vi.fn();
+
+      drag(60, 90);
+
+      expect(el.panelActions.focus).toHaveBeenCalledOnce();
+      expect(el.panelActions.focus).toHaveBeenCalledWith({ openList: false });
+    });
+
+    it('goes into the panel after a click that no pointer sent (assistive technology)', () => {
+      mount();
+      el.panelActions.focus = vi.fn();
+
+      clickWith(60, '');
+
+      expect(el.panelActions.focus).toHaveBeenCalledOnce();
+    });
+
+    it('stays where it is after a tap, which would raise the on-screen keyboard', () => {
+      mount();
+      el.panelActions.focus = vi.fn();
+
+      clickWith(60, 'touch');
+
+      expect(openNewEntry).toHaveBeenCalledOnce();
+      expect(el.panelActions.focus).not.toHaveBeenCalled();
+    });
+  });
+
   describe('the status bar', () => {
     const said = () => document.querySelector('.keyboard-status')?.textContent;
 
@@ -304,6 +342,23 @@ describe.each(LAYOUTS)('drag to create - $name', (layout) => {
       pressEscape();
 
       expect(el.panelActions.requestClose).not.toHaveBeenCalled();
+    });
+
+    it('does not reach the panel when it cancels a drag, even with focus inside the panel', () => {
+      mount();
+      drag(60, 90);
+      const panel = document.createElement('el-details-panel');
+      const field = document.createElement('input');
+      panel.append(field);
+      document.body.append(panel);
+      const panelSawIt = vi.fn();
+      panel.addEventListener('keydown', panelSawIt);
+      fire('pointerdown', 120);
+      fire('pointermove', 150);
+
+      pressEscape(field);
+
+      expect(panelSawIt).not.toHaveBeenCalled();
     });
 
     it('is spent on cancelling a drag in progress, and does not also close the panel', () => {

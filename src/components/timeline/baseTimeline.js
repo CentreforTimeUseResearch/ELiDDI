@@ -103,6 +103,9 @@ export class BaseTimeline extends TinyBase {
     this.getChildElementReferences();
 
     this.listen(document, 'keydown', (e) => this.onGlobalKeyDown(e));
+    // first, before the panel's own Escape (focus may be in the panel): an
+    // Escape in the middle of a drag is for the drag alone
+    this.listen(document, 'keydown', (e) => this.onEscapeDuringDrag(e), true);
     this.resizeController = this.createResizeController();
     this.registerCleanup(() => this.resizeController.destroy());
     this.createPreview = new CreatePreview({
@@ -219,7 +222,8 @@ export class BaseTimeline extends TinyBase {
       getCurrentDate: () => this.currentDate,
       clientToSvgCoord: (clientX, clientY) => this.clientToSvgCoord(clientX, clientY),
       calculateTheTimeSlotClicked: (coord) => this.calculateTheTimeSlotClicked(coord),
-      onCreate: (span, anchorMins) => this.startNewEntry(span, anchorMins),
+      onCreate: (span, anchorMins, pointerType) =>
+        this.startNewEntry(span, anchorMins, pointerType),
       onPaintStart: () => this.clearDraft(),
       isOnDraft: (e) => this.resizeController.isDraftBodyPress(e),
     });
@@ -336,6 +340,7 @@ export class BaseTimeline extends TinyBase {
     }
     guardUnsavedEdits({ dimensionIndex: this.dimensionIndex }, () => {
       this.createPreview.hide(); // opening an Entry ends any new-Entry block
+      this.keyboard?.clearReturn(); // (Enter arms it again, once this has returned)
       this.selectedID = entry.id;
       this.panelActions.openEntry(entry);
       afterOpen?.();
@@ -378,8 +383,13 @@ export class BaseTimeline extends TinyBase {
 
   // opens the details panel for a new Entry spanning `span`, and keeps a
   // provisional block on the Timeline until the panel closes (saved or not)
-  // anchorMins: the slot the gesture began on, so a limit can be named
-  startNewEntry({ startOffsetMins, endOffsetMins, atLimit }, anchorMins) {
+  // anchorMins: the slot the gesture began on, so a limit can be named.
+  // pointerType: what made it - 'mouse', 'pen' or '' (a click with no pointer
+  // behind it, as assistive technology sends) move focus into the panel, like
+  // Enter on a slot does, and bring it back to the Timeline when the panel
+  // closes; 'touch' does not (it would raise the on-screen keyboard);
+  // undefined is the keyboard path, which looks after focus itself
+  startNewEntry({ startOffsetMins, endOffsetMins, atLimit }, anchorMins, pointerType) {
     if (this.refuseIfViewOnly()) {
       return;
     }
@@ -394,6 +404,10 @@ export class BaseTimeline extends TinyBase {
       this.createPreview.show({ startOffsetMins, endOffsetMins, atLimit });
       this.setDraft({ startOffsetMins, endOffsetMins });
       this.announceNewEntry({ startOffsetMins, endOffsetMins, atLimit }, anchorMins);
+      if (pointerType !== undefined && pointerType !== 'touch') {
+        this.panelActions.focus?.({ openList: false });
+        this.keyboard?.armReturn(startOffsetMins, { pointer: true });
+      }
     });
   }
 
@@ -428,6 +442,7 @@ export class BaseTimeline extends TinyBase {
   // go on adjusting it by pointer while the panel is open
   setDraft({ startOffsetMins, endOffsetMins }) {
     this.draft = { startOffsetMins, endOffsetMins };
+    this.keyboard?.moveReturn(startOffsetMins);
     this.resizeController.showHandles({ id: DRAFT_ENTRY_ID, ...this.draft });
   }
 
@@ -640,6 +655,19 @@ export class BaseTimeline extends TinyBase {
     return this.resizeController.activeHandleEntryId;
   }
 
+  onEscapeDuringDrag(e) {
+    if (
+      e.key !== 'Escape' ||
+      !(this.resizeController.activeDrag || this.createController.activeDrag)
+    ) {
+      return;
+    }
+    this.resizeController.handleGlobalKeyDown(e);
+    this.createController.handleGlobalKeyDown(e);
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
   onGlobalKeyDown(e) {
     // (not `||`: both controllers get to see the key)
     const cancelledDrag = [
@@ -707,7 +735,7 @@ export class BaseTimeline extends TinyBase {
         this.refuseNewEntry(anchorMins);
         return;
       }
-      this.startNewEntry(span, anchorMins);
+      this.startNewEntry(span, anchorMins, e.pointerType ?? '');
     }
   }
 

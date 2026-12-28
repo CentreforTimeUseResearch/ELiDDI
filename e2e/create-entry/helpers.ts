@@ -169,3 +169,26 @@ export async function panelTimes(page: Page) {
     await panel(page).locator('#endTime').inputValue(),
   ];
 }
+
+/**
+ * Touch events as a finger would send them: Playwright's touchscreen can only
+ * tap. `moveTo` moves along y (the vertical Timeline's time axis) in steps.
+ */
+export async function finger(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  const send = (type: string, x = 0, y = 0) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }],
+    });
+  return {
+    down: (x: number, y: number) => send('touchStart', x, y),
+    moveTo: async (x: number, from: number, to: number, steps: number) => {
+      for (let step = 1; step <= steps; step++) {
+        await send('touchMove', x, from + ((to - from) * step) / steps);
+        await page.waitForTimeout(20);
+      }
+    },
+    up: () => send('touchEnd'),
+  };
+}

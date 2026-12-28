@@ -16,7 +16,7 @@ The Respondent drags an Entry block's body to move it in time, or drags one of i
 
 ## Rules (single-choice Dimensions)
 
-- Resize edge: the neighbour that shares the boundary is trimmed or extended to match; a neighbour is never shrunk below 10 minutes and never deleted. If no neighbour touches the edge (a gap), nothing else changes.
+- Resize edge: the neighbour that shares the boundary is trimmed or extended to match; a neighbour is never shrunk below 10 minutes and never deleted. If no neighbour touches the edge (a gap), nothing else changes: the edge can be dragged across the gap, and stops where the next Entry starts (it is not trimmed, because it does not share the boundary).
 - Move: when the block slides over a neighbour, the neighbour is trimmed on the facing side down to 10 minutes; beyond that the move stops. Whole Entries are never swapped, hidden or deleted.
 - Multiple-choice Dimensions: Entries may overlap, so neighbours are not adjusted and only day edges, 10-minute minimum and "now" limit the drag.
 - Past only: nothing may extend past "now" on the current day.
@@ -37,7 +37,7 @@ Not available as a gesture. The Respondent edits the card controls: set the new 
 
 ## Accessibility
 
-- Handles are focusable with names "Start time handle, 12:30" and "End time handle, 13:00".
+- The handles are for the pointer: they are not tab stops. The keyboard moves and resizes an Entry in grab mode (see [keyboard-interaction](keyboard-interaction.md)), where the Entry is the tab stop, so a stray Shift+arrow never changes one. A screen reader user finds the same change in the Entry's name ("Eating, 12:30 to 13:00, Primary activity") and in the grab mode's announcements.
 - Drag progress and limits are announced through a polite live region: "Moved to 12:40 to 13:10. Next entry now starts 13:10."
 - Pointer drag is never the only way: the keyboard grab mode and the panel's time fields both change times.
 - Reduced motion: no animated snapping or lift effect when `prefers-reduced-motion` is set.
@@ -55,4 +55,4 @@ Not available as a gesture. The Respondent edits the card controls: set the new 
 - [ ] Scrolling the timeline by wheel, trackpad or scrollbar mid-drag keeps the dragged time current without moving the pointer.
 - [ ] Touch requires long-press, so scrolling still works.
 - [ ] A press anywhere except the handled Entry, its handles or the details panel hides the handles.
-- [ ] Handles and results are reachable and announced without a pointer.
+- [ ] The keyboard grab mode reaches and announces every change a drag can make, without a pointer.

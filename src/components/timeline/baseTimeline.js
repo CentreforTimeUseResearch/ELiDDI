@@ -10,6 +10,7 @@ import { clampCreateSpan, getNowLimitOffsetMins, limitReason, noRoomReason } fro
 import { newEntryMessage, noRoomMessage } from './createAnnouncement';
 import { endKeyboardStatus } from './keyboardStatus';
 import { EntryCommands, formatOverlapMessage } from './entryCommands';
+import { assignLanes, laneBox } from './entryLanes';
 import { SVGNS, MINUTES_PER_DAY, MIN_ENTRY_DURATION_MINS } from './timelineConstants';
 import { guardUnsavedEdits } from '../../utils/unsavedEdits';
 import { dimension, dimensions } from '../../config/appConfig';
@@ -171,6 +172,7 @@ export class BaseTimeline extends TinyBase {
       axis: this.constructor.axis,
       getPxPerMinute: () => this.getPxPerMinute(),
       crossAxisCenter: this.constructor.crossAxisCenter,
+      getEntryCrossBox: (id) => this.entryCrossBox(id),
       onCommitResize: (entryId, span, neighbourChanges) =>
         this.commitEntryChange(entryId, span, neighbourChanges),
       onHandledChange: () => this.markSelectedEntry(),
@@ -241,6 +243,7 @@ export class BaseTimeline extends TinyBase {
       getEntries: () => this.entries,
       getDimensionName: () => dimension(this.dimensionIndex)?.name ?? '',
       isPanelOpen: () => this.store.getState().uipanel === 'details',
+      getEntryCrossBox: (id) => this.entryCrossBox(id),
       isSingleChoice: () => this.isSingleChoiceDimension,
       getNowLimitMins: () => getNowLimitOffsetMins(this.currentDate),
       isViewOnly: () => this.viewOnly,
@@ -517,9 +520,16 @@ export class BaseTimeline extends TinyBase {
   // replaces every block, and focus on a removed element is lost)
   renderEntries() {
     this.keyboard?.beforeRender();
+    this.lanes = assignLanes(this.entries);
     this.drawEntries();
     this.markSelectedEntry();
     this.keyboard?.afterRender();
+  }
+
+  // where an Entry's block sits across the time axis: its lane, when it
+  // overlaps others on a multiple-choice Dimension (#424), else the whole row
+  entryCrossBox(id) {
+    return laneBox(this.constructor.crossAxisBox, this.lanes?.get(id));
   }
 
   // the selected Entry is the one with its edge handles showing: opened in the

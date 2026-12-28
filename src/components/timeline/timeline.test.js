@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { installSvgTemplates } from '../../testing/svgTemplates';
 import { Timeline } from './timeline';
+import { assignLanes } from './entryLanes';
 import { moveToNewParent, errorsDuring } from '../../testing/domMoves';
 // a Timeline's panelActions are injected by its stack (ADR 0005); mounted
 // on its own here, it gets stub ones
@@ -29,6 +30,51 @@ function createSvgLayer() {
 }
 
 describe('Timeline.renderEntriesInto', () => {
+  // #424: Entries that overlap on a multiple-choice Dimension sit side by side
+  it('puts overlapping Entries in lanes across the column, each with its own label box', () => {
+    const layer = createSvgLayer();
+    const entries = [
+      { id: 1, startOffsetMins: 0, endOffsetMins: 60, activity: ['Alone'] },
+      { id: 2, startOffsetMins: 30, endOffsetMins: 90, activity: ['Partner'] },
+    ];
+
+    renderEntriesInto({
+      layer,
+      entries,
+      dimensionIndex: 3,
+      blockWidth: '220',
+      labelX: 110,
+      labelWidth: 200,
+      lanes: assignLanes(entries),
+    });
+
+    const [first, second] = layer.querySelectorAll('g');
+    const box = (group, selector) =>
+      ['x', 'width'].map((name) => group.querySelector(selector).getAttribute(name));
+    expect(box(first, 'rect')).toEqual(['100', '110']);
+    expect(box(second, 'rect')).toEqual(['210', '110']);
+    expect(box(first, 'foreignObject')).toEqual(['110', '90']);
+    expect(box(second, 'foreignObject')).toEqual(['220', '90']);
+  });
+
+  it('leaves an Entry that overlaps nothing the whole column', () => {
+    const layer = createSvgLayer();
+    const entries = [{ id: 1, startOffsetMins: 0, endOffsetMins: 60, activity: ['Alone'] }];
+
+    renderEntriesInto({
+      layer,
+      entries,
+      dimensionIndex: 3,
+      blockWidth: '220',
+      labelX: 110,
+      labelWidth: 200,
+      lanes: assignLanes(entries),
+    });
+
+    const rect = layer.querySelector('rect');
+    expect([rect.getAttribute('x'), rect.getAttribute('width')]).toEqual(['100', '220']);
+  });
+
   it('renders one <g> per entry with a positioned rect and a labelled foreignObject', () => {
     const layer = createSvgLayer();
     const entries = [{ id: 1, startOffsetMins: 60, endOffsetMins: 90, activity: 'Sleep' }];
@@ -409,6 +455,23 @@ describe('Timeline long-press resize handles', () => {
       ...overrides,
     };
   }
+
+  // #424: an Entry overlapped by another is drawn in a lane, and its handles sit
+  // in the middle of that lane, not the middle of the column
+  it("puts an overlapped entry's handles in the middle of its lane", () => {
+    const first = { id: 1, startOffsetMins: 0, endOffsetMins: 60, activity: ['Alone'] };
+    const second = { id: 2, startOffsetMins: 30, endOffsetMins: 90, activity: ['Partner'] };
+    const el = createTimeline(3, [first, second]); // Who
+    const hitCentre = (entry) => {
+      el.resizeController.showHandles(entry);
+      return Number(
+        el.querySelector('[data-part="drag-handles"] .resize-handle-hit-area').getAttribute('cx')
+      );
+    };
+
+    expect(hitCentre(first)).toBe(155); // lane 0: 100 to 210
+    expect(hitCentre(second)).toBe(265); // lane 1: 210 to 320
+  });
 
   it('reveals a top and bottom handle after holding on an entry past the long-press threshold', () => {
     const entry = { id: 1, startOffsetMins: 60, endOffsetMins: 90, activity: 'Reading' };

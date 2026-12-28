@@ -7,7 +7,13 @@ import {
   entryButton,
   expectPanelTimes,
 } from './helpers';
-import { chooseFirstActivityAndSave, paint, pointAt } from '../create-entry/helpers';
+import {
+  chooseFirstActivityAndSave,
+  closeButton,
+  paint,
+  pointAt,
+  timelineZone,
+} from '../create-entry/helpers';
 
 // docs/design/flows/edit-entry.md: on a multiple-choice Dimension (Who, the
 // fourth) Entries may overlap, and each can be opened.
@@ -54,11 +60,25 @@ test.describe('overlapping Entries on a multiple-choice Dimension', () => {
     await expectPanelTimes(diaryPage, '08:10', '08:50');
   });
 
-  // #424: the flow draws overlapping Entries side by side; they are stacked, so
-  // the covered part of the lower one cannot be clicked.
-  test.fixme('are drawn side by side, so neither covers the other (#424)', async ({
+  test('a click in the overlap opens the Entry in the lane clicked (#424)', async ({
     diaryPage,
   }) => {
+    const { x, y: middle } = await pointAt(diaryPage, '08:20', WHO); // 08:20: both are on
+    const row = (await timelineZone(diaryPage, WHO).boundingBox())!;
+    const lane = (index: number) => row.y + (row.height / 2) * (index + 0.5);
+    expect(middle).toBeCloseTo(row.y + row.height / 2); // the middle is the line between them
+
+    await diaryPage.mouse.click(x, lane(0));
+    await expectPanelTimes(diaryPage, '08:00', '08:30');
+
+    await closeButton(diaryPage).click();
+    await diaryPage.mouse.click(x, lane(1));
+    await expectPanelTimes(diaryPage, '08:10', '08:50');
+  });
+
+  // #424: the flow draws overlapping Entries side by side, each in its own lane,
+  // so neither covers the other
+  test('are drawn side by side, so neither covers the other (#424)', async ({ diaryPage }) => {
     const boxes = await Promise.all(
       [
         ['08:00', '08:30'],
@@ -66,8 +86,13 @@ test.describe('overlapping Entries on a multiple-choice Dimension', () => {
       ].map(([start, end]) => entryButton(diaryPage, start, end).boundingBox())
     );
     const [lower, upper] = boxes.map((box) => box!);
-    const overlapsVertically = lower.y < upper.y + upper.height && upper.y < lower.y + lower.height;
-    const overlapsHorizontally = lower.x < upper.x + upper.width && upper.x < lower.x + lower.width;
-    expect(overlapsVertically && overlapsHorizontally).toBe(false);
+    // how far the two boxes run into each other along each axis (the selected
+    // Entry's outline makes its box a pixel or two bigger, so allow for that)
+    const depth = (startA: number, endA: number, startB: number, endB: number) =>
+      Math.min(endA, endB) - Math.max(startA, startB);
+    const across = depth(lower.y, lower.y + lower.height, upper.y, upper.y + upper.height);
+    const along = depth(lower.x, lower.x + lower.width, upper.x, upper.x + upper.width);
+    expect(along).toBeGreaterThan(0); // they do overlap in time...
+    expect(across).toBeLessThan(3); // ...but not in space
   });
 });

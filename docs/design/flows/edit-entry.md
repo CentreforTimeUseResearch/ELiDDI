@@ -15,7 +15,7 @@ The Respondent clicks or taps an existing Entry block (or presses Enter on it; S
 7. **Cancelled**: Escape closes the panel, and discards unsaved edits only after asking (Keep editing returns to them). ![Cancelled](../screens/edit-entry/07-cancelled.png)
 8. **Validation feedback**: hard rule failures (e.g. primary and secondary Activity equal) block progress at submission; soft rules (e.g. minimum sleep) warn and allow it. ![Validation](../screens/edit-entry/08-validation.png)
 
-Multiple-choice Dimensions: overlapping Entries are drawn side by side within the row or column; each is selectable.
+Multiple-choice Dimensions: overlapping Entries are drawn side by side within the row or column, each in its own lane taking an equal share of it (an Entry that overlaps nothing keeps the whole row or column); each is selectable, and its focus ring, handles and grab outline follow its lane.
 
 ## Baseline behaviour without JavaScript
 

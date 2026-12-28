@@ -172,17 +172,17 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 **File:** `e2e/move-resize/a11y.spec.ts`
 
 1. Move an Entry; resize into a limit.
-   - expect: a `role=status` region says the result and the limit. **Observed: nothing is announced (Finding 1, #452); `test.fixme`.**
+   - expect: a `role=status` region says the result and the limit. **Observed: nothing is announced (Finding 1, #452); two `test.fixme` specs. The only live text during and after a drag is the stale "New entry 06:00 to 06:30, 30 minutes." from creating the Entry (Finding 5).**
 
 #### 8.2. A pointer drag is never the only way (Desktop)
 
 1. The same move by the keyboard grab (Space, arrows, Enter) and by the panel's time fields gives the same stored times.
-   - expect: equal results (the keyboard grab has its own plan: keep this to one move)
+   - expect: equal results (the keyboard grab has its own plan: keep this to one move). **Done: the same Entry on Primary (dragged) and Secondary (grab with Space, three ArrowRight, Enter; or the panel's time fields) ends with the same times.**
 
 ### 9. Cross-cutting
 
-- No console errors across a drag, an Escape and a release.
-- Reduced motion: no lift animation (nothing animated on arming was seen; assert with `prefers-reduced-motion` emulated once the keyboard-grab plan covers motion).
+- No console errors across a drag, an Escape and a release. **Done in `a11y.spec.ts`.**
+- Reduced motion: no lift animation (nothing animated on arming was seen; left unverified, with no spec, until the keyboard-grab plan covers motion).
 - Multiple-choice lanes (#424): the drag moves along the time axis only; checked in 1.4 and 2.1 on Who.
 
 ## Findings

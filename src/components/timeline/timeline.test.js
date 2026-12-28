@@ -577,6 +577,22 @@ describe('Timeline long-press resize handles', () => {
     expect(el.activeHandleEntryId).toBeUndefined();
   });
 
+  // the handles are showing while an Entry is open in the panel (it is selected,
+  // #422), but pulling one must wait for Save or Cancel
+  it('does not start a handle drag while the details panel is open', () => {
+    const entry = { id: 1, startOffsetMins: 0, endOffsetMins: 30, activity: 'Reading' };
+    const el = createTimeline(2, [entry]);
+    el.resizeController.showHandles(entry);
+    const hitArea = el.querySelector('[data-part="drag-handles"] .resize-handle-hit-area');
+    appStore.dispatch({ type: SHOW_PANEL, payload: 'details' });
+
+    el.onEntryPointerDown(pointerDownOn(hitArea, { pointerType: 'mouse', button: 0 }));
+    el.onEntryPointerMove({ target: hitArea, pointerId: 1, clientX: 0, clientY: 60 });
+
+    expect(el.resizeController.session.drag).toBeUndefined();
+    appStore.dispatch({ type: HIDE_PANEL });
+  });
+
   it('swallows the click that follows a fired long-press, so it does not also open the details panel', () => {
     const entry = { id: 1, startOffsetMins: 0, endOffsetMins: 30, activity: 'Reading' };
     const el = createTimeline(2, [entry]);

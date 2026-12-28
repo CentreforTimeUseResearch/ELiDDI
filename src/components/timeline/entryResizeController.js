@@ -4,6 +4,7 @@ import { SVGNS } from './timelineConstants';
 import { LongPressRecognizer } from './longPressRecognizer';
 import { DragSession } from './dragSession';
 import { DRAFT_ENTRY_ID } from './draftSpan';
+import { dragDoneMessage, dragLimitMessage } from './dragAnnouncement';
 
 // Phase 10.6: which SVG attributes carry "position along the timeline axis"
 // vs "fixed cross-axis center" - everything else in this controller already
@@ -84,9 +85,11 @@ export class EntryResizeController {
     crossAxisCenter,
     getEntryCrossBox,
     onHandledChange = () => {},
+    onAnnounce = () => {},
   }) {
     this.getEntryCrossBox = getEntryCrossBox;
     this.onHandledChange = onHandledChange;
+    this.onAnnounce = onAnnounce; // (text) => the words, for a screen reader and the status bar
     this.svg = svg;
     this.entriesLayer = entriesLayer;
     this.handlesLayer = handlesLayer;
@@ -116,7 +119,7 @@ export class EntryResizeController {
       clientToSvgCoord,
       calculateTheTimeSlotClicked,
       onFeedback: (drag) => this.renderDragFeedback(drag),
-      onLimit: (drag) => this.flashLimitCue(drag.entryId),
+      onLimit: (drag) => this.onDragLimit(drag),
       onCommit: (drag, neighbourChanges) => this.onDragCommit(drag, neighbourChanges),
       onCancelled: (drag) => this.cancelDragVisuals(drag),
     });
@@ -376,6 +379,7 @@ export class EntryResizeController {
         return;
       }
     }
+    this.onAnnounce(dragDoneMessage(drag, this.neighboursMoved(drag, neighbourChanges)));
     const updatedEntry = this.onCommitResize(
       drag.entryId,
       { startOffsetMins: drag.currentStart, endOffsetMins: drag.currentEnd },
@@ -412,6 +416,26 @@ export class EntryResizeController {
 
   cancelDrag() {
     this.session.cancel();
+  }
+
+  // a drag has run into a limit: the cue, and the words for it
+  onDragLimit(drag) {
+    this.flashLimitCue(drag.entryId);
+    if (drag.entryId !== DRAFT_ENTRY_ID) {
+      this.onAnnounce(dragLimitMessage(drag));
+    }
+  }
+
+  // the neighbours a committed drag changed, with which boundary moved
+  neighboursMoved(drag, neighbourChanges) {
+    return neighbourChanges.map((change) => {
+      const was = this.findEntry(change.entryId);
+      return {
+        ...change,
+        startMoved: change.startOffsetMins !== was?.startOffsetMins,
+        endMoved: change.endOffsetMins !== was?.endOffsetMins,
+      };
+    });
   }
 
   flashLimitCue(entryId) {

@@ -1071,7 +1071,8 @@ describe('Timeline drag hard limits', () => {
 
     el.remove();
 
-    expect(vi.getTimerCount()).toBe(0);
+    // only the status bar clearing what the limit said remains: it is the page's, not the Timeline's
+    expect(vi.getTimerCount()).toBe(1);
     expect(controller.activeDrag).toBeUndefined();
     expect(commit).not.toHaveBeenCalled();
   });

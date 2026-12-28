@@ -1,5 +1,4 @@
-import { MINUTES_PER_DAY, MIN_ENTRY_DURATION_MINS } from './timelineConstants';
-import { t } from '../../i18n/i18n';
+import { dragLimitReason } from './limitReason';
 import { computeMove } from './moveSpan';
 import { computeResize } from './resizeSpan';
 
@@ -79,27 +78,14 @@ export class GrabSession {
 
   // which limit held the last step back, as a phrase for "Limit reached: ..."
   limitReason(kind, direction) {
-    const { start, end } = this.current;
-    const movesStart = kind === 'move' || kind === 'start';
-    const movesEnd = kind === 'move' || kind === 'end';
-    if (direction < 0 && movesStart && start === 0) {
-      return t('grabSession.limit.startOfDay');
-    }
-    if (direction > 0 && movesEnd && end === MINUTES_PER_DAY) {
-      return t('grabSession.limit.endOfDay');
-    }
-    if (direction > 0 && movesEnd && end === this.nowLimitMins) {
-      return t('grabSession.limit.now');
-    }
-    if (
-      this.neighbours.some(
-        (neighbour) =>
-          neighbour.endOffsetMins - neighbour.startOffsetMins === MIN_ENTRY_DURATION_MINS
-      )
-    ) {
-      return t('grabSession.limit.neighbourMin', { minutes: MIN_ENTRY_DURATION_MINS });
-    }
-    return t('grabSession.limit.entryMin', { minutes: MIN_ENTRY_DURATION_MINS });
+    return dragLimitReason({
+      kind,
+      direction,
+      start: this.current.start,
+      end: this.current.end,
+      nowLimitMins: this.nowLimitMins,
+      neighbours: this.neighbours,
+    });
   }
 
   // the Entries as they stand after the current run

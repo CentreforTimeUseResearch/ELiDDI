@@ -3,6 +3,7 @@ import { computeResize } from './resizeSpan';
 import { getNowLimitOffsetMins } from './createSpan';
 import { computeDraftMove, computeDraftResize, DRAFT_ENTRY_ID } from './draftSpan';
 import { createStackAutoScroller } from './autoScroller';
+import { dragLimitReason } from './limitReason';
 
 // One pointer drag of an Entry, from start to commit or cancel: a handle
 // drag (edge 'start'/'end', the rules are computeResize's) or a move of the
@@ -177,6 +178,21 @@ export class DragSession {
     drag.currentEnd = result.endOffsetMins;
     drag.neighbours = result.neighbours;
     drag.atLimit = result.atLimit;
+    drag.reason = result.atLimit
+      ? dragLimitReason({
+          kind: drag.edge === 'body' ? 'move' : drag.edge,
+          // earlier or later, as the pointer asked: where it is against where the span stopped
+          direction: Math.sign(
+            drag.edge === 'body'
+              ? drag.originalStart + (requested - drag.grabMins) - result.startOffsetMins
+              : requested - (drag.edge === 'end' ? result.endOffsetMins : result.startOffsetMins)
+          ),
+          start: result.startOffsetMins,
+          end: result.endOffsetMins,
+          nowLimitMins: limits.nowLimitMins,
+          neighbours: result.neighbours,
+        })
+      : undefined;
     this.onFeedback(drag);
     // flash once per approach, not on every tick still pressed against the
     // same wall - otherwise holding at a limit reads as a constant strobe

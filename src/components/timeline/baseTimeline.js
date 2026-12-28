@@ -176,6 +176,7 @@ export class BaseTimeline extends TinyBase {
       onCommitResize: (entryId, span, neighbourChanges) =>
         this.commitEntryChange(entryId, span, neighbourChanges),
       onHandledChange: () => this.markSelectedEntry(),
+      onAnnounce: (text) => endKeyboardStatus(text),
     });
   }
 

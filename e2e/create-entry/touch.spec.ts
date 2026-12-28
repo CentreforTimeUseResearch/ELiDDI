@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { EVENING, slotOf, panel, expectPanelTimes } from './helpers';
+import { EVENING, slotOf, panel, expectPanelTimes, finger } from './helpers';
 
 // docs/design/flows/create-entry.md, "Enhanced behaviour": on touch, a short
 // press-and-drag on empty time creates, while a drag that starts as a scroll
@@ -18,26 +18,6 @@ const scrollTop = (page: Page) => scroller(page).evaluate((element) => element.s
 async function slotCentre(page: Page, time: string) {
   const box = (await zone(page).boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + slotOf(time) * SLOT_HEIGHT + SLOT_HEIGHT / 2 };
-}
-
-/** Touch events as a finger would send them: Playwright's touchscreen can only tap. */
-async function finger(page: Page) {
-  const session = await page.context().newCDPSession(page);
-  const send = (type: string, x = 0, y = 0) =>
-    session.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }],
-    });
-  return {
-    down: (x: number, y: number) => send('touchStart', x, y),
-    moveTo: async (x: number, from: number, to: number, steps: number) => {
-      for (let step = 1; step <= steps; step++) {
-        await send('touchMove', x, from + ((to - from) * step) / steps);
-        await page.waitForTimeout(20);
-      }
-    },
-    up: () => send('touchEnd'),
-  };
 }
 
 test.describe('creating an Entry by touch', () => {

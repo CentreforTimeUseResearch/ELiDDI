@@ -123,10 +123,8 @@ test.describe('editing an Entry on a phone', () => {
     await expectPanelTimes(diaryPage, '06:00', '06:50');
   });
 
-  // #440: the "New entry ..." message sits over the sheet's Duration fields.
-  test.fixme('the status message does not cover the Duration fields (#440)', async ({
-    diaryPage,
-  }) => {
+  // #440: the "New entry ..." message used to sit over the sheet's Duration fields.
+  test('the status message does not cover the Duration fields (#440)', async ({ diaryPage }) => {
     await saveEntryByTap(diaryPage, '06:00');
     await tapAt(diaryPage, '06:10');
     const message = diaryPage.getByRole('status').filter({ hasText: 'New entry' });

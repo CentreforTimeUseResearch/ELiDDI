@@ -50,7 +50,7 @@ Native form controls and links are fully keyboard operable: Tab through cards, a
 - **Grab mode**: Space on an Entry picks it up. In it, an arrow along the time axis moves the Entry 10 minutes; Shift+arrow moves its end edge and Alt+Shift+arrow its start edge; PageUp/PageDown use an hour instead of 10 minutes (with the same modifiers); Home/End go to the limit; Enter or Space confirms; Escape cancels. Tab, a click, or the Entry being changed elsewhere also cancels. Resizing is only in grab mode, so a stray Shift+arrow never changes an Entry.
 - Within a run of one kind of key, each step is worked out from where the run began, so moving on and back restores any neighbour that was trimmed. Changing kind (say, from a move to a resize) starts a new run from what the last one left.
 - Nothing is stored until it is confirmed; Escape discards every change, however many kinds were made. Confirming with nothing changed stores nothing and says "No change".
-- The message (mode, keys, each step, limits, result) is **one visible status bar** at the bottom of the window that is also a polite live region, so it is read once and seen once. After a confirm or cancel it stays a few seconds.
+- The message (mode, keys, each step, limits, result) is **one visible status bar** at the bottom of the window (on a phone, above the closed panel strip, and at the top under the header while the panel is open, so it never covers the panel) that is also a polite live region, so it is read once and seen once. After a confirm or cancel it stays a few seconds.
 - Focus never gets lost when blocks re-render: the Entry id (or slot time) is restored after render.
 - Visible focus indicator at least 3:1 contrast and not hidden by overlapping blocks.
 

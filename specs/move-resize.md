@@ -88,7 +88,7 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 
 ### 3. Limits
 
-#### 3.1. Day edges stop the drag (Desktop)
+#### 3.1. Day edges stop the drag (Desktop; the start is covered, the end goes with the scrolling specs)
 
 1. Entry at 04:00: start handle left of the day start; Entry ending at the day end (04:00 next day): end handle right.
    - expect: unchanged
@@ -194,7 +194,8 @@ Recorded while exploring the live app.
 3. **Clarification, added to the flow (#454):** an edge dragged across a gap stops at the next Entry that does not touch it and does not trim it; only a neighbour that shares the boundary is trimmed. This is what "dragging into a gap simply extends into the gap" and the rule list imply; the flow could say it outright.
 4. **Minor:** touch arming shows only the same `selected` style and the handles (#422): there is no separate "lift" and no aria feedback on arming, as the flow's state 2 describes ("lifts visibly and haptic/aria feedback confirms"). Whether that needs to be built is a design question for the flow, not a clear bug.
 5. **Minor:** the status "New entry 06:00 to 06:30, 30 minutes." from making a block still shows for 5 s while the first drag happens (it is stale then).
-6. **Unverified:** the auto-scroll and wheel-mid-drag behaviour for move and resize (create-entry's edge specs cover the same scroller for a new block), the single store notification of a trimmed neighbour, a completed Diary going back to in progress, the Who resize with lanes (#424), reduced motion, tablet widths, a touch drag of a handle.
+6. **bug? (#457) A drag stopped by the start of the day does not say "limit".** The readout reads `04:00` where a neighbour, the minimum or "now" give `<time> · limit`: the pointer is clamped to the day before the limit check, so the request is already inside it. The stored result is right. The end of the day is not checked yet (off screen to the right; with the scrolling specs). `test.fixme` in `limits.spec.ts`.
+7. **Unverified:** the auto-scroll and wheel-mid-drag behaviour for move and resize (create-entry's edge specs cover the same scroller for a new block), the single store notification of a trimmed neighbour, a completed Diary going back to in progress, the Who resize with lanes (#424), reduced motion, tablet widths, a touch drag of a handle.
 
 ## Order of work
 

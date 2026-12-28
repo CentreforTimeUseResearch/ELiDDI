@@ -14,7 +14,7 @@ const SLOT_PX = 20; // one 10-minute slot on the horizontal Timeline
 
 // docs/design/flows/move-resize.md, "Limit reached": the drag stops at the day
 // edges and at "now" on the current day, and says so in text. The end of the
-// day is off screen to the right: it is covered with the scrolling specs. The 10-minute
+// day is off screen to the right: it is covered in scroll.spec.ts. The 10-minute
 // limits (the Entry's own, a neighbour's) are in resize.spec.ts and move.spec.ts.
 test.describe('the limits of a drag', () => {
   test.skip(({ isMobile }) => isMobile, 'a mouse drag; the phone layout drags by touch');

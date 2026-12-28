@@ -88,7 +88,7 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 
 ### 3. Limits
 
-#### 3.1. Day edges stop the drag (Desktop; the start is covered, the end goes with the scrolling specs)
+#### 3.1. Day edges stop the drag (Desktop; the start is in limits.spec.ts, the end in scroll.spec.ts)
 
 1. Entry at 04:00: start handle left of the day start; Entry ending at the day end (04:00 next day): end handle right.
    - expect: unchanged
@@ -196,7 +196,8 @@ Recorded while exploring the live app.
 5. **Minor:** the status "New entry 06:00 to 06:30, 30 minutes." from making a block still shows for 5 s while the first drag happens (it is stale then).
 6. **bug? (#457) A drag stopped by the start of the day does not say "limit".** The readout reads `04:00` where a neighbour, the minimum or "now" give `<time> · limit`: the pointer is clamped to the day before the limit check, so the request is already inside it. The stored result is right. The end of the day is not checked yet (off screen to the right; with the scrolling specs). `test.fixme` in `limits.spec.ts`.
 7. **Fixed in the same PR (#459): a handle drag started with the details panel open.** Found writing 5.2. Since #422 an opened Entry shows its handles, and `startHandleDrag` had no panel-open check (a press on the body did), so the end handle could be pulled while the panel held an unsaved edit: the flow's "the same rule as the handle drags". The handles of the provisional block of a new Entry keep working with the panel open, as the flow says.
-8. **Unverified:** the auto-scroll and wheel-mid-drag behaviour for move and resize (create-entry's edge specs cover the same scroller for a new block), the single store notification of a trimmed neighbour, a completed Diary going back to in progress, the Who resize with lanes (#424), reduced motion, tablet widths, a touch drag of a handle.
+8. **bug? (#462) The end of the day cannot be reached by dragging an edge inside the window.** With the Timelines scrolled as far as they go the 04:00 line is at the right edge of the window, so a pointer inside it is always in the last slot and the end snaps to 03:50 (the readout and the stored time agree). A pointer beyond the window gets 04:00 (`06:00-04:00`, the spec that stands). The panel's "Continue to the end of the day" does it too. `test.fixme` in `scroll.spec.ts`.
+9. **Unverified:** the auto-scroll and wheel-mid-drag behaviour for move and resize (create-entry's edge specs cover the same scroller for a new block), the single store notification of a trimmed neighbour, a completed Diary going back to in progress, the Who resize with lanes (#424), reduced motion, tablet widths, a touch drag of a handle.
 
 ## Order of work
 

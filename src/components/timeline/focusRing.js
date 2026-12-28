@@ -12,7 +12,8 @@ import { SVGNS } from './timelineConstants';
 export class FocusRing {
   layer;
 
-  constructor({ container, axis, getPxPerMinute, crossBox }) {
+  constructor({ container, axis, getPxPerMinute, crossBox, getEntryCrossBox }) {
+    this.getEntryCrossBox = getEntryCrossBox;
     this.container = container;
     this.axis = axis;
     this.getPxPerMinute = getPxPerMinute;
@@ -23,11 +24,13 @@ export class FocusRing {
     return Boolean(this.layer?.firstChild);
   }
 
-  // `stop` is anything with startOffsetMins and endOffsetMins
-  show({ startOffsetMins, endOffsetMins }) {
+  // `stop` is anything with startOffsetMins and endOffsetMins; with an `id`
+  // it is an Entry, and the ring goes round its lane
+  show({ id, startOffsetMins, endOffsetMins }) {
     const layer = this.ensureLayer();
     layer.replaceChildren();
-    const { axis, crossBox } = this;
+    const { axis } = this;
+    const crossBox = (id !== undefined && this.getEntryCrossBox?.(id)) || this.crossBox;
     const pxPerMinute = this.getPxPerMinute();
     const crossSizeAttr = axis.sizeAttr === 'height' ? 'width' : 'height';
     for (const className of ['focus-ring-halo', 'focus-ring-line']) {

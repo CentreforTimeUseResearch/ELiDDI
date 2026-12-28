@@ -2,6 +2,7 @@ import { getCurrentOffsetMins, getCurrentDiaryDateKey } from '../../utils/time';
 import { onHalfMinuteTick } from '../../utils/nowTicker';
 import { BaseTimeline, EMPTY_ENTRIES } from './baseTimeline';
 import { renderEntryBlocks, visibleLength } from './entryBlocks';
+import { laneBox } from './entryLanes';
 import { Y_AXIS } from './entryResizeController';
 import { PX_PER_MINUTE, MINUTES_PER_DAY } from './timelineConstants';
 import './timeline.css';
@@ -81,7 +82,16 @@ export class Timeline extends BaseTimeline {
   // (shadow) layer - they only differ in which entries/layer they draw into
   // and how wide each block is, since the mirror is a narrower strip
   // alongside the full-width entries. Doesn't touch `this`.
-  renderEntriesInto({ layer, entries, dimensionIndex, blockWidth, labelX, labelWidth, decorate }) {
+  renderEntriesInto({
+    layer,
+    entries,
+    dimensionIndex,
+    blockWidth,
+    labelX,
+    labelWidth,
+    lanes,
+    decorate,
+  }) {
     renderEntryBlocks(
       layer,
       entries,
@@ -89,6 +99,16 @@ export class Timeline extends BaseTimeline {
       (entry) => {
         const y = (entry.startOffsetMins || 0) * PX_PER_MINUTE;
         const height = visibleLength((entry.endOffsetMins || 0) * PX_PER_MINUTE - y);
+        const placement = lanes?.get(entry.id);
+        if (placement && placement.laneCount > 1) {
+          // side by side with the Entries it overlaps: the label keeps the
+          // same 10px of padding each side inside its lane
+          const lane = laneBox(Timeline.crossAxisBox, placement);
+          return {
+            block: { x: lane.start, y, width: lane.size, height },
+            label: { x: lane.start + 10, y, width: Math.max(lane.size - 20, 0), height },
+          };
+        }
         return {
           block: { x: '100', y, width: blockWidth, height },
           label: { x: labelX, y, width: labelWidth, height },
@@ -107,6 +127,7 @@ export class Timeline extends BaseTimeline {
       blockWidth: '220',
       labelX: 110,
       labelWidth: 200,
+      lanes: this.lanes,
       decorate: (rect, entry, group) => this.keyboard.decorateEntry(rect, entry, group),
     });
   }

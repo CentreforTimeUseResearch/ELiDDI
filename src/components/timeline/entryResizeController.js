@@ -82,8 +82,10 @@ export class EntryResizeController {
     axis,
     getPxPerMinute,
     crossAxisCenter,
+    getEntryCrossBox,
     onHandledChange = () => {},
   }) {
+    this.getEntryCrossBox = getEntryCrossBox;
     this.onHandledChange = onHandledChange;
     this.svg = svg;
     this.entriesLayer = entriesLayer;
@@ -639,7 +641,15 @@ export class EntryResizeController {
     );
   }
 
+  // where across the time axis an Entry's handles sit: the middle of its lane
+  // (the provisional block has no lane: the middle of the row)
+  crossCenterFor(entryId) {
+    const box = entryId === DRAFT_ENTRY_ID ? undefined : this.getEntryCrossBox?.(entryId);
+    return box ? box.start + box.size / 2 : this.crossAxisCenter;
+  }
+
   createHandle({ edge, position, entryId, showReadout, offsetMins }) {
+    const crossCenter = this.crossCenterFor(entryId);
     const group = document.createElementNS(SVGNS, 'g');
     group.setAttribute('class', 'resize-handle');
     group.setAttribute('data-handle-edge', edge);
@@ -647,20 +657,20 @@ export class EntryResizeController {
 
     const hitArea = document.createElementNS(SVGNS, 'circle');
     hitArea.setAttributeNS(null, this.axis.positionCoordAttr, position);
-    hitArea.setAttributeNS(null, this.axis.crossCoordAttr, this.crossAxisCenter);
+    hitArea.setAttributeNS(null, this.axis.crossCoordAttr, crossCenter);
     hitArea.setAttributeNS(null, 'r', HANDLE_HIT_RADIUS);
     hitArea.setAttribute('class', 'resize-handle-hit-area');
     group.appendChild(hitArea);
 
     const grip = document.createElementNS(SVGNS, 'circle');
     grip.setAttributeNS(null, this.axis.positionCoordAttr, position);
-    grip.setAttributeNS(null, this.axis.crossCoordAttr, this.crossAxisCenter);
+    grip.setAttributeNS(null, this.axis.crossCoordAttr, crossCenter);
     grip.setAttributeNS(null, 'r', HANDLE_GRIP_RADIUS);
     grip.setAttribute('class', 'resize-handle-grip');
     group.appendChild(grip);
 
     if (showReadout) {
-      const readout = this.createReadout(this.crossAxisCenter);
+      const readout = this.createReadout(crossCenter);
       readout.setAttributeNS(null, this.axis.positionAttr, position);
       readout.textContent = formatOffsetAsClockTime(offsetMins);
       group.appendChild(readout);

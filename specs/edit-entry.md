@@ -151,7 +151,7 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 
 1. On Who: save 08:00-08:30, paint 08:40 leftwards to 08:10 (press on free time, drag across), choose and Done, Save.
    - expect: two Entries (`08:00 to 08:30`, `08:10 to 08:50`), both openable by keyboard and by a click on the part not covered by the other
-2. Flow says they are "drawn side by side"; **observed: drawn on top of each other (Finding 4)**; `test.fixme` for side by side and for a click in the overlap opening the lower one.
+2. Drawn side by side, each in a lane (Finding 4, fixed): a spec that the two boxes do not overlap across the row, and one that a click in each lane, in the overlap, opens that lane's Entry; on the phone the same in the column (seeded state).
 
 ### 7. Keyboard and screen reader
 
@@ -178,7 +178,7 @@ Recorded while exploring the live app. Items marked **bug?** will make the match
 1. **Fixed (#421) Focus after a pointer-opened edit.** (Was:) Click an Entry and the panel opens with focus still on the timeline (`svg`); Save closes it with focus on the page body. The flow: focus moves into the panel on open, returns to the Entry on close. (The keyboard path puts focus in the Activity field on open. The same pointer fix as #398 was only applied to new blocks.)
 2. **Fixed (#422) No selected state.** (Was:) The Entry's `rect` has no `aria-pressed`, no `aria-current` and no class; no resize handles show after a click-open (they do stay after a Save). The flow: selected state exposed, edge handles on the selected block.
 3. **Fixed (#423, and #430 for the future end) Save is not disabled for an overlap or a future end.** (Was:) Both are caught when Save is pressed (clear messages, nothing stored), and a stale overlap message stays beside a later future-end message. The flow (state 4): inline message and Save disabled.
-4. **bug? (#424) Overlapping multiple-choice Entries are drawn on top of each other**, not side by side as the flow says; the covered part of the lower one cannot be clicked (keyboard only).
+4. **Fixed (#424) Overlapping multiple-choice Entries are drawn on top of each other**, not side by side as the flow says; the covered part of the lower one cannot be clicked (keyboard only).
 5. **Fixed (#425) Escape in the Activity field blanks the shown text** (it now restores the chosen Activity; the case I saw, Enter then Escape with nothing typed, no longer blanked on main by the time of the fix, but typed search text did) (`sleeping` became empty) while the Entry is unchanged; Save stays enabled and keeps `sleeping`, so the field and the data disagree. Two Escapes were needed to close the panel (the first closes the list, as designed).
 6. **Flow conflict (fixed in the flow doc, #436):** edit-entry said Enter or Space opens an Entry; keyboard-interaction says Space grabs it, and the app grabs. The edit-entry flow now says Enter.
 7. **Minor:** the hover tooltip (`title` on the label) shows the Activity only; the flow says Activity, start and end.

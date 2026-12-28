@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { installSvgTemplates } from '../../testing/svgTemplates';
 import { HorizontalTimeline } from './horizontalTimeline';
+import { assignLanes } from '../timeline/entryLanes';
 import { moveToNewParent, errorsDuring } from '../../testing/domMoves';
 import { TinyBase } from '../base';
 import { appStore } from '../../store/appStore';
@@ -29,6 +30,28 @@ function createSvgLayer() {
 }
 
 describe('HorizontalTimeline.renderEntriesInto', () => {
+  // #424: Entries that overlap on a multiple-choice Dimension sit side by side
+  it('puts overlapping Entries in lanes across the row, and a lone one in the whole row', () => {
+    const layer = createSvgLayer();
+    const entries = [
+      { id: 1, startOffsetMins: 0, endOffsetMins: 60, activity: ['Alone'] },
+      { id: 2, startOffsetMins: 30, endOffsetMins: 90, activity: ['Partner'] },
+      { id: 3, startOffsetMins: 200, endOffsetMins: 230, activity: ['Alone'] },
+    ];
+
+    renderEntriesInto({ layer, entries, dimensionIndex: 3, lanes: assignLanes(entries) });
+
+    const box = (id) => {
+      const rect = layer.querySelector(`rect[data-id="${id}"]`);
+      return [rect.getAttribute('y'), rect.getAttribute('height')];
+    };
+    expect(box(1)).toEqual(['0', '30']);
+    expect(box(2)).toEqual(['30', '30']);
+    expect(box(3)).toEqual(['0', '60']);
+    const label = layer.querySelectorAll('foreignObject')[1];
+    expect([label.getAttribute('y'), label.getAttribute('height')]).toEqual(['30', '30']);
+  });
+
   it('renders one <g> per entry with an x/width-positioned rect and a labelled foreignObject', () => {
     const layer = createSvgLayer();
     const entries = [{ id: 1, startOffsetMins: 60, endOffsetMins: 90, activity: 'Sleep' }];

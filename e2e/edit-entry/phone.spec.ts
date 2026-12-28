@@ -140,4 +140,47 @@ test.describe('editing an Entry on a phone', () => {
     );
     expect(covers).toEqual([false, false]);
   });
+
+  // #424: on a multiple-choice Dimension overlapping Entries sit side by side in
+  // the column, each in its own lane, and a tap in each opens that Entry. They
+  // are seeded straight into storage: making an overlap by touch is not what is
+  // under test here
+  test('overlapping Entries sit side by side in the column and each opens by tap (#424)', async ({
+    diaryPage,
+  }) => {
+    await diaryPage.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('state')!);
+      const diary = stored.state.diaries[stored.state.currentDate] ?? {
+        timelines: [[], [], [], [], [], []],
+        status: 0,
+      };
+      diary.timelines[3] = [
+        { id: 0, startOffsetMins: 240, endOffsetMins: 270, activity: ['Alone'] },
+        { id: 1, startOffsetMins: 250, endOffsetMins: 290, activity: ['Alone'] },
+      ];
+      stored.state.diaries[stored.state.currentDate] = diary;
+      localStorage.setItem('state', JSON.stringify(stored));
+    });
+    await diaryPage.reload();
+    await dimensionSelect(diaryPage).selectOption({ label: 'Who' });
+
+    const first = entryButton(diaryPage, '08:00', '08:30');
+    const second = entryButton(diaryPage, '08:10', '08:50');
+    await first.scrollIntoViewIfNeeded(); // 08:00 is below the first screenful
+    const [a, b] = [(await first.boundingBox())!, (await second.boundingBox())!];
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x + 3); // side by side across the column
+    expect(Math.abs(a.width - b.width)).toBeLessThan(3); // equal lanes
+
+    // while both are on (08:10 to 08:30) a tap in each lane opens that lane's Entry
+    const bothOn = b.y + 20; // 10 minutes into the second, inside the first
+    await diaryPage.touchscreen.tap(a.x + a.width / 2, bothOn);
+    await expectPanelTimes(diaryPage, '08:00', '08:30');
+
+    await panel(diaryPage).locator('[data-openCloseButton]').tap(); // nothing edited: no question
+    await expect(panel(diaryPage)).not.toHaveClass(/active/);
+    await sheetSettled(diaryPage);
+    const again = (await second.boundingBox())!;
+    await diaryPage.touchscreen.tap(again.x + again.width / 2, again.y + 20);
+    await expectPanelTimes(diaryPage, '08:10', '08:50');
+  });
 });

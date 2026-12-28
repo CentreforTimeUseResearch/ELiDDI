@@ -47,6 +47,7 @@ export class TimelineKeyboard {
     axis,
     getPxPerMinute,
     crossBox,
+    getEntryCrossBox,
     getEntries,
     getDimensionName,
     isPanelOpen,
@@ -78,7 +79,13 @@ export class TimelineKeyboard {
     this.onPreview = onPreview; // draws spans: [{ id, startOffsetMins, endOffsetMins }]
     this.onRestore = onRestore; // redraws everything from what is stored
     this.onCommit = onCommit; // stores the grabbed Entry and the ones that gave way
-    this.ring = new FocusRing({ container: slotContainer, axis, getPxPerMinute, crossBox });
+    this.ring = new FocusRing({
+      container: slotContainer,
+      axis,
+      getPxPerMinute,
+      crossBox,
+      getEntryCrossBox,
+    });
   }
 
   // once the host's SVG is in place: names the group and makes the first Tab stop
@@ -506,7 +513,11 @@ export class TimelineKeyboard {
   drawSession() {
     this.onPreview(this.session.previewEntries());
     const grabbed = this.session.current;
-    this.ring.show({ startOffsetMins: grabbed.start, endOffsetMins: grabbed.end });
+    this.ring.show({
+      id: this.session.entryId,
+      startOffsetMins: grabbed.start,
+      endOffsetMins: grabbed.end,
+    });
   }
 
   // "Now 04:50 to 05:30. The next entry now starts at 06:00. Limit reached: ..."

@@ -1,5 +1,6 @@
 import { BaseTimeline } from '../timeline/baseTimeline';
 import { renderEntryBlocks, visibleLength } from '../timeline/entryBlocks';
+import { laneBox } from '../timeline/entryLanes';
 import { X_AXIS } from '../timeline/entryResizeController';
 import { MINUTES_PER_DAY } from '../timeline/timelineConstants';
 import { NATIVE_ZOOM, getEffectivePxPerMinute } from '../horizontalTimelineAxis/zoomConstants';
@@ -102,6 +103,7 @@ export class HorizontalTimeline extends BaseTimeline {
     entries,
     dimensionIndex,
     effectivePxPerMinute = getEffectivePxPerMinute(NATIVE_ZOOM),
+    lanes,
     decorate,
   }) {
     renderEntryBlocks(
@@ -111,7 +113,8 @@ export class HorizontalTimeline extends BaseTimeline {
       (entry) => {
         const x = (entry.startOffsetMins || 0) * effectivePxPerMinute;
         const width = visibleLength((entry.endOffsetMins || 0) * effectivePxPerMinute - x);
-        const box = { x, y: 0, width, height: ROW_HEIGHT };
+        const lane = laneBox(HorizontalTimeline.crossAxisBox, lanes?.get(entry.id));
+        const box = { x, y: lane.start, width, height: lane.size };
         return { block: box, label: box };
       },
       { decorate }
@@ -125,6 +128,7 @@ export class HorizontalTimeline extends BaseTimeline {
       entries: this.entries,
       dimensionIndex: this.dimensionIndex,
       effectivePxPerMinute: this.getPxPerMinute(),
+      lanes: this.lanes,
       decorate: (rect, entry, group) => this.keyboard.decorateEntry(rect, entry, group),
     });
   }

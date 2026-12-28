@@ -348,6 +348,13 @@ export class EntryResizeController {
     if (!entry) {
       return;
     }
+    if (entryId !== DRAFT_ENTRY_ID && this.isPanelOpen()) {
+      // the same rule as for a press on the body: an Entry's handles are showing
+      // while the panel has it open (it is selected), but a typed, unsaved edit
+      // and a live drag are never in flight together. The provisional block's
+      // handles are the exception: the panel is showing that very draft
+      return;
+    }
     this.session.startResize(e, entry, edge);
   }
 

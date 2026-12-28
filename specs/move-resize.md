@@ -113,7 +113,7 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 #### 4.2. Release commits all changes together (Desktop)
 
 1. A resize that trims a neighbour.
-   - expect: both changes are in the store after one release, and nothing between (one store notification, checked by reading storage before and after the release)
+   - expect: nothing is stored while dragging, and after release both changes are. (The persisted write coalesces a burst of dispatches into one, so the single store notification itself is not visible from the browser: it is unit-tested in `timeline.test.js`.)
 
 #### 4.3. A change puts a completed Diary back to in progress (Desktop)
 
@@ -195,7 +195,8 @@ Recorded while exploring the live app.
 4. **Minor:** touch arming shows only the same `selected` style and the handles (#422): there is no separate "lift" and no aria feedback on arming, as the flow's state 2 describes ("lifts visibly and haptic/aria feedback confirms"). Whether that needs to be built is a design question for the flow, not a clear bug.
 5. **Minor:** the status "New entry 06:00 to 06:30, 30 minutes." from making a block still shows for 5 s while the first drag happens (it is stale then).
 6. **bug? (#457) A drag stopped by the start of the day does not say "limit".** The readout reads `04:00` where a neighbour, the minimum or "now" give `<time> · limit`: the pointer is clamped to the day before the limit check, so the request is already inside it. The stored result is right. The end of the day is not checked yet (off screen to the right; with the scrolling specs). `test.fixme` in `limits.spec.ts`.
-7. **Unverified:** the auto-scroll and wheel-mid-drag behaviour for move and resize (create-entry's edge specs cover the same scroller for a new block), the single store notification of a trimmed neighbour, a completed Diary going back to in progress, the Who resize with lanes (#424), reduced motion, tablet widths, a touch drag of a handle.
+7. **Fixed in the same PR (#459): a handle drag started with the details panel open.** Found writing 5.2. Since #422 an opened Entry shows its handles, and `startHandleDrag` had no panel-open check (a press on the body did), so the end handle could be pulled while the panel held an unsaved edit: the flow's "the same rule as the handle drags". The handles of the provisional block of a new Entry keep working with the panel open, as the flow says.
+8. **Unverified:** the auto-scroll and wheel-mid-drag behaviour for move and resize (create-entry's edge specs cover the same scroller for a new block), the single store notification of a trimmed neighbour, a completed Diary going back to in progress, the Who resize with lanes (#424), reduced motion, tablet widths, a touch drag of a handle.
 
 ## Order of work
 

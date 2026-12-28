@@ -11,6 +11,9 @@ export {
   handleCentre,
   finger,
   slotOf,
+  offsetOf,
+  scrollLeft,
+  maxScrollLeft,
 } from '../create-entry/helpers';
 export { saveEntryAt, entryButton } from '../edit-entry/helpers';
 

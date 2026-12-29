@@ -51,6 +51,7 @@ Native form controls and links are fully keyboard operable: Tab through cards, a
 - Within a run of one kind of key, each step is worked out from where the run began, so moving on and back restores any neighbour that was trimmed. Changing kind (say, from a move to a resize) starts a new run from what the last one left.
 - Nothing is stored until it is confirmed; Escape discards every change, however many kinds were made. Confirming with nothing changed stores nothing and says "No change".
 - The message (mode, keys, each step, limits, result) is **one visible status bar** at the bottom of the window (on a phone, above the closed panel strip, and at the top under the header while the panel is open, so it never covers the panel) that is also a polite live region, so it is read once and seen once. After a confirm or cancel it stays a few seconds.
+- **Delete or Backspace** on a focused Entry opens it in the details panel and asks the panel's question ("Delete this entry? This can't be undone."), with Keep it focused: it is the same confirmation as the Delete button, so Escape goes back to the panel, and Delete it removes the Entry and puts focus on the empty slot where it was.
 - Focus never gets lost when blocks re-render: the Entry id (or slot time) is restored after render.
 - Visible focus indicator at least 3:1 contrast and not hidden by overlapping blocks.
 

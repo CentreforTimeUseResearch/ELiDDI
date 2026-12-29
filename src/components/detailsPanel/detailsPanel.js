@@ -75,6 +75,7 @@ export class DetailsPanel extends TinyBase {
       hasUnsavedEdits: () => this.hasUnsavedEdits(),
       reportSaveConflict: (message) => this.showError(message),
       focus: (options) => this.focusActivity(options),
+      askToDelete: () => this.deleteConfirmFlow.begin(), // Delete on a focused Entry: the same question as the Delete button
     });
     // Escape closes the activity list if that is open, else the panel. The
     // capture listener notes whether the list was open before the list's

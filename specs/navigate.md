@@ -114,16 +114,16 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (2026-0
 
 **File:** `e2e/navigate/zoom.spec.ts`
 
-**Done (zoom.spec.ts, 4 specs and 1 `test.fixme`):** each step's announcement; "Zoom 400%, the closest view" with focus on Zoom out; "the whole day is showing" with focus on Zoom in; the level (the day's width) kept across a day change. The centre spec is `test.fixme` for #491, confirmed failing without it (the centre moved 0.036 of the day, about 52 minutes, on one zoom step).
+**Done (zoom.spec.ts, 8 specs):** each step's announcement; "Zoom 400%, the closest view" with focus on Zoom out; "the whole day is showing" with focus on Zoom in; the level (the day's width) kept across a day change; and the centre kept (#491): zooming in, zooming out, seven steps either way without drifting more than two slots, and the window staying at the start of the day when it was there. The centre is the middle of the visible area after the label gutter as a fraction of the day, and a slot is `10 / 1440` of it.
 
 #### 6.1. Announcements, limits and focus
 
 - expect: "Zoom 125%" and so on; at the limits "the closest view" and "the whole day is showing"; the pressed button disables and focus goes to the other.
 
-#### 6.2. The visible centre is kept (fixme #491)
+#### 6.2. The visible centre is kept (#491, fixed)
 
 1. Zoom in three times, scroll, zoom in and out.
-   - expect: the time at the centre of the visible area is the same within a slot. **Observed: the scroll position stays and the centre drifts (0.2889 to 0.2528 to 0.2247 of the day).**
+   - expect: the time at the centre of the visible area is the same within a slot. **Was: the scroll position stayed and the centre drifted (0.2889 to 0.2528 to 0.2247 of the day); fixed.**
 
 #### 6.3. The zoom is kept across a day change
 
@@ -184,7 +184,7 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (2026-0
 
 Recorded while exploring the live app.
 
-1. **bug (#491): zoom does not keep the visible centre.** The flow says it does (state 7 and an acceptance criterion). The scroll position in pixels stays the same through a zoom step, so the centre drifts. `test.fixme` in `zoom.spec.ts`.
+1. **Fixed (#491): zoom did not keep the visible centre.** The flow says it does (state 7 and an acceptance criterion); the scroll position in pixels stayed through a zoom step, so the centre drifted (about 52 minutes a step). `HorizontalTimelineAxis.changeZoom` now reads the scroll position before the dispatch and sets it after, from `scrollToKeepCentre` (`zoomCentre.js`, pure and unit-tested): the centre as a fraction of the day, kept at the new width, never below 0, the browser holding it at the far end. The specs in `zoom.spec.ts` are real.
 2. **Possible, not confirmed: the layout may not re-flow after a live resize.** After `setViewportSize` down to 360 and back up to 1280 in one page, a probe still found the Dimension select showing and no visible tab list, where a fresh load at 1280 has the tab list. The check of visibility was crude (the tab list may simply not report a box), so this is not filed; the specs load a fresh page at each width and the question stays open.
 3. **Unverified:** the sync indicator and badge (server accounts); the phone's date and Dimension controls at the breakpoints; reduced motion; the `fixed` mode and the cut-off date.
 

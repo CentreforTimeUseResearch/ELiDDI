@@ -9,6 +9,7 @@ import { SET_HORIZONTAL_ZOOM } from '../../store/actionTypes';
 import { announce, ensureAnnouncer } from '../../utils/announce';
 import { NATIVE_ZOOM, MAX_ZOOM, ZOOM_STEP, getEffectivePxPerMinute } from './zoomConstants';
 import { renderGridLines } from './gridLines';
+import { scrollToKeepCentre } from './zoomCentre';
 import { onHalfMinuteTick } from '../../utils/nowTicker';
 import { t } from '../../i18n/i18n';
 import './horizontalTimelineAxis.css';
@@ -125,7 +126,23 @@ export class HorizontalTimelineAxis extends TinyBase {
     if (nextZoom === this.zoomLevel) {
       return;
     }
+    // the Timelines are widened (or narrowed) by this dispatch, in the same call; the
+    // scroll position is read before and set after, so the time at the centre of what
+    // is showing stays at the centre
+    const stack = this.parentElement;
+    const scrollLeft = stack?.scrollLeft ?? 0;
+    const widthBefore = MINUTES_PER_DAY * getEffectivePxPerMinute(this.zoomLevel);
     this.store.dispatch({ type: SET_HORIZONTAL_ZOOM, payload: nextZoom });
+    if (stack?.clientWidth) {
+      const gutterPx =
+        parseFloat(getComputedStyle(stack).getPropertyValue('--hz-label-width')) || 0;
+      stack.scrollLeft = scrollToKeepCentre({
+        scrollLeft,
+        visiblePx: stack.clientWidth - gutterPx,
+        widthBefore,
+        widthAfter: MINUTES_PER_DAY * getEffectivePxPerMinute(nextZoom),
+      });
+    }
   }
 
   // "Zoom 125%", and when it can go no further, which way that is

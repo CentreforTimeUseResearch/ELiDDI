@@ -10,6 +10,11 @@ const PORT = 5199;
 // address handed over the way the deploy workflow does (ACTIONS_ENV, SITE_URL).
 // The backend is never started: specs stub its address.
 const NO_JS_PORT = 5198;
+const RESTRICTED_PORT = 5197;
+// A third copy: a study with a weekday/weekend day restriction (navigate.md, "Day
+// restriction"), for e2e/navigate/restricted/. `dev:local` takes the restriction as
+// an option; the port goes to vite after the lone `--`.
+export const RESTRICTED_URL = `http://localhost:${RESTRICTED_PORT}`;
 export const BACKEND_URL = 'http://localhost:5000';
 const studyWithBackend = JSON.parse(readFileSync('config/config.json', 'utf8'));
 studyWithBackend.general.backend_url = BACKEND_URL;
@@ -51,10 +56,21 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
+    {
+      command: `node scripts/dev-local.js --day-restriction weekday_weekend -- --port ${RESTRICTED_PORT} --strictPort`,
+      url: RESTRICTED_URL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
   ],
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: /no-js[\/]/ },
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: /no-js[\/]/ },
+    // the restricted study's specs are written for the desktop layout
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 7'] },
+      testIgnore: [/no-js[/]/, /navigate[/]restricted[/]/],
+    },
     // The progressive-enhancement baseline: the page must work without JavaScript.
     {
       name: 'no-js',

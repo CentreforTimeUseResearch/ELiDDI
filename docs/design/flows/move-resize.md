@@ -33,6 +33,7 @@ Not available as a gesture. The Respondent edits the card controls: set the new 
   - Exception: the provisional block of a new Entry (see [create-entry](create-entry.md), state 6) can be dragged by its handles and body while the panel is open. Its drag changes only the draft's start and end, which the panel shows, so nothing typed is overwritten; no saved Entry is trimmed.
 - Handles stay up while the Respondent presses their own Entry, one of its handles, or the details panel. Any other press (another Entry, empty time, another Timeline, the navbar, the page background) dismisses them, as does Escape.
 - Auto-scroll: on the horizontal timeline, holding a dragging pointer near the left or right edge of the visible timeline area (after the Dimension label gutter) scrolls it that way, faster the closer to the edge, after a short dwell, so a time that is off screen can be reached in one drag. The dragged time keeps updating while it scrolls. Scrolling stops when the pointer leaves the edge zone or the drag ends or is cancelled. Under `prefers-reduced-motion` the speed is lower. Scrolling the timeline by any other means during a drag (wheel, trackpad, scrollbar) also keeps the dragged time current without the pointer moving.
+- The horizontal timeline leaves a little room after the last line of the day, so a pointer can pass the end of the day from inside the window; a pointer past either end of the day is a request the drag refuses, and the readout says it is at a limit.
 - Diary status becomes in-progress on commit.
 
 ## Accessibility

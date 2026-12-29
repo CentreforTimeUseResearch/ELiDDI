@@ -137,7 +137,9 @@ export class DragSession {
     if (!entry) {
       return;
     }
-    const requested = this.calculateTheTimeSlotClicked(svgCoord >= 0 ? svgCoord : 0);
+    // not clamped to the day: a pointer past either end asks for a time the rules
+    // then refuse, which is how the drag knows it is at a limit
+    const requested = this.calculateTheTimeSlotClicked(svgCoord);
     const limits = {
       entries: this.getEntries(),
       singleChoice: this.isSingleChoiceDimension(),

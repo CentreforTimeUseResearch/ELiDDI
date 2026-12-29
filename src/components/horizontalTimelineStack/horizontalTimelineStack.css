@@ -22,6 +22,12 @@ el-horizontal-timeline-stack {
      zoom, so the gutter is not counted as room for the day. */
   --hz-label-width: 168px;
 
+  /* room after the last line of the day (04:00): scrolled as far as it goes, the
+     line would sit exactly at the window's edge and a pointer inside the window
+     could never be past it, so a drag could not reach the end of the day.
+     HorizontalTimelineAxis takes it off the room for the day, like the gutter. */
+  --hz-end-margin: 24px;
+
   /* the details panel is a fixed overlay on the right. While it is open the
      scrollable area gets this much room after the last minute of the day, so
      scrolling to the end brings the end of the timelines out from under the
@@ -31,7 +37,7 @@ el-horizontal-timeline-stack {
   --hz-panel-width: 380px;
   --hz-panel-clearance: calc(var(--hz-panel-width) + var(--space-sm));
   display: grid;
-  grid-template-columns: var(--hz-label-width) max-content;
+  grid-template-columns: var(--hz-label-width) max-content var(--hz-end-margin);
   row-gap: 10px;
   align-content: start;
 

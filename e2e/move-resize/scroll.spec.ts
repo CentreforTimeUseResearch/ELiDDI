@@ -104,9 +104,8 @@ test.describe('scrolling during a move or resize', () => {
     expect((await times(diaryPage))[0]).not.toBe('06:00-06:50');
   });
 
-  // the last line of the day (04:00) sits at the right edge of the window once
-  // the Timelines are scrolled as far as they go, so a pointer has to go beyond the
-  // window to reach it (see the next spec, #462)
+  // the last line of the day (04:00): with the Timelines scrolled as far as they go it
+  // is a little in from the right edge of the window, so a pointer can pass it
   test('an edge held to the end of the day stops there', async ({ diaryPage }) => {
     const from = await handleCentre(diaryPage, 'end');
 
@@ -115,13 +114,14 @@ test.describe('scrolling during a move or resize', () => {
       .poll(() => scrollLeft(diaryPage), { timeout: 15_000 })
       .toBe(await maxScrollLeft(diaryPage));
     await diaryPage.mouse.move(BEYOND_THE_WINDOW, from.y, { steps: 2 });
+    await expect(readout(diaryPage)).toHaveText('04:00 · limit'); // asked to go past it
     await diaryPage.mouse.up();
 
     expect(await times(diaryPage)).toEqual(['06:00-04:00']); // 04:00 the next morning
   });
 
-  // #462: the end of the day cannot be reached by a pointer inside the window
-  test.fixme('an edge held at the right edge of the window reaches the end of the day (#462)', async ({
+  // #462: the end of the day used to need a pointer beyond the window
+  test('an edge held at the right edge of the window reaches the end of the day (#462)', async ({
     diaryPage,
   }) => {
     const from = await handleCentre(diaryPage, 'end');
@@ -130,8 +130,9 @@ test.describe('scrolling during a move or resize', () => {
     await expect
       .poll(() => scrollLeft(diaryPage), { timeout: 15_000 })
       .toBe(await maxScrollLeft(diaryPage));
+    await expect(readout(diaryPage)).toHaveText('04:00'); // there, not asked to go past it
     await diaryPage.mouse.up();
 
-    expect(await times(diaryPage)).toEqual(['06:00-04:00']); // today it is 03:50
+    expect(await times(diaryPage)).toEqual(['06:00-04:00']);
   });
 });

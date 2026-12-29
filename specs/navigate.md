@@ -133,9 +133,13 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (2026-0
 
 #### 7.1. The window and the picker (`window.spec.ts`)
 
+**Done (window.spec.ts, 6 specs), with the harness (the third dev server in `playwright.config.ts` on port 5197, `e2e/navigate/restricted/`, desktop project only):** the dialog lists the three days of the window; a day is chosen with its button and focus returns to the date button; Previous stops at the first day with `aria-disabled` and "There is no earlier day you can open"; Next stops at today with "There is no later day you can open"; at 03:59 on the 17th the window is the 14th to the 16th and at 04:00 it is the 15th to the 17th. **The dialog has no date input under a restriction**, so there is nothing to type a day outside the window into; the refusal of a scripted date is the pure rule's (unit-tested).
+
 - expect: only the three days in the window are listed and reachable; Previous/Next stop with "There is no earlier day you can open" / "later"; 03:59 and 04:00 on the boundary give the day before and the day after.
 
 #### 7.2. Deadline notices (`deadline.spec.ts`)
+
+**Done (deadline.spec.ts, 6 specs):** a day with nothing in it shows no deadline; the first Entry brings the dated notice, said aloud, and the line above the timelines; neither takes focus; dismissing the notice leaves the line; a later day started after dismissing brings the notice back with its own deadline (D+3 at 04:00: the 16th's is Friday the 19th); the date control ("In progress, complete by 04:00 on Friday 19 June") and each started day in the dialog carry the deadline. The notice and line elements are always in the DOM and hidden when not shown, so the specs use `toBeHidden`/`toBeVisible`, and the line checks visibility as well as its text.
 
 - expect: the first Entry shows the dated notice (dismissable, aloud) and the line above the timelines, which dismissing the notice does not remove; none takes focus; a day started later brings the notice back; the dialog and the date control show each started day's deadline.
 

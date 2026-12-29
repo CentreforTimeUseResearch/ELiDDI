@@ -36,8 +36,7 @@ test.describe('the limits of a drag', () => {
       await expect(panel(diaryPage)).not.toHaveClass(/active/);
     });
 
-    // #457: the stop at the start of the day is not said to be a limit
-    test.fixme('say "limit" in the readout when the start of the day holds an edge (#457)', async ({
+    test('say "limit" in the readout when the start of the day holds an edge (#457)', async ({
       diaryPage,
     }) => {
       await saveEntryAt(diaryPage, '04:00');

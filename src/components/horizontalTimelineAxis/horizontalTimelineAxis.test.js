@@ -112,6 +112,13 @@ describe('HorizontalTimelineAxis', () => {
       expect(appStore.getState().horizontalZoomLevel).toBe(1); // unchanged, already at min
     });
 
+    it('keeps the margin after the last line out of the room for the day (#462)', () => {
+      const el = createAxis({ containerWidth: 2960 });
+      el.parentElement.style.setProperty('--hz-end-margin', '80px');
+
+      expect(el.computeMinZoom()).toBe(1); // (2960 - 80) / 2880
+    });
+
     it('clamps a zoom-in step at MAX_ZOOM', () => {
       appStore.dispatch({ type: SET_HORIZONTAL_ZOOM, payload: MAX_ZOOM });
       createAxis();

@@ -111,10 +111,12 @@ export class HorizontalTimelineAxis extends TinyBase {
     if (!stack?.clientWidth) {
       return NATIVE_ZOOM; // no real layout (e.g. a test environment) - a sane fallback
     }
-    // the stack's Dimension label gutter is not room for the day
-    const gutterPx = parseFloat(getComputedStyle(stack).getPropertyValue('--hz-label-width')) || 0;
+    // the stack's Dimension label gutter, and the margin after the last line, are not room for the day
+    const style = getComputedStyle(stack);
+    const gutterPx = parseFloat(style.getPropertyValue('--hz-label-width')) || 0;
+    const endMarginPx = parseFloat(style.getPropertyValue('--hz-end-margin')) || 0;
     const nativeWidthPx = MINUTES_PER_DAY * PX_PER_MINUTE;
-    return Math.min((stack.clientWidth - gutterPx) / nativeWidthPx, MAX_ZOOM);
+    return Math.min((stack.clientWidth - gutterPx - endMarginPx) / nativeWidthPx, MAX_ZOOM);
   }
 
   changeZoom(delta) {

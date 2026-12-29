@@ -78,3 +78,19 @@ export async function seedDiaries(
   );
   await page.reload();
 }
+
+/** A horizontal swipe with one finger along `y`, in steps: a touch on the phone layout. */
+export async function swipe(page: Page, fromX: number, toX: number, y = 400) {
+  const session = await page.context().newCDPSession(page);
+  const send = (type: string, x = 0) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }],
+    });
+  await send('touchStart', fromX);
+  for (let step = 1; step <= 10; step++) {
+    await send('touchMove', fromX + ((toX - fromX) * step) / 10);
+    await page.waitForTimeout(20);
+  }
+  await send('touchEnd');
+}

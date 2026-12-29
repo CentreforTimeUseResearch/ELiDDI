@@ -38,7 +38,7 @@ Not available as a gesture. The Respondent edits the card controls: set the new 
 ## Accessibility
 
 - The handles are for the pointer: they are not tab stops. The keyboard moves and resizes an Entry in grab mode (see [keyboard-interaction](keyboard-interaction.md)), where the Entry is the tab stop, so a stray Shift+arrow never changes one. A screen reader user finds the same change in the Entry's name ("Eating, 12:30 to 13:00, Primary activity") and in the grab mode's announcements.
-- Drag progress and limits are announced through a polite live region: "Moved to 12:40 to 13:10. Next entry now starts 13:10."
+- Drag progress and limits are announced through a polite live region (the status bar the keyboard grab uses): when a limit is reached ("Limit reached: an entry must last at least 10 minutes.") and once on release ("Moved to 12:40 to 13:10. The next entry now starts at 13:10." or "Resized to ..."), not on every pixel.
 - Pointer drag is never the only way: the keyboard grab mode and the panel's time fields both change times.
 - Reduced motion: no animated snapping or lift effect when `prefers-reduced-motion` is set.
 

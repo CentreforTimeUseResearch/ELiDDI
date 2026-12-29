@@ -172,7 +172,7 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 **File:** `e2e/move-resize/a11y.spec.ts`
 
 1. Move an Entry; resize into a limit.
-   - expect: a `role=status` region says the result and the limit. **Observed: nothing is announced (Finding 1, #452); two `test.fixme` specs. The only live text during and after a drag is the stale "New entry 06:00 to 06:30, 30 minutes." from creating the Entry (Finding 5).**
+   - expect: a `role=status` region says the result and the limit. **Was: nothing announced (Finding 1, #452); fixed, and the specs are real (limit with its reason, move, resize with the neighbour that moved). The only live text during and after a drag is the stale "New entry 06:00 to 06:30, 30 minutes." from creating the Entry (Finding 5).**
 
 #### 8.2. A pointer drag is never the only way (Desktop)
 
@@ -189,7 +189,7 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 
 Recorded while exploring the live app.
 
-1. **bug? (#452) Pointer drags are not announced.** The flow: "Drag progress and limits are announced through a polite live region". Only the visible readout changes; no `role=status` text is set while or after a body or edge drag. The keyboard grab (#229) and a new block (#397) are announced.
+1. **Fixed (#452): pointer drags were not announced.** The flow: "Drag progress and limits are announced through a polite live region". Only the visible readout changes; no `role=status` text is set while or after a body or edge drag. The keyboard grab (#229) and a new block (#397) are announced.
 2. **Flow conflict, fixed in the flow (#454): the handles are not focusable.** The flow's Accessibility section says "Handles are focusable with names 'Start time handle, 12:30' and 'End time handle, 13:00'". The app draws them as plain `<g>` elements, no role, label or tab stop. The keyboard design (keyboard-interaction: Entries are the tab stops; resizing only in grab mode so a stray Shift+arrow never changes an Entry) makes focusable handles the wrong design. The move-resize flow should be corrected to say the handles are for the pointer and that the keyboard resizes in grab mode (as for #436's Space correction). Not filed as a bug.
 3. **Clarification, added to the flow (#454):** an edge dragged across a gap stops at the next Entry that does not touch it and does not trim it; only a neighbour that shares the boundary is trimmed. This is what "dragging into a gap simply extends into the gap" and the rule list imply; the flow could say it outright.
 4. **Minor:** touch arming shows only the same `selected` style and the handles (#422): there is no separate "lift" and no aria feedback on arming, as the flow's state 2 describes ("lifts visibly and haptic/aria feedback confirms"). Whether that needs to be built is a design question for the flow, not a clear bug.

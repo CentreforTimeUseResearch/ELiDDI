@@ -86,6 +86,9 @@ export default {
 
   // on-screen feedback while dragging / creating; {text} is a time range
   'timeline.withLimit': '{text} · limit',
+  // said when a pointer move or resize ends (dragAnnouncement.js)
+  'timeline.drag.moved': 'Moved to {range}.',
+  'timeline.drag.resized': 'Resized to {range}.',
   'createPreview.noRoom': 'No room here',
   // spoken (and shown in the status bar) when a new block is made or cannot be
   // (create-entry flow, Accessibility; createAnnouncement.js)

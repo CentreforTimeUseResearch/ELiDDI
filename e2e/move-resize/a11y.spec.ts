@@ -13,23 +13,33 @@ test.describe('moving an Entry without a pointer, and the announcements of a dra
   const statusText = (page: import('@playwright/test').Page) =>
     page.locator('[role="status"], [aria-live="polite"]').allTextContents();
 
-  // #452: only the visible readout changes during and after a drag
-  test.fixme('a move is announced through a live region (#452)', async ({ diaryPage }) => {
+  test('a move is announced through a live region (#452)', async ({ diaryPage }) => {
     await saveEntryAt(diaryPage, '06:00');
 
     await dragBody(diaryPage, '06:10', '06:40');
 
-    expect((await statusText(diaryPage)).join(' ')).toMatch(/06:30.*07:00/);
+    expect((await statusText(diaryPage)).join(' ')).toContain('Moved to 06:30 to 07:00.');
   });
 
-  test.fixme('reaching a limit is announced too (#452)', async ({ diaryPage }) => {
+  test('a resize says which neighbour moved with it (#452)', async ({ diaryPage }) => {
+    await saveEntryAt(diaryPage, '06:30');
+    await saveEntryAt(diaryPage, '06:00'); // touching at 06:30
+
+    await dragEdge(diaryPage, 'end', '06:50');
+
+    expect((await statusText(diaryPage)).join(' ')).toContain(
+      'Resized to 06:00 to 06:50. The next entry now starts at 06:50.'
+    );
+  });
+
+  test('reaching a limit is announced, with its reason (#452)', async ({ diaryPage }) => {
     await saveEntryAt(diaryPage, '06:00');
 
     await dragEdge(diaryPage, 'start', '06:30', { release: false });
     const said = (await statusText(diaryPage)).join(' ');
     await diaryPage.mouse.up();
 
-    expect(said).toMatch(/limit/i);
+    expect(said).toContain('Limit reached: an entry must last at least 10 minutes.');
   });
 
   test.describe('compared with a drag', () => {

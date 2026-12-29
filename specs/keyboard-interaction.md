@@ -59,10 +59,12 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 
 - covered for focus in `edit-entry/a11y.spec.ts`; here only the keyboard path and the two-Escape order (list, then panel).
 
-#### 2.2. Delete or Backspace asks to delete (fixme #475)
+#### 2.2. Delete or Backspace asks to delete (#475, fixed)
 
 1. Focus an Entry, press Delete; repeat with Backspace.
-   - expect: the delete confirmation. **Observed: nothing.**
+   - expect: the delete confirmation. **Was nothing; fixed.**
+2. Then "Delete it" (Shift+Tab, Enter), or Escape, twice.
+   - expect: the Entry gone with focus on its gap; or the Entry kept, the panel closed, focus back on it.
 
 ### 3. Creating from a slot (Desktop)
 
@@ -156,7 +158,7 @@ Recorded while exploring the live app.
 
 1. **Fixed (#473): two Tab stops per Timeline.** The `svg` clips its content (`overflow: hidden`), which makes it a scroll container, and Chrome puts a scroll container in the Tab order before the stop inside it. `TimelineKeyboard.connect` now sets `tabindex="-1"` on it, so the slot or Entry is the one stop. The spec in `roving.spec.ts` walks all six Timelines and is real.
 2. **bug? (#474): Space on a slot does nothing, and Shift + arrow does not extend.** The key map says Space starts a create and Shift + arrows extend it; only Enter makes the default block. A fix could be to build it or to correct the key map; the issue says so. `test.fixme` in `create.spec.ts` if the behaviour is kept as designed.
-3. **bug (#475): Delete and Backspace on an Entry do nothing.** The key map says they ask to delete. `test.fixme` in `entry.spec.ts`.
+3. **Fixed (#475): Delete and Backspace on an Entry did nothing.** They now open the Entry in the panel and ask its delete question with Keep it focused (the panel's `askToDelete` action, `TimelineKeyboard.startDelete`); the flow says so. The specs in `entry.spec.ts` are real.
 4. **Fixed (key map corrected in the first build PR):** Home/End on an **Entry** go to the first/last **slot** of the day (04:00 and 03:50), as on a slot; the key map said first/last Entry. It now says what is built, and `roving.spec.ts` asserts it.
 5. **Known, not filed here:** the Activity combobox keeps `aria-expanded="false"` while its list is open, slot buttons are 20px wide at default zoom (under 24px), and #203 (all in #399).
 6. **Unverified:** a screen reader reading the status bar and the Entry names (only the live region's text is asserted), the focus ring's contrast ratio and that it is not hidden by a neighbour (WCAG 2.4.7/2.4.11; assert presence and bounds, not colour), the phone layout's Up/Down roving, the "Dimension tabs" `role=tab` keyboard model (its own arrow-key behaviour), and reduced-motion.

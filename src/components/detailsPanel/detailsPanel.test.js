@@ -278,6 +278,41 @@ describe('DetailsPanel', () => {
       expect(actions.hasUnsavedEdits()).toBe(true);
     });
 
+    it('can be asked to ask about deleting the open Entry, as its Delete button does (#475)', () => {
+      HTMLElement.prototype.showPopover = vi.fn(); // jsdom has no Popover API
+      let actions;
+      const harness = document.createElement('test-harness-detailspanel');
+      const deleteEntry = vi.fn();
+      const key = harness.setProps(
+        {
+          findNextEntryAfter: () => undefined,
+          saveEntry: vi.fn(),
+          deleteEntry,
+          registerPanelActions: (registered) => {
+            actions = registered;
+          },
+        },
+        true
+      );
+      const el = document.createElement('el-details-panel');
+      el.setAttribute('key', key);
+      el.setAttribute('dimensionindex', '0');
+      document.body.appendChild(el);
+      actions.openEntry({
+        id: 3,
+        startOffsetMins: START,
+        endOffsetMins: END,
+        activity: 'sleeping',
+      });
+
+      actions.askToDelete();
+
+      expect(el.hasAttribute('data-confirming-delete')).toBe(true);
+      expect(document.activeElement).toBe(el.querySelector('.btn-keep-btn'));
+      expect(deleteEntry).not.toHaveBeenCalled(); // asked, not deleted
+      delete HTMLElement.prototype.showPopover;
+    });
+
     it('can be parked and restored, with what it was opened with', () => {
       const { el } = mountPanel();
       el.openEntry({ id: 3, startOffsetMins: START, endOffsetMins: END, activity: 'sleeping' });

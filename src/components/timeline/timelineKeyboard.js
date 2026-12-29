@@ -56,6 +56,7 @@ export class TimelineKeyboard {
     isViewOnly,
     onViewOnly,
     onOpenEntry,
+    onDeleteEntry,
     onCreateAt,
     onShortcut,
     onPreview,
@@ -74,6 +75,7 @@ export class TimelineKeyboard {
     this.isViewOnly = isViewOnly; // the Diary can be looked at but not changed
     this.onViewOnly = onViewOnly; // says so
     this.onOpenEntry = onOpenEntry;
+    this.onDeleteEntry = onDeleteEntry; // asks to delete the Entry
     this.onCreateAt = onCreateAt;
     this.onShortcut = onShortcut; // a shortcut key: 'previous-dimension' ... 'today'
     this.onPreview = onPreview; // draws spans: [{ id, startOffsetMins, endOffsetMins }]
@@ -364,6 +366,13 @@ export class TimelineKeyboard {
           this.startGrab(current);
         }
         return;
+      case 'Delete':
+      case 'Backspace':
+        if (current.type === 'entry') {
+          e.preventDefault(); // Backspace is also the browser's "back" in some
+          this.startDelete(current);
+        }
+        return;
       default:
         return;
     }
@@ -604,6 +613,16 @@ export class TimelineKeyboard {
     // armed only once the panel is open: opening it redraws the Timeline on the
     // way, which must not be mistaken for the panel having closed again
     this.pendingReturn = opened ? { startOffsetMins: stop.startOffsetMins } : undefined;
+  }
+
+  // Delete or Backspace on an Entry: the panel opens on it and asks
+  startDelete(stop) {
+    const entry = this.getEntries().find((entry) => entry.id === stop.id);
+    if (!entry) {
+      return;
+    }
+    this.onDeleteEntry(entry);
+    this.pendingReturn = { startOffsetMins: stop.startOffsetMins };
   }
 
   // --- returning from the panel ------------------------------------------

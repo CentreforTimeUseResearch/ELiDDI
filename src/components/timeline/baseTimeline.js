@@ -250,6 +250,7 @@ export class BaseTimeline extends TinyBase {
       isViewOnly: () => this.viewOnly,
       onViewOnly: () => this.refuseIfViewOnly(),
       onOpenEntry: (entry) => this.openEntryFromKeyboard(entry),
+      onDeleteEntry: (entry) => this.deleteEntryFromKeyboard(entry),
       onCreateAt: (anchorMins) => this.createAtFromKeyboard(anchorMins),
       onShortcut: (shortcut) => this.onShortcut(shortcut),
       // a grab draws its blocks live, as a handle drag does, and stores nothing until confirmed
@@ -334,6 +335,12 @@ export class BaseTimeline extends TinyBase {
   // Enter on an Entry: the same as clicking it, then focus goes into the panel
   openEntryFromKeyboard(entry) {
     this.openEntryGuarded(entry, () => this.panelActions.focus?.());
+  }
+
+  // Delete or Backspace on an Entry: it opens in the panel and the panel asks
+  // "Delete this entry?" with Keep it focused, as its Delete button does
+  deleteEntryFromKeyboard(entry) {
+    this.openEntryGuarded(entry, () => this.panelActions.askToDelete?.());
   }
 
   // opens an Entry in the panel once nothing unsaved would be lost by it (the

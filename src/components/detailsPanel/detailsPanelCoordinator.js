@@ -71,6 +71,7 @@ export class DetailsPanelCoordinator {
       requestClose: () => this.panelActions?.requestClose?.(),
       hasUnsavedEdits: () => this.panelActions?.hasUnsavedEdits?.() ?? false,
       focus: (options) => this.panelActions?.focus?.(options),
+      askToDelete: () => this.panelActions?.askToDelete?.(),
       reportSaveConflict: (message) => this.panelActions?.reportSaveConflict(message),
     };
   }

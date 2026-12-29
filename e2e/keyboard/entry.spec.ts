@@ -47,15 +47,55 @@ test.describe('acting on an Entry from the keyboard', () => {
     expect(await focusedName(diaryPage)).toBe(SLEEPING);
   });
 
-  // #475: nothing handles these keys
+  // #475: Delete and Backspace on a focused Entry ask the question the panel's Delete asks
+  const question = (page: Page) => panel(page).getByRole('group', { name: /Delete this entry/ });
+  const keepButton = (page: Page) => panel(page).locator('.btn-keep-btn');
+  const confirmButton = (page: Page) => panel(page).locator('.btn-confirm-delete-btn');
+
   for (const key of ['Delete', 'Backspace']) {
-    test.fixme(`${key} asks to delete it (#475)`, async ({ diaryPage }) => {
-      const before = await savedEntries(diaryPage);
+    test(
+      key + ' asks to delete it, with "Keep it" focused and nothing deleted yet (#475)',
+      async ({ diaryPage }) => {
+        const before = await savedEntries(diaryPage);
 
-      await diaryPage.keyboard.press(key);
+        await diaryPage.keyboard.press(key);
 
-      await expect(panel(diaryPage).locator('.btn-confirm-delete-btn')).toBeVisible();
-      expect(await savedEntries(diaryPage)).toEqual(before); // asked, not yet deleted
-    });
+        await expect(panel(diaryPage)).toHaveClass(/active/);
+        await expect(question(diaryPage)).toBeVisible();
+        await expect(keepButton(diaryPage)).toBeFocused();
+        expect(await savedEntries(diaryPage)).toEqual(before);
+      }
+    );
   }
+
+  test('"Delete it" removes the Entry and leaves focus on the gap it left (#475)', async ({
+    diaryPage,
+  }) => {
+    await diaryPage.keyboard.press('Delete');
+    await diaryPage.keyboard.press('Shift+Tab'); // "Delete it" comes just before "Keep it"
+    await expect(confirmButton(diaryPage)).toBeFocused();
+
+    await diaryPage.keyboard.press('Enter');
+
+    await expect(panel(diaryPage)).not.toHaveClass(/active/);
+    expect(await savedEntries(diaryPage)).toEqual([]);
+    expect(await focusedName(diaryPage)).toBe('Add entry at 06:00, Primary activity');
+  });
+
+  test('Escape from the question keeps the Entry, and a second Escape closes the panel (#475)', async ({
+    diaryPage,
+  }) => {
+    const before = await savedEntries(diaryPage);
+    await diaryPage.keyboard.press('Delete');
+    await expect(question(diaryPage)).toBeVisible();
+
+    await diaryPage.keyboard.press('Escape');
+    await expect(question(diaryPage)).toBeHidden();
+    await expect(panel(diaryPage)).toHaveClass(/active/);
+
+    await diaryPage.keyboard.press('Escape');
+    await expect(panel(diaryPage)).not.toHaveClass(/active/);
+    expect(await savedEntries(diaryPage)).toEqual(before);
+    expect(await focusedName(diaryPage)).toBe(SLEEPING);
+  });
 });

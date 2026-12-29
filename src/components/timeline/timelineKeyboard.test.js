@@ -87,6 +87,7 @@ describe.each(LAYOUTS)('keyboard access - $name', (layout) => {
     el.panelActions.openEntry = vi.fn(showPanel);
     el.panelActions.openNewEntry = vi.fn(showPanel);
     el.panelActions.focus = vi.fn();
+    el.panelActions.askToDelete = vi.fn();
     return el;
   }
 
@@ -288,6 +289,34 @@ describe.each(LAYOUTS)('keyboard access - $name', (layout) => {
       expect(el.panelActions.openEntry).toHaveBeenCalledOnce();
       expect(el.panelActions.openEntry.mock.calls[0][0]).toMatchObject({ id: 1 });
       expect(el.panelActions.focus).toHaveBeenCalled();
+    });
+
+    it.each(['Delete', 'Backspace'])(
+      'opens an Entry and asks to delete it with %s (#475)',
+      (key) => {
+        mount(LOCATION, [A]);
+        enter();
+        press('PageDown');
+
+        const event = press(key);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(el.panelActions.openEntry).toHaveBeenCalledOnce();
+        expect(el.panelActions.askToDelete).toHaveBeenCalledOnce();
+      }
+    );
+
+    it('does nothing for Delete or Backspace on an empty slot, or with a modifier', () => {
+      mount(LOCATION, [A]);
+      enter();
+
+      press('Delete');
+      press('Backspace');
+      expect(el.panelActions.askToDelete).not.toHaveBeenCalled();
+
+      press('PageDown');
+      press('Delete', { ctrlKey: true });
+      expect(el.panelActions.askToDelete).not.toHaveBeenCalled();
     });
 
     it('makes a 30-minute block from a slot with Enter, and shows it', () => {

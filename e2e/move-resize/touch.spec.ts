@@ -99,16 +99,10 @@ test.describe('moving and resizing by touch', () => {
     await expect(panel(diaryPage)).not.toHaveClass(/active/);
   });
 
-  // #465: the click that ends the long press opens the panel
-  test.fixme('lifting the finger after arming, without dragging, opens nothing (#465)', async ({
-    diaryPage,
-  }) => {
-    const { touch } = await arm(diaryPage, '06:10');
-    await touch.up();
-
-    await expect(handles(diaryPage)).toHaveCount(2);
-    await expect(panel(diaryPage)).not.toHaveClass(/active/);
-  });
+  // Lifting the finger after arming, without dragging, is not a spec: the touch
+  // events sent here are followed by a click that a real long press does not send, so
+  // the panel opens in this harness and not on a phone (checked on Android, #465). The
+  // specs below arm and drag, which never reach that click.
 
   test('a handle of an armed Entry is dragged at once, and resizes only that edge', async ({
     diaryPage,

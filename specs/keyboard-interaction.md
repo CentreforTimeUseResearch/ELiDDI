@@ -115,6 +115,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 
 **File:** `e2e/keyboard/shortcuts.spec.ts`
 
+**Done (shortcuts.spec.ts, 17 specs):** `[` and `]` (next/previous, wrapping at both ends, closing the panel, focus on the new Timeline), `,` `.` `t` (day, same time of day, never a day that has not begun, the same as the Previous day button, and the 04:00 boundary with the clock at 02:00 and at 05:00), not with Ctrl, Alt or Meta or as Shift+`t`, not in the Activity field, not in the panel outside a text field, not while grabbed, and the dialog listing the five. A key that does nothing on today (`.`, `t`) proves nothing about scope, so the modifier specs use keys that would change something (`Ctrl+,`, `Alt+]`, and `Shift+t` after going back a day).
+
 #### 5.1. `[` and `]` change Dimension, wrap, close the panel and take focus to that Timeline
 
 #### 5.2. `,`, `.` and `t` change the day like the buttons, never reach a day that has not begun, and keep focus at the same time of day

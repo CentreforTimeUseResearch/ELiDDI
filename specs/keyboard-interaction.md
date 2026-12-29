@@ -1,0 +1,159 @@
+# ELiDDI Keyboard-Interaction Test Plan
+
+## Application Overview
+
+Source of truth: `docs/design/flows/keyboard-interaction.md` (acceptance criteria). This plan maps each criterion to a spec and records what was seen in the live app (desktop 1280x800 with a keyboard, accounts off, clock fixed). The planner agent was not available, so the app was explored with throwaway Playwright scripts. It builds on the create-entry, edit-entry and move-resize suites (`specs/create-entry.md`, `specs/edit-entry.md`, `specs/move-resize.md`) and their helpers. **Already covered there, not repeated:** creating with Enter on a slot, choosing an Activity and saving without the pointer, focus after Save and after cancel (`create-entry/keyboard.spec.ts`); focus into the panel and back to the Entry (`edit-entry/a11y.spec.ts`); one grab-mode move compared with a drag and with the panel's time fields, and the pointer drag announcements (`move-resize/a11y.spec.ts`); the keyboard shortcuts dialog's name (`dialogs/names.spec.ts`); the no-JS form's keyboard use (`no-js/keyboard.spec.ts`).
+
+Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00), the Primary activity Dimension, today's Diary with Entries made through the UI (`saveEntryAt`), then Escape so no Entry is selected.
+
+### How the UI behaves (selectors and facts)
+
+- **Timeline:** an `svg` with `role=group` and `aria-label` "Primary activity timeline". Its stops are `rect[role=button]` named "sleeping, 06:00 to 06:30, Primary activity" (an Entry) or "Add entry at 04:50, Primary activity" (a slot). Only one is a stop at a time (roving `tabindex=0`); slot buttons are made as they are reached (they do not all exist in the DOM), so reach a slot with keys (`Home`, `PageDown`...) rather than a locator.
+- **Roving:** an Entry is one stop for its whole span. Right/Left on a slot or an Entry go to the next/previous slot or Entry (an Entry then the slot after it). Home and End go to the first slot (04:00) and the last slot (03:50) from a slot **or an Entry** (the key map says first/last Entry for an Entry: Finding 4). PageDown/PageUp move one hour (04:00 to 05:00), stopping at the last slot. Up and Down do nothing on the horizontal Timeline.
+- **Tab stops:** Zoom out, Zoom in, the Dimension tab, then for each Timeline **two** stops: the `svg` group, then the roving button (Finding 1, #473). Tab out of a grab goes to the next stop.
+- **Enter** on a slot makes the default 30-minute block and opens the panel with focus in the Activity field; on an Entry it opens the panel (same focus). Escape closes the Activity list, a second Escape closes the panel and focus is back on the Entry.
+- **Space on a slot does nothing** and Shift + arrow only moves focus (Finding 2, #474). **Delete and Backspace on an Entry do nothing** (Finding 3, #475).
+- **Grab (Space on an Entry):** the status bar (`.keyboard-status`, `role=status`, polite) says "Grabbed sleeping, 06:00 to 06:30. Left and Right arrow keys move it. Shift with an arrow key changes its end; Alt and Shift with an arrow key change its start. Enter to confirm, Escape to cancel." Then each step "Now 06:10 to 06:40." Right moves the Entry 10 minutes, Shift+Right the end, Alt+Shift+Left the start, PageDown an hour, End and Home the limit ("Now 07:30 to 08:20. The next entry now starts at 08:20. Limit reached: the neighbouring entry can't be shorter than 10 minutes." and "Now 04:00 to 04:50. Limit reached: start of the day."). Escape says "Cancelled. sleeping is back at 06:00 to 06:30." Tab (focus leaving) cancels the same way, and the Entry is unchanged. The grab shows the previewed blocks and the focus ring follows the grabbed Entry.
+- **Shortcuts (focus on a Timeline stop, not grabbed):** `]` and `[` go to the next/previous Dimension, wrapping (Primary `[` goes to Enjoyment), close the panel if open, and put focus on the new Dimension's Timeline (an Entry if it has one at that stop, else the 04:00 slot). `,` and `.` go to the previous/next day with focus on the same time of day (the 06:00 Entry became "Add entry at 06:00" on the empty day), `.` on today does nothing, `t` goes to today. Shift+`t`, Ctrl+`.` and Alt+`]` do nothing. In the Activity field, in the panel, and while an Entry is grabbed, none apply.
+- **Focus ring:** a ring follows keyboard focus; the code hides it after a mouse press (`noteInput`), not yet watched in the app (scenario 1.3).
+
+### Harness decisions
+
+1. New `e2e/keyboard/helpers.ts` re-exporting what it needs from the other helpers and adding `focusEntry(page, start, end)`, `reachSlot(page, time)` (Home, then PageDown for the hours, then Right for the tens), `statusText(page)` (the status bar's text) and `focusedName(page)` (the focused element's name).
+2. Seed with the UI (`saveEntryAt`), then Escape. Press keys with `page.keyboard`; assert focus by name and stored times with `savedEntries`/`times`.
+3. Desktop project only for the horizontal Timeline; one phone spec (vertical Timeline with Up/Down) only if cheap, since a phone has no keyboard.
+4. A key after a key: wait for the effect (an `expect` on focus or the status), never a fixed time.
+5. Specs for known bugs go in as `test.fixme` naming the issue, each confirmed failing first.
+
+## Test Scenarios
+
+### 1. Entering and roving (Desktop)
+
+**File:** `e2e/keyboard/roving.spec.ts`
+
+#### 1.1. Each Timeline is a single Tab stop (fixme #473)
+
+1. Tab from the Dimension tab through the page.
+   - expect: one stop per Timeline, on its slot or Entry. **Observed: two (the `svg` group, then the button).**
+
+#### 1.2. Arrows, Home, End, PageUp, PageDown move focus along the Timeline
+
+1. From an Entry: Left, Left, Right, Right, Right.
+   - expect: the slot before, the slot before that, back, the Entry, the slot after it.
+2. Home and End from a slot and from an Entry.
+   - expect: 04:00 and 03:50 slots (Finding 4).
+3. PageDown and PageUp.
+   - expect: one hour at a time; at 03:50 PageDown stays.
+
+#### 1.3. A mouse press hides the ring that the keyboard shows
+
+- expect: the focus ring is present after a key, gone after a click.
+
+### 2. Entry actions (Desktop)
+
+**File:** `e2e/keyboard/entry.spec.ts`
+
+#### 2.1. Enter opens the panel and Escape returns to the Entry
+
+- covered for focus in `edit-entry/a11y.spec.ts`; here only the keyboard path and the two-Escape order (list, then panel).
+
+#### 2.2. Delete or Backspace asks to delete (fixme #475)
+
+1. Focus an Entry, press Delete; repeat with Backspace.
+   - expect: the delete confirmation. **Observed: nothing.**
+
+### 3. Creating from a slot (Desktop)
+
+**File:** `e2e/keyboard/create.spec.ts`
+
+#### 3.1. Space starts a create that Shift + arrows extend (fixme #474)
+
+1. On a slot, Space, then Shift+Right twice.
+   - expect: a 40-minute span shown and announced; Enter makes it. **Observed: nothing happens.**
+
+#### 3.2. Escape cancels a create from the keyboard
+
+- expect: nothing is stored and focus is on the slot.
+
+### 4. Grab mode (Desktop)
+
+**File:** `e2e/keyboard/grab.spec.ts`
+
+#### 4.1. Space picks the Entry up, and says so, with the keys
+
+- expect: the status bar says "Grabbed ...", the keys, and Enter/Escape.
+
+#### 4.2. Each key moves by the amount the flow says
+
+1. Right/Left 10 minutes; Shift end edge; Alt+Shift start edge; PageDown/PageUp one hour (with and without Shift); Home and End to the limit.
+   - expect: the status text after each ("Now ...") and, after Enter, the stored times.
+
+#### 4.3. Limits are the same as for a drag, and said
+
+- expect: neighbour trimmed to 10 minutes with "The next entry now starts at ..." and "Limit reached: ..."; start of the day; "now" on the current day.
+
+#### 4.4. Nothing is stored until Enter; Escape discards every change
+
+1. Move, resize, then Escape.
+   - expect: stored times unchanged, "Cancelled. ... is back at ...".
+
+#### 4.5. Confirming with no change says so, and stores nothing
+
+- expect: "No change. ... stays at ..."
+
+#### 4.6. Tab and a click cancel the grab; the Entry is as it was
+
+#### 4.7. Moving on and back restores a trimmed neighbour (one run), and a change of key starts a new run
+
+- expect: the neighbour back at its stored span after Right then Left; after a move then a resize, Escape restores both.
+
+#### 4.8. Enter and Space both confirm
+
+### 5. Shortcuts (Desktop)
+
+**File:** `e2e/keyboard/shortcuts.spec.ts`
+
+#### 5.1. `[` and `]` change Dimension, wrap, close the panel and take focus to that Timeline
+
+#### 5.2. `,`, `.` and `t` change the day like the buttons, never reach a day that has not begun, and keep focus at the same time of day
+
+#### 5.3. Not with modifiers, not as Shift+`t`
+
+#### 5.4. Not in a text field, the activity list or the panel, and not while grabbed
+
+#### 5.5. The "Keyboard shortcuts" dialog lists every key above
+
+- expect: the dialog (opened from the nav menu, by keyboard) has a line for each shortcut.
+
+### 6. End to end by keyboard (Desktop)
+
+**File:** `e2e/keyboard/journey.spec.ts`
+
+#### 6.1. Create, edit, move, resize and delete an Entry with the keyboard alone
+
+1. Enter on a slot, choose an Activity, Save; Enter, change it, Save; Space, arrows, Enter to move; Space, Shift+arrows, Enter to resize; Enter, the panel's Delete.
+   - expect: the stored Entry at each step; focus never lost (always on an Entry or slot). Delete by key is a separate spec (2.2, #475).
+
+### 7. Cross-cutting
+
+- No console errors across a keyboard session (a grab, a cancel, a shortcut).
+- The vertical Timeline (phone layout) uses Up/Down: one spec on the mobile project, only if it is cheap.
+
+## Findings
+
+Recorded while exploring the live app.
+
+1. **bug (#473): two Tab stops per Timeline.** The `svg` group takes sequential focus (its `tabIndex` is -1, which the app does not set), then the roving button. The flow's criterion is a single stop. `test.fixme` in `roving.spec.ts`.
+2. **bug? (#474): Space on a slot does nothing, and Shift + arrow does not extend.** The key map says Space starts a create and Shift + arrows extend it; only Enter makes the default block. A fix could be to build it or to correct the key map; the issue says so. `test.fixme` in `create.spec.ts` if the behaviour is kept as designed.
+3. **bug (#475): Delete and Backspace on an Entry do nothing.** The key map says they ask to delete. `test.fixme` in `entry.spec.ts`.
+4. **Flow clarification:** Home/End on an **Entry** go to the first/last **slot** of the day (04:00 and 03:50), as on a slot; the key map says first/last Entry. The specs follow what is built; the key map's "On Entry" cell for Home/End should be corrected in the first build PR (or the behaviour changed, a design call).
+5. **Known, not filed here:** the Activity combobox keeps `aria-expanded="false"` while its list is open, slot buttons are 20px wide at default zoom (under 24px), and #203 (all in #399).
+6. **Unverified:** a screen reader reading the status bar and the Entry names (only the live region's text is asserted), the focus ring's contrast ratio and that it is not hidden by a neighbour (WCAG 2.4.7/2.4.11; assert presence and bounds, not colour), the phone layout's Up/Down roving, the "Dimension tabs" `role=tab` keyboard model (its own arrow-key behaviour), and reduced-motion.
+
+## Order of work
+
+1. Helpers and roving (1.x), with the `fixme` for #473 and the key-map correction for finding 4.
+2. Grab mode (4.x).
+3. Shortcuts (5.x).
+4. Entry actions, create and delete (2.x, 3.x), with the `fixme`s for #474 and #475.
+5. The journey and cross-cutting (6.x, 7).

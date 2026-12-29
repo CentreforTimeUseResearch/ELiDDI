@@ -53,6 +53,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 
 **File:** `e2e/keyboard/entry.spec.ts`
 
+**Done (entry.spec.ts, 2 specs and 2 `test.fixme`):** Enter opens the Entry with focus in the Activity field and its times; the first Escape closes the Activity list, the second the panel, and focus is back on the Entry. Delete and Backspace are `test.fixme` for #475, each confirmed failing without it (the delete confirmation never appears).
+
 #### 2.1. Enter opens the panel and Escape returns to the Entry
 
 - covered for focus in `edit-entry/a11y.spec.ts`; here only the keyboard path and the two-Escape order (list, then panel).
@@ -65,6 +67,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 ### 3. Creating from a slot (Desktop)
 
 **File:** `e2e/keyboard/create.spec.ts`
+
+**Done (create.spec.ts, 1 spec and 1 `test.fixme`):** Escape (the list, then the panel) cancels a create from a slot: nothing stored, focus on the slot. Space then Shift+arrow is `test.fixme` for #474, confirmed failing without it (the block starts where focus moved to, 09:20, and is the default length). Its expectation is loose on purpose (starts at 09:00, not the default 30 minutes): how many slots the extension covers is the fix's design choice.
 
 #### 3.1. Space starts a create that Shift + arrows extend (fixme #474)
 

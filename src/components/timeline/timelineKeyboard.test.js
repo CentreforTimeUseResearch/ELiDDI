@@ -120,6 +120,12 @@ describe.each(LAYOUTS)('keyboard access - $name', (layout) => {
       expect(svg.getAttribute('aria-label')).toBe('Location timeline');
     });
 
+    it('is not a Tab stop itself: its slot or Entry is the one stop', () => {
+      mount(LOCATION, [A, B]);
+
+      expect(el.timeLineElement.getAttribute('tabindex')).toBe('-1');
+    });
+
     it('has exactly one Tab stop, at the start of the day', () => {
       mount(LOCATION, [A, B]);
 

@@ -90,6 +90,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (2026-0
 
 **File:** `e2e/navigate/topbar.spec.ts`
 
+**Done (topbar.spec.ts, 14 specs, each on a fresh load):** the burger and the arrows at 360, 629, 630, 1023, 1024, 1199 and 1200 (also the date, the Dimension select, and no sideways scroll); font sizes and one row at 360, 800, 1100 and 1280 (the date and "change" 12px, or 14px from 630 to 1023, so over the 11px floor; the select 16px; the menu links 16px in the bar from 1200 and 20px in the drawer; the burger, date, select and arrows within 20px of one another vertically); the links in the bar from 1200, and the burger opening a menu with its links in reach at 360 and 1100. The 11px and 16px floors and "no second row" are no longer unverified.
+
 #### 4.1. What shows at 360, 629, 630, 1023, 1024, 1199, 1200 (fresh loads)
 
 - expect: the table above; no horizontal scroll at 360; the date and "change" always there.
@@ -98,6 +100,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (2026-0
 ### 5. Switching Dimension
 
 **File:** `e2e/navigate/dimension.spec.ts`
+
+**Done (dimension.spec.ts, 3 desktop specs and 2 phone specs):** the six tabs, one Tab stop and the vertical orientation; Down, Up, End, Home with wrapping, focus following; a click, and the choice kept across a day change; on the phone the select with six options keeping focus, and a swipe moving one Dimension each way without changing the day (the `swipe` helper is in `helpers.ts`).
 
 #### 5.1. Desktop: the tab list keys and the choice kept across days
 
@@ -109,6 +113,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (2026-0
 ### 6. Zoom (Desktop)
 
 **File:** `e2e/navigate/zoom.spec.ts`
+
+**Done (zoom.spec.ts, 4 specs and 1 `test.fixme`):** each step's announcement; "Zoom 400%, the closest view" with focus on Zoom out; "the whole day is showing" with focus on Zoom in; the level (the day's width) kept across a day change. The centre spec is `test.fixme` for #491, confirmed failing without it (the centre moved 0.036 of the day, about 52 minutes, on one zoom step).
 
 #### 6.1. Announcements, limits and focus
 
@@ -168,7 +174,7 @@ Recorded while exploring the live app.
 
 1. **bug (#491): zoom does not keep the visible centre.** The flow says it does (state 7 and an acceptance criterion). The scroll position in pixels stays the same through a zoom step, so the centre drifts. `test.fixme` in `zoom.spec.ts`.
 2. **Possible, not confirmed: the layout may not re-flow after a live resize.** After `setViewportSize` down to 360 and back up to 1280 in one page, a probe still found the Dimension select showing and no visible tab list, where a fresh load at 1280 has the tab list. The check of visibility was crude (the tab list may simply not report a box), so this is not filed; the specs load a fresh page at each width and the question stays open.
-3. **Unverified:** the 16px and 11px text sizes and "no second row" from 360px; the sync indicator and badge (server accounts); the phone's date and Dimension controls at the breakpoints; reduced motion; the `fixed` mode and the cut-off date.
+3. **Unverified:** the sync indicator and badge (server accounts); the phone's date and Dimension controls at the breakpoints; reduced motion; the `fixed` mode and the cut-off date.
 
 ## Order of work
 

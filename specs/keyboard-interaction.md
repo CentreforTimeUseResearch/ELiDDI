@@ -12,7 +12,7 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 - **Roving:** an Entry is one stop for its whole span. Right/Left on a slot or an Entry go to the next/previous slot or Entry (an Entry then the slot after it). Home and End go to the first slot (04:00) and the last slot (03:50) from a slot **or an Entry** (the key map says first/last Entry for an Entry: Finding 4). PageDown/PageUp move one hour (04:00 to 05:00), stopping at the last slot. Up and Down do nothing on the horizontal Timeline.
 - **Tab stops:** Zoom out, Zoom in, the Dimension tab, then for each Timeline **one** stop, the roving button (Finding 1, #473: it used to be two, the `svg` group first). Tab out of a grab goes to the next stop.
 - **Enter** on a slot makes the default 30-minute block and opens the panel with focus in the Activity field; on an Entry it opens the panel (same focus). Escape closes the Activity list, a second Escape closes the panel and focus is back on the Entry.
-- **Space on a slot does nothing** and Shift + arrow only moves focus (Finding 2, #474). **Delete and Backspace on an Entry do nothing** (Finding 3, #475).
+- **Space on a slot does nothing** and Shift + arrow only moves focus like an arrow (Finding 2, #474: decided, the key map now says so). **Delete and Backspace on an Entry do nothing** (Finding 3, #475).
 - **Grab (Space on an Entry):** the status bar (`.keyboard-status`, `role=status`, polite) says "Grabbed sleeping, 06:00 to 06:30. Left and Right arrow keys move it. Shift with an arrow key changes its end; Alt and Shift with an arrow key change its start. Enter to confirm, Escape to cancel." Then each step "Now 06:10 to 06:40." Right moves the Entry 10 minutes, Shift+Right the end, Alt+Shift+Left the start, PageDown an hour, End and Home the limit ("Now 07:30 to 08:20. The next entry now starts at 08:20. Limit reached: the neighbouring entry can't be shorter than 10 minutes." and "Now 04:00 to 04:50. Limit reached: start of the day."). Escape says "Cancelled. sleeping is back at 06:00 to 06:30." Tab (focus leaving) cancels the same way, and the Entry is unchanged. The grab shows the previewed blocks and the focus ring follows the grabbed Entry.
 - **Shortcuts (focus on a Timeline stop, not grabbed):** `]` and `[` go to the next/previous Dimension, wrapping (Primary `[` goes to Enjoyment), close the panel if open, and put focus on the new Dimension's Timeline (an Entry if it has one at that stop, else the 04:00 slot). `,` and `.` go to the previous/next day with focus on the same time of day (the 06:00 Entry became "Add entry at 06:00" on the empty day), `.` on today does nothing, `t` goes to today. Shift+`t`, Ctrl+`.` and Alt+`]` do nothing. In the Activity field, in the panel, and while an Entry is grabbed, none apply.
 - **Focus ring:** a ring follows keyboard focus; the code hides it after a mouse press (`noteInput`), not yet watched in the app (scenario 1.3).
@@ -70,12 +70,14 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 
 **File:** `e2e/keyboard/create.spec.ts`
 
-**Done (create.spec.ts, 1 spec and 1 `test.fixme`):** Escape (the list, then the panel) cancels a create from a slot: nothing stored, focus on the slot. Space then Shift+arrow is `test.fixme` for #474, confirmed failing without it (the block starts where focus moved to, 09:20, and is the default length). Its expectation is loose on purpose (starts at 09:00, not the default 30 minutes): how many slots the extension covers is the fix's design choice.
+**Done (create.spec.ts, 3 specs):** Escape (the list, then the panel) cancels a create from a slot: nothing stored, focus on the slot. Space does nothing on a slot and Shift+arrow moves focus like an arrow (#474: decided, see Finding 2). A longer block than the default is made with the panel's end time, from the keyboard alone (Enter, the end field, an Activity, Save).
 
-#### 3.1. Space starts a create that Shift + arrows extend (fixme #474)
+#### 3.1. Space and Shift + arrow do nothing special on a slot; a longer block is made in the panel (#474, key map corrected)
 
-1. On a slot, Space, then Shift+Right twice.
-   - expect: a 40-minute span shown and announced; Enter makes it. **Observed: nothing happens.**
+1. On a slot, Space, then Shift+Right.
+   - expect: nothing is created or opened; Shift+Right moves focus one slot, like Right.
+2. Enter, then the panel's end time set to 10:00, an Activity, Save.
+   - expect: a block 09:00-10:00 stored (the keyboard's way to a block a drag would paint).
 
 #### 3.2. Escape cancels a create from the keyboard
 
@@ -157,7 +159,7 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 Recorded while exploring the live app.
 
 1. **Fixed (#473): two Tab stops per Timeline.** The `svg` clips its content (`overflow: hidden`), which makes it a scroll container, and Chrome puts a scroll container in the Tab order before the stop inside it. `TimelineKeyboard.connect` now sets `tabindex="-1"` on it, so the slot or Entry is the one stop. The spec in `roving.spec.ts` walks all six Timelines and is real.
-2. **bug? (#474): Space on a slot does nothing, and Shift + arrow does not extend.** The key map says Space starts a create and Shift + arrows extend it; only Enter makes the default block. A fix could be to build it or to correct the key map; the issue says so. `test.fixme` in `create.spec.ts` if the behaviour is kept as designed.
+2. **Decided (#474): the key map was corrected, not the app.** The map said Space on a slot starts a create that Shift + arrow extend; only Enter makes the default block. The panel's start, end and duration fields already give a keyboard user a block of any length (2.5.7: every drag has a non-drag path), so building an extend mode was not worth its design and announcement cost. The map and the flow now say Space and Shift + arrow do nothing special on a slot, and `create.spec.ts` asserts it.
 3. **Fixed (#475): Delete and Backspace on an Entry did nothing.** They now open the Entry in the panel and ask its delete question with Keep it focused (the panel's `askToDelete` action, `TimelineKeyboard.startDelete`); the flow says so. The specs in `entry.spec.ts` are real.
 4. **Fixed (key map corrected in the first build PR):** Home/End on an **Entry** go to the first/last **slot** of the day (04:00 and 03:50), as on a slot; the key map said first/last Entry. It now says what is built, and `roving.spec.ts` asserts it.
 5. **Known, not filed here:** the Activity combobox keeps `aria-expanded="false"` while its list is open, slot buttons are 20px wide at default zoom (under 24px), and #203 (all in #399).
@@ -168,5 +170,5 @@ Recorded while exploring the live app.
 1. Helpers and roving (1.x), with the `fixme` for #473 and the key-map correction for finding 4.
 2. Grab mode (4.x).
 3. Shortcuts (5.x).
-4. Entry actions, create and delete (2.x, 3.x), with the `fixme`s for #474 and #475.
+4. Entry actions, create and delete (2.x, 3.x), with the `fixme` for #475 (fixed since).
 5. The journey and cross-cutting (6.x, 7).

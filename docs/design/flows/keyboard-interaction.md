@@ -18,19 +18,19 @@ The Respondent uses only the keyboard (or a switch/screen reader that emulates i
 
 Along the time axis (Up/Down on vertical Timelines, Left/Right on horizontal; the other pair switches Dimension where relevant):
 
-| Key                | On slot                           | On Entry                     | In grab / resize mode            |
-| ------------------ | --------------------------------- | ---------------------------- | -------------------------------- |
-| Arrow along time   | Previous / next slot              | Previous / next Entry or gap | Move / resize by 10 min          |
-| Home / End         | Start / end of day                | Start / end of day           | Jump to limit                    |
-| PageUp / PageDown  | -/+ 1 hour                        | -/+ 1 hour                   | -/+ 1 hour                       |
-| Enter              | Create default block, open panel  | Open panel                   | Commit                           |
-| Space              | Start create (extend with arrows) | Enter grab mode              | Commit                           |
-| Shift + arrow      | Extend creation                   | (none: grab it first)        | Resize end edge (start with Alt) |
-| Escape             | Cancel                            | Close selection              | Revert                           |
-| Delete / Backspace |                                   | Ask to delete                |                                  |
-| `[` / `]`          | Previous / next Dimension         | same                         |                                  |
-| `,` / `.`          | Previous / next day               | same                         |                                  |
-| `t`                | Today                             | same                         |                                  |
+| Key                | On slot                          | On Entry                     | In grab / resize mode            |
+| ------------------ | -------------------------------- | ---------------------------- | -------------------------------- |
+| Arrow along time   | Previous / next slot             | Previous / next Entry or gap | Move / resize by 10 min          |
+| Home / End         | Start / end of day               | Start / end of day           | Jump to limit                    |
+| PageUp / PageDown  | -/+ 1 hour                       | -/+ 1 hour                   | -/+ 1 hour                       |
+| Enter              | Create default block, open panel | Open panel                   | Commit                           |
+| Space              | (none: Enter creates a block)    | Enter grab mode              | Commit                           |
+| Shift + arrow      | (none: moves like an arrow)      | (none: grab it first)        | Resize end edge (start with Alt) |
+| Escape             | Cancel                           | Close selection              | Revert                           |
+| Delete / Backspace |                                  | Ask to delete                |                                  |
+| `[` / `]`          | Previous / next Dimension        | same                         |                                  |
+| `,` / `.`          | Previous / next day              | same                         |                                  |
+| `t`                | Today                            | same                         |                                  |
 
 No key is single-character-only without a modifier unless it can be turned off or remapped (WCAG 2.1.4); the letter and punctuation shortcuts above apply only while a Timeline has focus (its slots and Entries): never in a text field, the activity list or the details panel, and not while an Entry is grabbed.
 
@@ -52,6 +52,7 @@ Native form controls and links are fully keyboard operable: Tab through cards, a
 - Nothing is stored until it is confirmed; Escape discards every change, however many kinds were made. Confirming with nothing changed stores nothing and says "No change".
 - The message (mode, keys, each step, limits, result) is **one visible status bar** at the bottom of the window (on a phone, above the closed panel strip, and at the top under the header while the panel is open, so it never covers the panel) that is also a polite live region, so it is read once and seen once. After a confirm or cancel it stays a few seconds.
 - **Delete or Backspace** on a focused Entry opens it in the details panel and asks the panel's question ("Delete this entry? This can't be undone."), with Keep it focused: it is the same confirmation as the Delete button, so Escape goes back to the panel, and Delete it removes the Entry and puts focus on the empty slot where it was.
+- **Creating from a slot** is Enter: it makes the default 30-minute block and opens the panel, whose start, end and duration fields set any other length, so the keyboard has its own way to make the block a drag would paint (WCAG 2.5.7). Space and Shift+arrow do nothing special on a slot (Space picks an Entry up, not a slot); there is no keyboard "extend while creating" mode.
 - Focus never gets lost when blocks re-render: the Entry id (or slot time) is restored after render.
 - Visible focus indicator at least 3:1 contrast and not hidden by overlapping blocks.
 

@@ -79,6 +79,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 
 **File:** `e2e/keyboard/grab.spec.ts`
 
+**Done (grab.spec.ts, 11 specs):** the pick-up message, every key and its step text, Home/End at the start of the day and at "now", a touching neighbour giving way to 10 minutes ("The next entry now starts at ..."), Escape after a move and a resize, nothing stored until confirmed, "No change", a trimmed neighbour restored by moving back, Enter and Space confirming, and Tab or a click cancelling. A neighbour that is back at its stored span is not mentioned again in the step text ("Now 06:00 to 06:30."), and the restore is shown by "No change" on Enter.
+
 #### 4.1. Space picks the Entry up, and says so, with the keys
 
 - expect: the status bar says "Grabbed ...", the keys, and Enter/Escape.

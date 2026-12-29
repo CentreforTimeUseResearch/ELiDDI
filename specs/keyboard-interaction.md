@@ -143,10 +143,10 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 
 Recorded while exploring the live app.
 
-1. **bug (#473): two Tab stops per Timeline.** The `svg` group takes sequential focus (its `tabIndex` is -1, which the app does not set), then the roving button. The flow's criterion is a single stop. `test.fixme` in `roving.spec.ts`.
+1. **bug (#473): two Tab stops per Timeline.** The `svg` group takes sequential focus (its `tabIndex` is -1, which the app does not set), then the roving button. The flow's criterion is a single stop. `test.fixme` in `roving.spec.ts` (confirmed failing without it: focus is on the group, not on a stop).
 2. **bug? (#474): Space on a slot does nothing, and Shift + arrow does not extend.** The key map says Space starts a create and Shift + arrows extend it; only Enter makes the default block. A fix could be to build it or to correct the key map; the issue says so. `test.fixme` in `create.spec.ts` if the behaviour is kept as designed.
 3. **bug (#475): Delete and Backspace on an Entry do nothing.** The key map says they ask to delete. `test.fixme` in `entry.spec.ts`.
-4. **Flow clarification:** Home/End on an **Entry** go to the first/last **slot** of the day (04:00 and 03:50), as on a slot; the key map says first/last Entry. The specs follow what is built; the key map's "On Entry" cell for Home/End should be corrected in the first build PR (or the behaviour changed, a design call).
+4. **Fixed (key map corrected in the first build PR):** Home/End on an **Entry** go to the first/last **slot** of the day (04:00 and 03:50), as on a slot; the key map said first/last Entry. It now says what is built, and `roving.spec.ts` asserts it.
 5. **Known, not filed here:** the Activity combobox keeps `aria-expanded="false"` while its list is open, slot buttons are 20px wide at default zoom (under 24px), and #203 (all in #399).
 6. **Unverified:** a screen reader reading the status bar and the Entry names (only the live region's text is asserted), the focus ring's contrast ratio and that it is not hidden by a neighbour (WCAG 2.4.7/2.4.11; assert presence and bounds, not colour), the phone layout's Up/Down roving, the "Dimension tabs" `role=tab` keyboard model (its own arrow-key behaviour), and reduced-motion.
 

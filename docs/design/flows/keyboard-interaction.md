@@ -21,7 +21,7 @@ Along the time axis (Up/Down on vertical Timelines, Left/Right on horizontal; th
 | Key                | On slot                           | On Entry                     | In grab / resize mode            |
 | ------------------ | --------------------------------- | ---------------------------- | -------------------------------- |
 | Arrow along time   | Previous / next slot              | Previous / next Entry or gap | Move / resize by 10 min          |
-| Home / End         | Start / end of day                | First / last Entry           | Jump to limit                    |
+| Home / End         | Start / end of day                | Start / end of day           | Jump to limit                    |
 | PageUp / PageDown  | -/+ 1 hour                        | -/+ 1 hour                   | -/+ 1 hour                       |
 | Enter              | Create default block, open panel  | Open panel                   | Commit                           |
 | Space              | Start create (extend with arrows) | Enter grab mode              | Commit                           |

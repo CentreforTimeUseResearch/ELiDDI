@@ -91,6 +91,10 @@ export class TimelineKeyboard {
   // once the host's SVG is in place: names the group and makes the first Tab stop
   connect() {
     this.svg.setAttribute('role', 'group');
+    // the SVG clips its content (overflow: hidden), which makes it a scroll container,
+    // and Chrome puts a scroll container in the Tab order of its own, before the stop
+    // inside it: two stops a Timeline. -1 keeps it out; its slot or Entry is the one stop.
+    this.svg.setAttribute('tabindex', '-1');
     this.svg.setAttribute(
       'aria-label',
       t('timelineKeyboard.timeline', { dimension: this.getDimensionName() })

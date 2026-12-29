@@ -30,15 +30,20 @@ test.describe('moving around a Timeline with the keyboard', () => {
     await entryButton(diaryPage, '06:00', '06:30').focus();
   });
 
-  // #473: a Timeline's `svg` takes a stop of its own, before the slot or Entry
-  test.fixme('each Timeline is a single Tab stop (#473)', async ({ diaryPage }) => {
+  test('each Timeline is a single Tab stop (#473)', async ({ diaryPage }) => {
     await diaryPage.locator('[role="tab"][aria-selected="true"]').focus();
 
-    await diaryPage.keyboard.press('Tab');
-    expect(await focusIsOnStopIn(diaryPage, 'Primary activity')).toBe(true);
-
-    await diaryPage.keyboard.press('Tab');
-    expect(await focusIsOnStopIn(diaryPage, 'Secondary activity')).toBe(true);
+    for (const name of [
+      'Primary activity',
+      'Secondary activity',
+      'Location',
+      'Who',
+      'Device',
+      'Enjoyment',
+    ]) {
+      await diaryPage.keyboard.press('Tab');
+      expect(await focusIsOnStopIn(diaryPage, name)).toBe(true);
+    }
   });
 
   test('the arrow keys go to the next and previous slot or Entry', async ({ diaryPage }) => {

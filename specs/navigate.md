@@ -33,6 +33,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (2026-0
 
 **File:** `e2e/navigate/days.spec.ts` (desktop; one phone spec for the missing arrows)
 
+**Done (days.spec.ts, 8 specs):** 1.1 to 1.5 as below; the button names carry the neighbouring day; focus stays on the button across two presses. The 04:00 boundary uses two describes with their own `clockAt` (02:00 and 04:00 on the 16th): the day showing after a reload is the stored `currentDate`, not today, so moving the clock on a loaded page proves nothing.
+
 #### 1.1. Previous and Next change the day and keep what was entered
 
 1. Save an Entry on today, Previous day, save another, Next day.
@@ -60,6 +62,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (2026-0
 
 **File:** `e2e/navigate/picker.spec.ts`
 
+**Done (picker.spec.ts, 5 specs):** the list with each known day's state and the input's `max`; a day chosen with its button; a future date refused (the input goes back, the dialog stays); a past date taken (switch, close, announce, focus on the date button); Escape.
+
 #### 2.1. Lists each known day with its status, and respects "today"
 
 1. Make Entries on two days, open the picker.
@@ -75,6 +79,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (2026-0
 ### 3. Unsaved edits
 
 **File:** `e2e/navigate/unsaved.spec.ts`
+
+**Done (unsaved.spec.ts, 4 specs; Previous day with Keep editing is in `edit-entry/leave.spec.ts`):** Discard goes on and drops the edit; Save saves and goes on; the date picker asks too, and Keep editing stays on the day with the edit; nothing changed means no question. No bug found: the date picker is guarded as the arrows are.
 
 #### 3.1. Previous day and the date picker both ask first when the panel holds an edit
 

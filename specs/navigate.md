@@ -145,14 +145,20 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (2026-0
 
 #### 7.3. The lock and "nothing to fill in" (`lock.spec.ts`)
 
+**Done (lock.spec.ts, 7 specs):** a completed weekday with no weekend day in the window (clock Wednesday the 17th): the page shows the completed day (the one left showing), says "You have completed one day. You still need to fill in a weekend day, but there is none you can fill in right now." in `#restriction-message` and aloud, the dialog says it at the top and lists only "15/06/2026: Complete", and Previous and Next both stop; with a weekend day in the window (Saturday the 20th) the dialog lists the completed Thursday and the Saturday but not the Friday, the completed day opens, and the Saturday can be filled in; with both complete "You have completed both days. Thank you. You can still look at them." above the timelines, in the dialog and aloud, and both days open.
+
 1. Seed a completed weekday and no weekend day in the window.
    - expect: the message above the timelines and at the top of the dialog, announced once; the completed day still opens.
 
 #### 7.4. A completed day is view-only (`viewonly.spec.ts`)
 
+**Done (viewonly.spec.ts, 10 specs):** `#view-only-note` (a separate line from `#restriction-message`) says "This day is complete, so it cannot be changed." and the Entry can be read; a click on an empty slot or the Entry opens no panel and announces the same; a drag of the Entry changes nothing; Enter, Space, Delete and Backspace on the Entry, and Enter on an empty slot, do nothing and say why (no grab, no panel, stored state unchanged); Reset asks, and on confirming says "This day is complete, so it cannot be reset." with the Entry kept; a day still in progress opens as usual. **A pointer drag gives no new announcement** (the note above the timelines is the standing reason), which seems acceptable and is not filed.
+
 - expect: Enter on an Entry says "This day is complete, so it cannot be changed." and opens nothing; creating, moving, resizing and deleting are refused, by pointer and keyboard.
 
 #### 7.5. Expiry on open (`expiry.spec.ts`)
+
+**Done (expiry.spec.ts, 4 specs):** an in-progress day past its deadline (the 10th, due 04:00 on the 13th) is gone from the stored state on open and the 16th stays; the notice names only the day that remains; a complete day is never deleted however old; and with the day open, `clock.fastForward` past its deadline (04:00 on the 20th) deletes it (the page checks every half minute). The fast-forward takes milliseconds, not a time string.
 
 1. Seed an in-progress day past its deadline and a current one.
    - expect: the old day is gone from the stored state, the current one stays, a completed day never goes, and the notice names what remains.

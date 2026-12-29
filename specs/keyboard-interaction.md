@@ -137,6 +137,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 
 **File:** `e2e/keyboard/journey.spec.ts`
 
+**Done (journey.spec.ts, 2 specs):** one spec Tabs into the Primary Timeline and creates (Enter, an Activity, Save), edits (Enter, another Activity, Save), moves (Space, ArrowRight x3, Enter), resizes (Space, Shift+ArrowRight x2, Enter) and deletes (Enter, Delete, then "Delete it", with "Keep it" focused first and "Delete it" just before it in the tab order) an Entry, asserting the stored times and the focus after every step (an Entry, or the gap it left). A second runs a session of grabs, cancels, a Tab out of a grab and every shortcut and asserts no console or page errors. Delete by key is #475 (entry.spec.ts); the Activity list has to be closed with Escape before Tab reaches the panel's buttons.
+
 #### 6.1. Create, edit, move, resize and delete an Entry with the keyboard alone
 
 1. Enter on a slot, choose an Activity, Save; Enter, change it, Save; Space, arrows, Enter to move; Space, Shift+arrows, Enter to resize; Enter, the panel's Delete.
@@ -145,7 +147,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (18:00)
 ### 7. Cross-cutting
 
 - No console errors across a keyboard session (a grab, a cancel, a shortcut).
-- The vertical Timeline (phone layout) uses Up/Down: one spec on the mobile project, only if it is cheap.
+- No console errors across a keyboard session: done (journey.spec.ts).
+- The vertical Timeline (phone layout) uses Up/Down: done (phone.spec.ts, on the mobile project: Down and Up go to the next and previous slot and Right does nothing).
 
 ## Findings
 

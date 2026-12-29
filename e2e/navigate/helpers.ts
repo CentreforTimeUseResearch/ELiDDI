@@ -34,9 +34,14 @@ export async function openDatePicker(page: Page) {
 export const focusedClass = (page: Page): Promise<string> =>
   page.evaluate(() => (document.activeElement as HTMLElement)?.className?.toString() ?? '');
 
+/** An Entry to seed: [start, end] offsets from 04:00, and an Activity (default "sleeping"). */
+type SeededEntry = [number, number] | [number, number, string];
+
 type SeededDay = {
-  /** Primary activity Entries as [start, end] offsets from 04:00. */
-  primary?: [number, number][];
+  /** Primary activity Entries. */
+  primary?: SeededEntry[];
+  /** Secondary activity Entries. */
+  secondary?: SeededEntry[];
   /** 0 in progress, 100 complete. */
   status: number;
 };
@@ -44,7 +49,7 @@ type SeededDay = {
 /**
  * Put Diaries straight into the stored state and reload, for a state that would
  * take many steps through the page (a completed day, a day long past). Only the
- * Primary Dimension gets Entries; the others are empty.
+ * Primary and Secondary Dimensions get Entries; the others are empty.
  */
 export async function seedDiaries(
   page: Page,
@@ -54,19 +59,17 @@ export async function seedDiaries(
   await page.evaluate(
     ([days, current]) => {
       const stored = JSON.parse(localStorage.getItem('state') ?? '{"version":1,"state":{}}');
+      const entries = (list: SeededEntry[] = []) =>
+        list.map(([startOffsetMins, endOffsetMins, activity], id) => ({
+          startOffsetMins,
+          endOffsetMins,
+          id,
+          activity: activity ?? 'sleeping',
+        }));
       const out: Record<string, unknown> = {};
       for (const [date, day] of Object.entries(days as Record<string, SeededDay>)) {
         out[date] = {
-          timelines: [0, 1, 2, 3, 4, 5].map((index) =>
-            index === 0
-              ? (day.primary ?? []).map(([startOffsetMins, endOffsetMins], id) => ({
-                  startOffsetMins,
-                  endOffsetMins,
-                  id,
-                  activity: 'sleeping',
-                }))
-              : []
-          ),
+          timelines: [entries(day.primary), entries(day.secondary), [], [], [], []],
           status: day.status,
         };
       }

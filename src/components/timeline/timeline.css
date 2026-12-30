@@ -20,6 +20,32 @@ el-timeline {
   touch-action: none;
 }
 
+/* The hit area is 44px across (HANDLE_HIT_RADIUS in entryResizeController.js), centred on
+   the Entry's edge, so it reaches 22px past it - a whole 20px slot of empty time, where a
+   click would press the handle and make nothing. Its outward side is clipped to the grip's
+   reach: (22 - 6) / 44 of the circle, so the Entry's side keeps the full target. Vertical
+   Timeline here (the end is below the edge, the start above); the horizontal row overrides. */
+.resize-handle {
+  --handle-outward-clip: 36.36%;
+}
+
+/* A finger lands about 6px wide of where it aims and grabs a handle from its Entry's side, so on
+   touch the hit area reaches only 3px past the edge (enough that the grip's centre is on it):
+   the slot beside the Entry is all empty time. */
+@media (pointer: coarse) {
+  .resize-handle {
+    --handle-outward-clip: 43.18%;
+  }
+}
+
+.resize-handle[data-handle-edge='end'] .resize-handle-hit-area {
+  clip-path: inset(0 0 var(--handle-outward-clip) 0) fill-box;
+}
+
+.resize-handle[data-handle-edge='start'] .resize-handle-hit-area {
+  clip-path: inset(var(--handle-outward-clip) 0 0 0) fill-box;
+}
+
 /* toggled on the <svg> itself for the duration of a handle drag - SVG shape
    elements have a long history of unreliable touch-action support on their
    own (notably in Safari/iOS), so the hit-area's touch-action:none above

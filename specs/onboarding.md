@@ -202,7 +202,7 @@ Recorded by the planner while exploring the live app on desktop (mobile was read
 6. **Testability:** the step title has no stable selector (only `el-onboarding h4`). Stable ones are `el-onboarding`, `[data-next]`, `[data-back]`, `#onboarding-progress`, `#dialog [data-close]`.
 7. **Unverified:** spotlight and `modalTop` values (scenario 1.9) are asserted from config, not seen. `modalTop` is a fixed 220px on screen 3 and -290px on screen 4, which may push content off a 390x844 viewport. Mobile was not exercised in a browser.
 8. `general.instructions` in `config.json` is not read anywhere in `src/`, so there is nothing to test about switching onboarding off.
-9. Done later (#517, `variants.spec.ts`): forced colours (walkthrough operable, "next" keeps an edge), reduced motion (operable, and the dialog's slide and spotlight fade stop: fixed in #518), and study text in another language (only an English catalogue exists, so long German and Japanese text through the config; a long enough text runs off the screen, #519, `test.fixme`).
+9. Done later (#517, `variants.spec.ts`): forced colours (walkthrough operable, "next" keeps an edge), reduced motion (operable, and the dialog's slide and spotlight fade stop: fixed in #518), and study text in another language (only an English catalogue exists, so long German and Japanese text through the config; a long text used to run off the screen on a screen that shifts the dialog, fixed in #519: the shift is now the config's, or less when the dialog is too tall to move that far and stay on screen).
 
 ## Status after writing the specs (#378)
 

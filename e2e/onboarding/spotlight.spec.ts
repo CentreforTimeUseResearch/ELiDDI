@@ -21,12 +21,19 @@ test.describe('Onboarding: spotlight and position', () => {
           top: css.getPropertyValue('--modal-y-pos').trim(),
         };
       });
-      expect(style, `screen ${index + 1}`).toEqual({
+      expect({ x: style.x, y: style.y, size: style.size }, `screen ${index + 1}`).toEqual({
         x: `${x}%`,
         y: `${y}%`,
         size: `${size}%`,
-        top: `${screens[index].modalTop ?? 0}px`,
       });
+
+      // the shift is the config's, or less of it when the dialog is too tall on this screen to
+      // move that far and stay on it (#519): the same way, never further, and none on a screen
+      // with no modalTop
+      const asked = Number(screens[index].modalTop ?? 0);
+      const shifted = parseFloat(style.top);
+      expect(shifted, `screen ${index + 1}: modal top`).toBeGreaterThanOrEqual(Math.min(0, asked));
+      expect(shifted, `screen ${index + 1}: modal top`).toBeLessThanOrEqual(Math.max(0, asked));
 
       // "next" (or "start") and "skip" must be inside the viewport to be pressed
       for (const button of [next(freshPage), skip(freshPage)]) {

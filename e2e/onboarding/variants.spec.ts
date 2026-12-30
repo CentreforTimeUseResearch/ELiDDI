@@ -150,8 +150,8 @@ test.describe('Onboarding: study text in another language', () => {
     await walkThrough(page);
   });
 
-  // #519: a modal-top screen runs off the bottom (phone) or the top (screen 4) of the screen with long text
-  test.fixme('very long text still fits the screen (#519)', async ({ page }) => {
+  // #519: a modal-top screen used to run off the bottom (phone) or the top (screen 4) of the screen with long text
+  test('very long text still fits the screen (#519)', async ({ page }) => {
     await useStudyText(page, 6);
 
     await walkThrough(page);

@@ -59,25 +59,68 @@ test.describe('zooming the axis', () => {
     expect(await dayWidth(diaryPage)).toBe(before);
   });
 
-  // #491: the scroll position in pixels stays, so the time at the centre drifts
-  test.fixme('keeps the time at the centre of the visible area (#491)', async ({ diaryPage }) => {
-    const stack = diaryPage.locator('el-horizontal-timeline-stack');
-    /** The visible area's middle, as a fraction of the day. */
-    const centre = async () =>
-      stack.evaluate((element) => {
-        const gutter = parseFloat(getComputedStyle(element).getPropertyValue('--hz-label-width'));
-        const day = document.querySelector('el-horizontal-timeline svg')!.getBoundingClientRect();
-        return (element.scrollLeft + (element.clientWidth - gutter) / 2) / day.width;
-      });
+  // #491: the scroll position in pixels used to stay, so the time at the centre drifted
+
+  const stack = (page: Page) => page.locator('el-horizontal-timeline-stack');
+  /** The middle of the visible area (after the label gutter), as a fraction of the day. */
+  const centre = (page: Page) =>
+    stack(page).evaluate((element) => {
+      const gutter = parseFloat(getComputedStyle(element).getPropertyValue('--hz-label-width'));
+      const day = document.querySelector('el-horizontal-timeline svg')!.getBoundingClientRect();
+      return (element.scrollLeft + (element.clientWidth - gutter) / 2) / day.width;
+    });
+  const SLOT = 10 / 1440; // a ten-minute slot, as a fraction of the day
+
+  test('zooming in keeps the time at the centre of the visible area (#491)', async ({
+    diaryPage,
+  }) => {
     for (let step = 0; step < 3; step++) {
       await zoomIn(diaryPage).click();
     }
-    await stack.evaluate((element) => (element.scrollLeft = 900));
-    const before = await centre();
+    await stack(diaryPage).evaluate((element) => (element.scrollLeft = 900));
+    const before = await centre(diaryPage);
 
     await zoomIn(diaryPage).click();
-    await diaryPage.waitForTimeout(300);
 
-    expect(Math.abs((await centre()) - before)).toBeLessThan(0.005); // within a few slots
+    expect(Math.abs((await centre(diaryPage)) - before)).toBeLessThan(SLOT);
+  });
+
+  test('and zooming out', async ({ diaryPage }) => {
+    for (let step = 0; step < 4; step++) {
+      await zoomIn(diaryPage).click();
+    }
+    await stack(diaryPage).evaluate((element) => (element.scrollLeft = 2500));
+    const before = await centre(diaryPage);
+
+    await zoomOut(diaryPage).click();
+
+    expect(Math.abs((await centre(diaryPage)) - before)).toBeLessThan(SLOT);
+  });
+
+  test('step after step it does not drift', async ({ diaryPage }) => {
+    for (let step = 0; step < 3; step++) {
+      await zoomIn(diaryPage).click();
+    }
+    await stack(diaryPage).evaluate((element) => (element.scrollLeft = 1200));
+    const before = await centre(diaryPage);
+
+    for (const button of [zoomIn, zoomIn, zoomIn, zoomOut, zoomOut, zoomOut, zoomOut]) {
+      await button(diaryPage).click();
+    }
+
+    expect(Math.abs((await centre(diaryPage)) - before)).toBeLessThan(2 * SLOT);
+  });
+
+  test('at the start of the day the window stays at the start when the centre cannot move', async ({
+    diaryPage,
+  }) => {
+    for (let step = 0; step < 5; step++) {
+      await zoomIn(diaryPage).click();
+    }
+    await stack(diaryPage).evaluate((element) => (element.scrollLeft = 0));
+
+    await zoomOut(diaryPage).click();
+
+    expect(await stack(diaryPage).evaluate((element) => element.scrollLeft)).toBe(0);
   });
 });

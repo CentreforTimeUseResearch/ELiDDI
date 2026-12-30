@@ -86,9 +86,9 @@ test.describe('Onboarding: reduced motion', () => {
     await expect(onboarding(freshPage)).toBeHidden();
   });
 
-  // #518: the dialog slides 0.5 s to its next position and the spotlight fades 0.5 s,
+  // #518: the dialog used to slide 0.5 s to its next position and the spotlight to fade 0.5 s,
   // whatever the setting
-  test.fixme('the dialog and its backdrop do not animate (#518)', async ({ freshPage }) => {
+  test('the dialog and its backdrop do not animate (#518)', async ({ freshPage }) => {
     await freshPage.emulateMedia({ reducedMotion: 'reduce' });
     await goToScreen(freshPage, 2); // a screen with a modal top: the dialog moves
 

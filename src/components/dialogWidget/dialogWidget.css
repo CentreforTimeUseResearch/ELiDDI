@@ -36,6 +36,15 @@ el-dialog {
       }
     }
 
+    /* the walkthrough moves the dialog to each screen's place and shifts its spotlight: at once, not over half a second (#518) */
+    @media (prefers-reduced-motion: reduce) {
+      transition-duration: 0s;
+
+      &:has(.spotlight)::backdrop {
+        transition-duration: 0s;
+      }
+    }
+
     .dialog-layout {
       height: 100%;
       flex-direction: column;

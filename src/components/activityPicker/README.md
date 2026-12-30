@@ -6,7 +6,7 @@
 
 ## What it does
 
-The searchable Activity picker used inside [DetailsPanel](../detailsPanel/README.md) to choose the Activity (or Activities, for a multiple-choice Dimension) recorded on an Entry. It follows the [ARIA combobox/grid autocomplete pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/): a text input opens a popover containing an [Accordion](../accordion/README.md) of Categories/Activities, filtered live as the Respondent types.
+The searchable Activity picker used inside [DetailsPanel](../detailsPanel/README.md) to choose the Activity (or Activities, for a multiple-choice Dimension) recorded on an Entry. It follows the [ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) with a **dialog popup** (`aria-haspopup="dialog"`, the popover has `role="dialog"` and is named by the heading): a text input opens a popover containing an [Accordion](../accordion/README.md) of Categories/Activities, filtered live as the Respondent types. The popup is not a grid or a listbox (it holds Category buttons, panels and Activity buttons), so it declares the role it is. The popover id is per Dimension (`activity-picker-popover_<dimensionindex>`), so `aria-controls` stays unique.
 
 Terminology (Dimension, Category, Activity, Mode) follows [CONTEXT.md](../../../CONTEXT.md).
 

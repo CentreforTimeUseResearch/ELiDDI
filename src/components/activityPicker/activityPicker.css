@@ -70,7 +70,7 @@ el-activity-picker {
     outline-offset: -2px;
   }
 
-  #activity-picker-popover {
+  .activity-picker-popover {
     box-sizing: border-box;
     inset: 0;
     position-area: bottom;

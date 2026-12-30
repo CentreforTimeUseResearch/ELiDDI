@@ -37,6 +37,24 @@ test.describe('an Entry opened with the pointer', () => {
     await expect(entryButton(diaryPage, '06:00', '06:30')).toBeFocused();
   });
 
+  // #203: the Activity field promises a dialog popup, and the list it opens is one
+  test('the Activity field and its list agree on the popup role (#203)', async ({ diaryPage }) => {
+    await saveEntryAt(diaryPage, '06:00');
+    await openEntryAt(diaryPage, '06:10');
+    const field = panel(diaryPage).locator('[role="combobox"]');
+    const list = panel(diaryPage).locator('.activity-picker-popover');
+
+    await expect(field).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(list).toHaveAttribute('role', 'dialog');
+    await field.click(); // opens the list: a closed popover is not in the accessibility tree
+    await expect(list).toBeVisible();
+    await expect(list).toHaveAccessibleName('What were you doing?');
+    // aria-controls points at the one list, which exists
+    const controlled = await field.getAttribute('aria-controls');
+    await expect(diaryPage.locator(`[id="${controlled}"]`)).toHaveCount(1);
+    await expect(list).toHaveAttribute('id', controlled!);
+  });
+
   // #422: the flow exposes the selected Entry and shows its edge handles.
   test('is exposed as selected and shows its handles (#422)', async ({ diaryPage }) => {
     await saveEntryAt(diaryPage, '06:00');

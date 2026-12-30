@@ -72,7 +72,7 @@ export class ActivityPicker extends TinyBase {
 
   assignEventHandlers() {
     this.input = this.querySelector('input');
-    this.popoverElement = this.querySelector('#activity-picker-popover');
+    this.popoverElement = this.querySelector('.activity-picker-popover');
 
     this.input.addEventListener('keyup', (evt) => this.gridNavigation.handleKeyUp(evt));
     this.input.addEventListener('keydown', (evt) => this.gridNavigation.handleKeyDown(evt));
@@ -250,15 +250,15 @@ export class ActivityPicker extends TinyBase {
                 <input
                     type="text"
                     role="combobox"
-                    aria-haspopup="grid"
+                    aria-haspopup="dialog"
                     aria-expanded="false"
                     aria-autocomplete="list"
-                    aria-controls="activity-picker-popover"
+                    aria-controls="activity-picker-popover_${this[DIMENSION_INDEX]}"
                     id="activity-input_${this[DIMENSION_INDEX]}"
                     value=""
                 >
                  <span class="instruction"> ${escapeHtml(this[INSTRUCTION])} </span>
-                <div id="activity-picker-popover" popover="manual" class="activity-picker-popover">
+                <div id="activity-picker-popover_${this[DIMENSION_INDEX]}" popover="manual" role="dialog" aria-label="${escapeHtml(this[HEADING])}" class="activity-picker-popover">
                   <el-accordion dimensionindex=${this[DIMENSION_INDEX]} ${this.setProps({ content: this.content, activitySelect: this.onActivitySelect, activityToggle: (activity, isSelected) => this.onActivityToggle(activity, isSelected), ...this.accordionProps() })}></el-accordion>
                   ${this.doneButtonHtml()}
                 </div>

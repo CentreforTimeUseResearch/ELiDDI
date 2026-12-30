@@ -13,7 +13,7 @@ test.describe('acting on an Entry from the keyboard', () => {
   );
 
   const SLEEPING = 'sleeping, 06:00 to 06:30, Primary activity';
-  const activityList = (page: Page) => panel(page).locator('#activity-picker-popover');
+  const activityList = (page: Page) => panel(page).locator('.activity-picker-popover');
 
   test.beforeEach(async ({ diaryPage }) => {
     await saveEntryAt(diaryPage, '06:00');

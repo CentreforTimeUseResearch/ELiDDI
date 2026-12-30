@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../../fixtures';
+import { EATING, stubSubmission } from '../../dialogs/helpers';
 import { RESTRICTED_URL, WEDNESDAY, seedDiaries, storedDays, viewOnlyNote } from './helpers';
 
 // docs/design/flows/navigate.md, "Several in progress": completing a day discards the other
@@ -8,9 +9,6 @@ import { RESTRICTED_URL, WEDNESDAY, seedDiaries, storedDays, viewOnlyNote } from
 // nothing is deleted unless the submission then succeeds, and only from this device.
 // The study's submit address and its thank-you page are stubbed: nothing leaves the machine.
 test.use({ baseURL: RESTRICTED_URL, clockAt: WEDNESDAY });
-
-const SUBMIT_URL = 'https://pipe.jspsych.org/api/data/';
-const EATING = 'eating, drinking, meal, at home or work'; // an Entry stores its Activity's label
 
 // a day that passes the checks that must pass (no gap in Primary, Primary and Secondary
 // differ) and the advice (4 hours of sleep, something eaten), so nothing else is asked
@@ -31,28 +29,6 @@ test.describe('completing a day', () => {
   const discardDialog = (page: Page) =>
     page.getByRole('dialog', { name: 'Complete this day and delete the others?' });
   const completeButton = (page: Page) => page.locator('.validation-complete');
-
-  /** Stub the submit address, counting what is sent, and keep the thank-you redirect on the spot. */
-  async function stubSubmission(page: Page, status = 200) {
-    const sent: string[] = [];
-    // the page is on another origin from the study's server: a preflight comes first
-    const cors = {
-      'access-control-allow-origin': '*',
-      'access-control-allow-headers': '*',
-      'access-control-allow-methods': 'POST, OPTIONS',
-    };
-    await page.route(SUBMIT_URL, (route) => {
-      if (route.request().method() === 'OPTIONS') {
-        return route.fulfill({ status: 204, headers: cors });
-      }
-      sent.push(route.request().postData() ?? '');
-      return route.fulfill({ status, headers: cors, body: '{}' });
-    });
-    await page.route('**/pages/thank-you.html', (route) =>
-      route.fulfill({ status: 200, contentType: 'text/html', body: '<p>thank you</p>' })
-    );
-    return sent;
-  }
 
   /** A completed day sends the Respondent to the thank-you page: wait for it (stubbed), then read what is stored. */
   async function storedAfterThankYou(page: Page) {

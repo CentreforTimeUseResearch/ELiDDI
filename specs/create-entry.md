@@ -206,7 +206,7 @@ The keyboard-interaction flow has its own grab/move/resize-by-key criteria; they
 - **No console errors** across the create flow.
 - **Day restriction notice (`weekday_weekend`)**: needs a study config with `day_restriction`. A third dev server (or `--day-restriction weekday_weekend`) would be needed; deferred to the navigate plan unless wanted.
 - **Without JavaScript:** covered by `specs/no-js-baseline.md` up to the link; the card form is served by the backend and out of scope (frontend-only).
-- **Submit confirmation and discard dialog names** (deferred from #388): submitting needs a diary that passes the hard checks (every Dimension complete for the day). Painting that is a long fixture; add a `completeDay` helper that writes `state` straight to localStorage and use it for these dialogs in `e2e/dialogs/names.spec.ts`.
+- **Submit confirmation and discard dialog names** (deferred from #388): **done.** The seeded-diary helper (`seedDiaries`, `e2e/navigate/helpers.ts`) writes the stored state directly, so no painting is needed. The discard dialog's name is checked in `e2e/navigate/restricted/complete.spec.ts`; the "Are you sure?" confirmation has `e2e/dialogs/confirm.spec.ts` (6 specs: named and lists the unmet advice checks; Go back and Escape send nothing; Submit anyway sends once and completes; a failed submission leaves the day in progress; no question when every check is met; no dialog when a check that must pass fails, as Complete is disabled). The stubbed submit address and thank-you page are shared in `e2e/dialogs/helpers.ts`.
 
 ## Findings
 

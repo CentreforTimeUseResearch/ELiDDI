@@ -8,11 +8,26 @@ const TEXT = 'text';
 const POSITION = 'position';
 const BACKDROP = 'backdrop';
 
+// the gap kept between a shifted dialog and the edge of the screen
+const EDGE_MARGIN_PX = 8;
+
+/**
+ * The offset to shift a centred dialog by, cut down so the dialog stays on the screen. A walkthrough
+ * screen can ask for the dialog to sit 220px lower or 290px higher so it clears its spotlight, which
+ * fits only while the dialog is short: with long text it would run off the bottom or top (#519).
+ * It moves as far as the room allows, and none at all when the dialog fills the screen.
+ */
+export function clampModalTop(wanted, viewportHeight, dialogHeight) {
+  const room = Math.max(0, (viewportHeight - dialogHeight) / 2 - EDGE_MARGIN_PX);
+  return Math.max(-room, Math.min(room, wanted)) || 0; // never -0
+}
+
 export class DialogWidget extends TinyBase {
   static observedAttributes = [ID, TEXT, POSITION, BACKDROP];
 
   dialog;
   opener; // what had focus when the dialog opened
+  modalTopWanted = 0; // the offset the content asked for, before it is cut down to fit the screen
 
   constructor() {
     super();
@@ -41,6 +56,16 @@ export class DialogWidget extends TinyBase {
     // fires, leaving store state stuck as if the dialog were still open
     // (see Onboarding.render(), which reactively re-dispatches HIDE_PANEL
     // for as long as `onboarding` stays true)
+    // the room for the shift depends on the dialog's height and the screen's: refit when either changes
+    const refit = () => this.fitModalTop();
+    window.addEventListener('resize', refit);
+    this.cleanupFns.push(() => window.removeEventListener('resize', refit));
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(refit);
+      observer.observe(this.dialog);
+      this.cleanupFns.push(() => observer.disconnect());
+    }
+
     this.dialog.addEventListener('cancel', (event) => {
       if (this.props?.dismissible === false) {
         // a dialog the Respondent must not skip (e.g. the login): Escape does nothing
@@ -70,6 +95,7 @@ export class DialogWidget extends TinyBase {
       this.opener = document.activeElement;
     }
     this.dialog.showModal();
+    this.fitModalTop();
   }
 
   close() {
@@ -108,6 +134,14 @@ export class DialogWidget extends TinyBase {
   }
 
   moveModalTop(y) {
+    this.modalTopWanted = y;
+    this.fitModalTop();
+  }
+
+  // a closed dialog has no height to measure: it is fitted when it opens
+  fitModalTop() {
+    const height = this.dialog?.open ? this.dialog.offsetHeight : 0;
+    const y = clampModalTop(this.modalTopWanted, window.innerHeight, height);
     this.style.setProperty('--modal-y-pos', y + 'px');
   }
 

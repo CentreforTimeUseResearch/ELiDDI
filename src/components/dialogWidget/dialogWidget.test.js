@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { DialogWidget } from './dialogWidget';
+import { DialogWidget, clampModalTop } from './dialogWidget';
 import { TinyBase } from '../base';
 
 class TestHarness extends TinyBase {}
@@ -299,6 +299,81 @@ describe('DialogWidget', () => {
       dialogActions.close();
 
       expect(el.querySelector('dialog').hasAttribute('open')).toBe(false);
+    });
+  });
+
+  // #519: a screen asks for the dialog to sit lower or higher, and that only fits a short dialog
+  describe('moving the dialog up or down (moveModalTop)', () => {
+    it('keeps the shift it was asked for while the dialog leaves room for it', () => {
+      expect(clampModalTop(220, 844, 200)).toBe(220);
+      expect(clampModalTop(-290, 844, 200)).toBe(-290);
+      expect(clampModalTop(0, 844, 200)).toBe(0);
+    });
+
+    it('cuts the shift down so the dialog stays on the screen', () => {
+      // 844 - 700 = 144 spare, 72 a side, less the 8px margin
+      expect(clampModalTop(220, 844, 700)).toBe(64);
+      expect(clampModalTop(-290, 844, 700)).toBe(-64);
+    });
+
+    it('does not shift a dialog that fills the screen', () => {
+      expect(clampModalTop(220, 844, 844)).toBe(0);
+      expect(clampModalTop(-290, 844, 900)).toBe(0);
+    });
+
+    function openedDialog(height) {
+      let dialogActions;
+      const el = createDialog({ registerDialogActions: (actions) => (dialogActions = actions) });
+      Object.defineProperty(el.querySelector('dialog'), 'offsetHeight', {
+        configurable: true,
+        get: () => height,
+      });
+      dialogActions.open();
+      return { el, dialogActions };
+    }
+
+    it('sets the offset the dialog asked for when it fits', () => {
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
+      const { el, dialogActions } = openedDialog(200);
+
+      dialogActions.moveModalTop(220);
+
+      expect(el.style.getPropertyValue('--modal-y-pos')).toBe('220px');
+    });
+
+    it('sets a smaller offset when the dialog is tall', () => {
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
+      const { el, dialogActions } = openedDialog(700);
+
+      dialogActions.moveModalTop(220);
+
+      expect(el.style.getPropertyValue('--modal-y-pos')).toBe('64px');
+    });
+
+    it('fits the offset again when the window changes size', () => {
+      const height = vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
+      const { el, dialogActions } = openedDialog(700);
+      dialogActions.moveModalTop(220);
+
+      height.mockReturnValue(1200);
+      window.dispatchEvent(new Event('resize'));
+
+      expect(el.style.getPropertyValue('--modal-y-pos')).toBe('220px');
+    });
+
+    it('keeps the request while closed and fits it when the dialog opens', () => {
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
+      let dialogActions;
+      const el = createDialog({ registerDialogActions: (actions) => (dialogActions = actions) });
+      Object.defineProperty(el.querySelector('dialog'), 'offsetHeight', {
+        configurable: true,
+        get: () => 700,
+      });
+
+      dialogActions.moveModalTop(220); // closed: nothing to measure yet
+      dialogActions.open();
+
+      expect(el.style.getPropertyValue('--modal-y-pos')).toBe('64px');
     });
   });
 });

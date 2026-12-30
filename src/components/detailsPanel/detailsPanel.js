@@ -86,6 +86,7 @@ export class DetailsPanel extends TinyBase {
     this.getChildElementReferences();
     this.assignEventHandlers();
     this.updateSaveState();
+    this.syncToggleButton();
   }
 
   // explicit, named fields - not `this[name] = newValue`, which writes
@@ -316,16 +317,32 @@ export class DetailsPanel extends TinyBase {
     this.getChildElementReferences();
     this.assignEventHandlers();
     this.updateSaveState();
+    this.syncToggleButton();
   }
 
   showPanel() {
     this.open = true;
     this.classList.add('active');
+    this.syncToggleButton();
+  }
+
+  // the chevron closes the panel when it is open and opens it when it is
+  // closed: its name and aria-expanded say which (#508)
+  syncToggleButton() {
+    if (!this.openCloseButton) {
+      return;
+    }
+    this.openCloseButton.setAttribute(
+      'aria-label',
+      t(this.open ? 'detailsPanel.toggle.close' : 'detailsPanel.toggle.open')
+    );
+    this.openCloseButton.setAttribute('aria-expanded', String(this.open));
   }
 
   hidePanel() {
     this.open = false;
     this.classList.remove('active');
+    this.syncToggleButton();
     this.deleteConfirmFlow.cancel(); // an unanswered question does not wait for the panel to come back
     this.leavePromptFlow.hide();
   }

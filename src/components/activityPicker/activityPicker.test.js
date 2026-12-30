@@ -56,6 +56,24 @@ describe('ActivityPicker', () => {
     expect(el.input.getAttribute('aria-controls')).toBe(popup.id);
   });
 
+  // #506: the field says whether its list is open, whichever way it opened or closed
+  it('keeps aria-expanded in step with the popover', () => {
+    const el = createPicker();
+    const toggle = (newState) => {
+      // jsdom has no Popover API, so the toggle event is sent by hand
+      const event = new Event('toggle');
+      event.newState = newState;
+      el.popoverElement.dispatchEvent(event);
+    };
+    expect(el.input.getAttribute('aria-expanded')).toBe('false');
+
+    toggle('open');
+    expect(el.input.getAttribute('aria-expanded')).toBe('true');
+
+    toggle('closed');
+    expect(el.input.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('gives each Dimension its own popup id, so aria-controls is unique', () => {
     const first = createPicker();
     const second = document.createElement('el-activity-picker');

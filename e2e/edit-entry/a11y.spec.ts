@@ -55,6 +55,28 @@ test.describe('an Entry opened with the pointer', () => {
     await expect(list).toHaveAttribute('id', controlled!);
   });
 
+  // #506: the field says whether its list is open, however the list was opened or closed
+  test('the Activity field says when its list is open (#506)', async ({ diaryPage }) => {
+    await saveEntryAt(diaryPage, '06:00');
+    await openEntryAt(diaryPage, '06:10');
+    const field = panel(diaryPage).locator('[role="combobox"]');
+    const list = panel(diaryPage).locator('.activity-picker-popover');
+
+    await field.click(); // the list may already be open from focus: make sure it is
+    await expect(list).toBeVisible();
+    await expect(field).toHaveAttribute('aria-expanded', 'true');
+
+    await diaryPage.keyboard.press('Escape');
+    await expect(list).toBeHidden();
+    await expect(field).toHaveAttribute('aria-expanded', 'false');
+
+    await field.click();
+    await expect(field).toHaveAttribute('aria-expanded', 'true');
+    await panel(diaryPage).locator('.activity-button').first().click(); // a choice closes it
+    await expect(list).toBeHidden();
+    await expect(field).toHaveAttribute('aria-expanded', 'false');
+  });
+
   // #422: the flow exposes the selected Entry and shows its edge handles.
   test('is exposed as selected and shows its handles (#422)', async ({ diaryPage }) => {
     await saveEntryAt(diaryPage, '06:00');

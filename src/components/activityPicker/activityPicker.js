@@ -73,6 +73,11 @@ export class ActivityPicker extends TinyBase {
   assignEventHandlers() {
     this.input = this.querySelector('input');
     this.popoverElement = this.querySelector('.activity-picker-popover');
+    // however the list opens or closes (Escape, a click outside, a choice,
+    // Done), the field says so (#506)
+    this.popoverElement.addEventListener('toggle', (e) =>
+      this.input.setAttribute('aria-expanded', String(e.newState === 'open'))
+    );
 
     this.input.addEventListener('keyup', (evt) => this.gridNavigation.handleKeyUp(evt));
     this.input.addEventListener('keydown', (evt) => this.gridNavigation.handleKeyDown(evt));

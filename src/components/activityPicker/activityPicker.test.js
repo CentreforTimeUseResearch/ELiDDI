@@ -42,6 +42,30 @@ describe('ActivityPicker', () => {
     addEventListenerSpy.mockRestore();
   });
 
+  // #203: the input promises the role of the popup it opens, and the popup has it
+  it('declares a dialog popup that the input controls, named by the heading', () => {
+    const el = document.createElement('el-activity-picker');
+    el.setAttribute('dimensionindex', '0');
+    el.setAttribute('heading', 'Main activity');
+    document.body.appendChild(el);
+
+    const popup = el.querySelector('.activity-picker-popover');
+    expect(el.input.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(popup.getAttribute('role')).toBe('dialog');
+    expect(popup.getAttribute('aria-label')).toBe('Main activity');
+    expect(el.input.getAttribute('aria-controls')).toBe(popup.id);
+  });
+
+  it('gives each Dimension its own popup id, so aria-controls is unique', () => {
+    const first = createPicker();
+    const second = document.createElement('el-activity-picker');
+    second.setAttribute('dimensionindex', '1');
+    document.body.appendChild(second);
+
+    const ids = [first, second].map((el) => el.querySelector('.activity-picker-popover').id);
+    expect(new Set(ids).size).toBe(2);
+  });
+
   // regression coverage (#146): a config with HTML special characters in
   // its headings and activity names
   describe('with config text containing HTML special characters', () => {

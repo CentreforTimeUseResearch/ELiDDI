@@ -77,7 +77,26 @@ test.describe('an Entry opened with the pointer', () => {
     await expect(field).toHaveAttribute('aria-expanded', 'false');
   });
 
-  // #422: the flow exposes the selected Entry and shows its edge handles.
+  // #508: the chevron is the panel's Cancel: it has a name, and the first Tab stop in the panel
+  test('the chevron is named for what it does, and comes before the Activity field (#508)', async ({
+    diaryPage,
+  }) => {
+    await saveEntryAt(diaryPage, '06:00');
+    const chevron = closeButton(diaryPage);
+    await expect(chevron).toHaveAccessibleName('Open details');
+    await expect(chevron).toHaveAttribute('aria-expanded', 'false');
+
+    await openEntryAt(diaryPage, '06:10');
+    await expect(chevron).toHaveAccessibleName('Close details');
+    await expect(chevron).toHaveAttribute('aria-expanded', 'true');
+
+    await diaryPage.keyboard.press('Shift+Tab'); // from the Activity field, which has focus
+    await expect(chevron).toBeFocused();
+    await diaryPage.keyboard.press('Enter');
+    await expect(panel(diaryPage)).not.toHaveClass(/active/);
+    await expect(chevron).toHaveAccessibleName('Open details');
+  });
+
   test('is exposed as selected and shows its handles (#422)', async ({ diaryPage }) => {
     await saveEntryAt(diaryPage, '06:00');
 

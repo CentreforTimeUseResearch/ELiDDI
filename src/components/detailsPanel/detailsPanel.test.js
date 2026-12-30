@@ -870,6 +870,34 @@ describe('DetailsPanel', () => {
       });
     });
 
+    // #508: the chevron closes the panel when open and opens it when closed
+    describe('the chevron button', () => {
+      const chevron = () => el.querySelector('[data-openCloseButton]');
+
+      it('is named, and says whether the panel is open', () => {
+        mountPanel();
+        appStore.dispatch({ type: HIDE_PANEL }); // an earlier test may have left it open
+        expect(chevron().getAttribute('aria-label')).toBe('Open details');
+        expect(chevron().getAttribute('aria-expanded')).toBe('false');
+
+        appStore.dispatch({ type: SHOW_PANEL, payload: 'details' });
+        expect(chevron().getAttribute('aria-label')).toBe('Close details');
+        expect(chevron().getAttribute('aria-expanded')).toBe('true');
+
+        appStore.dispatch({ type: HIDE_PANEL });
+        expect(chevron().getAttribute('aria-label')).toBe('Open details');
+        expect(chevron().getAttribute('aria-expanded')).toBe('false');
+      });
+
+      it('keeps its name when the panel is reset while open', () => {
+        mountPanel();
+        appStore.dispatch({ type: HIDE_PANEL });
+        appStore.dispatch({ type: SHOW_PANEL, payload: 'details' });
+        el.reset();
+        expect(chevron().getAttribute('aria-label')).toBe('Close details');
+      });
+    });
+
     describe('closing the panel (Escape, the chevron)', () => {
       const escape = (target) =>
         target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

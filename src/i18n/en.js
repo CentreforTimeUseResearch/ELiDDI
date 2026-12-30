@@ -214,6 +214,8 @@ export default {
 
   'detailsPanel.save': 'Save',
   'detailsPanel.delete': 'Delete',
+  'detailsPanel.toggle.close': 'Close details',
+  'detailsPanel.toggle.open': 'Open details',
   'detailsPanel.reason.times': 'Choose a start and end time',
   'detailsPanel.reason.activity': 'Choose an activity',
   'detailsPanel.reason.minDuration': 'An entry must last at least {minutes} minutes',

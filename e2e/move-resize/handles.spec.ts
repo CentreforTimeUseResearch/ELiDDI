@@ -12,6 +12,7 @@ import {
   times,
   panel,
 } from './helpers';
+import { clickAt, expectPanelTimes } from '../create-entry/helpers';
 
 // docs/design/flows/move-resize.md, "Enhanced behaviour": the handles stay up
 // while the Respondent presses their own Entry, one of its handles, or the
@@ -96,6 +97,36 @@ test.describe('the handles of the selected Entry', () => {
     const handle = await handleCentre(diaryPage, 'end');
 
     await pressAndMove(diaryPage, handle, { x: handle.x + 20 });
+    await diaryPage.mouse.up();
+
+    expect(await times(diaryPage)).toEqual(['06:00-06:40', '07:00-07:30']);
+  });
+
+  // The handles are 44px across and a slot is 20px: a handle that reached 22px past the
+  // edge covered the whole slot beside its Entry, so a click there pressed the handle
+  // and made nothing. They reach a few pixels past the edge now, as far as the grip.
+  test('a click on the empty slot just after the Entry makes a new block', async ({
+    diaryPage,
+  }) => {
+    await clickAt(diaryPage, '06:30');
+
+    await expectPanelTimes(diaryPage, '06:30', '07:00'); // cut short by the 07:00 Entry
+  });
+
+  test('a click on the empty slot just before the Entry makes a new block', async ({
+    diaryPage,
+  }) => {
+    await clickAt(diaryPage, '05:50');
+
+    await expectPanelTimes(diaryPage, '05:50', '06:00');
+  });
+
+  test('a handle is still grabbed a few pixels outside its Entry, on the grip', async ({
+    diaryPage,
+  }) => {
+    const handle = await handleCentre(diaryPage, 'end');
+
+    await pressAndMove(diaryPage, { x: handle.x + 4, y: handle.y }, { x: handle.x + 24 });
     await diaryPage.mouse.up();
 
     expect(await times(diaryPage)).toEqual(['06:00-06:40', '07:00-07:30']);

@@ -17,4 +17,14 @@ el-horizontal-timeline {
   .resize-handle-hit-area {
     cursor: ew-resize;
   }
+
+  /* time runs left to right: the end handle's outward side is its right, the start's its left
+     (the reach past the edge is explained in timeline.css) */
+  .resize-handle[data-handle-edge='end'] .resize-handle-hit-area {
+    clip-path: inset(0 var(--handle-outward-clip) 0 0) fill-box;
+  }
+
+  .resize-handle[data-handle-edge='start'] .resize-handle-hit-area {
+    clip-path: inset(0 0 0 var(--handle-outward-clip)) fill-box;
+  }
 }

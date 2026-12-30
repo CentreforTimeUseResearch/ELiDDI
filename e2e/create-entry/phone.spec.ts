@@ -24,17 +24,24 @@ test.describe('creating an Entry on a phone', () => {
   const dimensionSelect = (page: Page) => page.locator('el-timeline-picker select');
   const newEntryMessage = (page: Page) => page.getByRole('status').filter({ hasText: 'New entry' });
 
-  async function tapAt(page: Page, time: string) {
+  async function tapAt(page: Page, time: string, dy = SLOT_HEIGHT / 2, x?: number) {
     const box = (await zone(page).boundingBox())!;
-    await page.touchscreen.tap(
-      box.x + box.width / 2,
-      box.y + slotOf(time) * SLOT_HEIGHT + SLOT_HEIGHT / 2
-    );
+    await page.touchscreen.tap(x ?? box.x + box.width / 2, box.y + slotOf(time) * SLOT_HEIGHT + dy);
   }
 
   /** The sheet has finished sliding up: what it overlaps can be measured. */
   const expectSheetOpen = (page: Page) =>
     expect.poll(() => panel(page).evaluate((el) => el.getBoundingClientRect().y)).toBeLessThan(300);
+
+  /** Close the panel with its chevron (nothing was edited, so nothing is asked) and wait for the sheet to slide down. */
+  async function closeAndSettle(page: Page) {
+    await panel(page).locator('[data-openCloseButton]').tap();
+    await expect(panel(page)).not.toHaveClass(/active/);
+    const bottom = page.viewportSize()!.height;
+    await expect
+      .poll(() => panel(page).evaluate((el) => el.getBoundingClientRect().y))
+      .toBeGreaterThan(bottom - 160);
+  }
 
   test('the sheet opens inside the screen with Save and the fields reachable', async ({
     diaryPage,
@@ -106,5 +113,34 @@ test.describe('creating an Entry on a phone', () => {
     await tapAt(diaryPage, '06:10');
 
     await expectPanelTimes(diaryPage, '06:00', '06:50');
+  });
+
+  // #522: the handles of the Entry just saved are still up, 44px across, and a slot is 20px
+  // tall: they used to cover the empty slot beside the Entry, so a tap there made nothing
+  test('a tap on the empty slot beside a just-saved Entry makes a new block (#522)', async ({
+    diaryPage,
+  }) => {
+    await tapAt(diaryPage, '06:00');
+    await expectSheetOpen(diaryPage);
+    await chooseFirstActivityAndSave(diaryPage);
+    const bottom = diaryPage.viewportSize()!.height;
+    await expect
+      .poll(() => panel(diaryPage).evaluate((el) => el.getBoundingClientRect().y))
+      .toBeGreaterThan(bottom - 160); // the sheet has slid down: it no longer covers the Timeline
+
+    // 16px into the slot: a tap within about 11px of an Entry's edge opens that Entry (the
+    // browser's touch adjustment, not the handle), so the far side of the slot is the clear test
+    // on the handles' own centre line, where the hit area (a circle) reaches furthest
+    const lane = (await diaryPage
+      .locator('[data-part="drag-handles"] .resize-handle')
+      .first()
+      .boundingBox())!;
+    const laneX = lane.x + lane.width / 2;
+    await tapAt(diaryPage, '06:30', 16, laneX); // just after the Entry (06:00 to 06:30)
+    await expectPanelTimes(diaryPage, '06:30', '07:00');
+    await closeAndSettle(diaryPage);
+
+    await tapAt(diaryPage, '05:50', 4, laneX); // just before it, 4px into its slot
+    await expectPanelTimes(diaryPage, '05:50', '06:00');
   });
 });

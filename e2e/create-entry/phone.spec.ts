@@ -1,0 +1,110 @@
+import type { Page } from '@playwright/test';
+import { test, expect } from '../fixtures';
+import {
+  EVENING,
+  slotOf,
+  panel,
+  saveButton,
+  expectPanelTimes,
+  chooseFirstActivityAndSave,
+  savedEntries,
+} from './helpers';
+
+// docs/design/flows/create-entry.md, phone layout: one vertical Timeline at a time (a
+// Dimension select in the top bar), a bottom-sheet panel, the status message at the top
+// while the sheet is open, and a tap that makes a 30-minute block. 20px per slot.
+// touch.spec.ts covers the gestures; this covers the layout of the create flow itself.
+const SLOT_HEIGHT = 20;
+
+test.describe('creating an Entry on a phone', () => {
+  test.use({ clockAt: EVENING });
+  test.skip(({ isMobile }) => !isMobile, 'the phone layout; the desktop specs cover the rest');
+
+  const zone = (page: Page) => page.locator('el-timeline [data-part="gridline-zone"]').first();
+  const dimensionSelect = (page: Page) => page.locator('el-timeline-picker select');
+  const newEntryMessage = (page: Page) => page.getByRole('status').filter({ hasText: 'New entry' });
+
+  async function tapAt(page: Page, time: string) {
+    const box = (await zone(page).boundingBox())!;
+    await page.touchscreen.tap(
+      box.x + box.width / 2,
+      box.y + slotOf(time) * SLOT_HEIGHT + SLOT_HEIGHT / 2
+    );
+  }
+
+  /** The sheet has finished sliding up: what it overlaps can be measured. */
+  const expectSheetOpen = (page: Page) =>
+    expect.poll(() => panel(page).evaluate((el) => el.getBoundingClientRect().y)).toBeLessThan(300);
+
+  test('the sheet opens inside the screen with Save and the fields reachable', async ({
+    diaryPage,
+  }) => {
+    await tapAt(diaryPage, '06:00');
+    await expectPanelTimes(diaryPage, '06:00', '06:30');
+    await expectSheetOpen(diaryPage);
+
+    const view = diaryPage.viewportSize()!;
+    const sheet = (await panel(diaryPage).boundingBox())!;
+    expect(sheet.x).toBeGreaterThanOrEqual(0);
+    expect(sheet.x + sheet.width).toBeLessThanOrEqual(view.width + 1);
+    expect(sheet.y + sheet.height).toBeLessThanOrEqual(view.height + 1);
+    for (const control of [
+      panel(diaryPage).locator('[role="combobox"]'),
+      panel(diaryPage).locator('#endTime'),
+      saveButton(diaryPage),
+    ]) {
+      await expect(control).toBeInViewport();
+    }
+  });
+
+  test('the status message names the block and does not cover the Duration fields', async ({
+    diaryPage,
+  }) => {
+    await tapAt(diaryPage, '06:00');
+    await expectSheetOpen(diaryPage);
+
+    await expect(newEntryMessage(diaryPage)).toContainText('06:00 to 06:30');
+    const message = (await newEntryMessage(diaryPage).boundingBox())!;
+    expect(message.y).toBeLessThan(200); // at the top of the screen, as the flow says
+    for (const field of ['#duration-hours', '#duration-minutes']) {
+      const box = (await panel(diaryPage).locator(field).boundingBox())!;
+      expect(message.y < box.y + box.height && box.y < message.y + message.height).toBe(false);
+    }
+  });
+
+  test('Save by tap stores one Entry, closes the sheet and shows the block in the column', async ({
+    diaryPage,
+  }) => {
+    await tapAt(diaryPage, '06:00');
+    await expectSheetOpen(diaryPage);
+
+    await chooseFirstActivityAndSave(diaryPage);
+
+    await expect(panel(diaryPage)).not.toHaveClass(/active/);
+    expect(await savedEntries(diaryPage)).toEqual([
+      expect.objectContaining({ startOffsetMins: 120, endOffsetMins: 150 }),
+    ]);
+    await expect(
+      diaryPage.getByRole('button', { name: /^sleeping, 06:00 to 06:30/ })
+    ).toBeVisible();
+  });
+
+  // The flow keeps the draft per Dimension, so a switch asks nothing and loses nothing: tapping
+  // the block again brings the edited panel back. (An untouched new block is dropped on a
+  // switch; the flow does not say either way, so that is not asserted.)
+  test('an edited new block is kept per Dimension across a switch', async ({ diaryPage }) => {
+    await tapAt(diaryPage, '06:00');
+    await expectSheetOpen(diaryPage);
+    const endTime = panel(diaryPage).locator('#endTime');
+    await endTime.fill('06:50');
+    await endTime.blur();
+
+    await dimensionSelect(diaryPage).selectOption({ label: 'Location' });
+    await expect(panel(diaryPage)).not.toHaveClass(/active/);
+    expect(await savedEntries(diaryPage)).toEqual([]);
+    await dimensionSelect(diaryPage).selectOption({ label: 'Primary activity' });
+    await tapAt(diaryPage, '06:10');
+
+    await expectPanelTimes(diaryPage, '06:00', '06:50');
+  });
+});

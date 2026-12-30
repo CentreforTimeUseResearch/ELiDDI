@@ -23,7 +23,7 @@ export const timelineZone = (page: Page, dimension = 0) =>
 
 export const panel = (page: Page) => page.locator('el-details-panel');
 export const saveButton = (page: Page) => panel(page).locator('.btn-save-btn');
-/** The chevron at the top of the panel: its only close control, and it has no accessible name yet (#399). */
+/** The chevron at the top of the panel: its only close control (named "Close details" while the panel is open, #508). */
 export const closeButton = (page: Page) => panel(page).locator('[data-openCloseButton]');
 
 // The details panel slides over the right of the page and covers whatever is

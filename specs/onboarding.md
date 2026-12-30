@@ -202,7 +202,7 @@ Recorded by the planner while exploring the live app on desktop (mobile was read
 6. **Testability:** the step title has no stable selector (only `el-onboarding h4`). Stable ones are `el-onboarding`, `[data-next]`, `[data-back]`, `#onboarding-progress`, `#dialog [data-close]`.
 7. **Unverified:** spotlight and `modalTop` values (scenario 1.9) are asserted from config, not seen. `modalTop` is a fixed 220px on screen 3 and -290px on screen 4, which may push content off a 390x844 viewport. Mobile was not exercised in a browser.
 8. `general.instructions` in `config.json` is not read anywhere in `src/`, so there is nothing to test about switching onboarding off.
-9. Not covered: reduced-motion and high-contrast variants, and non-English strings.
+9. Done later (#517, `variants.spec.ts`): forced colours (walkthrough operable, "next" keeps an edge), reduced motion (operable; the dialog's 0.5 s slide ignores it, #518, `test.fixme`), and study text in another language (only an English catalogue exists, so long German and Japanese text through the config; a long enough text runs off the screen, #519, `test.fixme`).
 
 ## Status after writing the specs (#378)
 
@@ -211,5 +211,5 @@ Recorded by the planner while exploring the live app on desktop (mobile was read
 - **1.12** (finding 4, progress and dialog accessible names) was fixed in #386; both are specs in `e2e/onboarding/a11y.spec.ts`.
 - **1.13:** persistence validates each key on its own, so a bad `onboarding` flag with a good `onboardingStep` keeps the step (the spec asserts that).
 - **1.11:** Tab can wrap round to the browser's own controls past a native modal, so the spec asserts focus never lands on the page _behind_ the dialog, not that it never leaves `#dialog`.
-- 1.9's per-screen screenshot comparison was not written; the spec checks the CSS values and that "next" and "skip" are inside the viewport instead.
+- 1.9's per-screen screenshot comparison was not written, on purpose: pixel baselines vary by platform and font. The spec checks the CSS values and that "next" and "skip" are inside the viewport, and `variants.spec.ts` (#517) asserts that the dialog and both buttons are inside the viewport on every screen, desktop and phone, once the dialog has finished sliding.
 - **11. Dismissing from the panel screen left the panel open.** Escape and skip on "Add activity details" closed the dialog but not the details panel. Fixed in #381 (the `uipanel` reducer clears on `DISMISS_ONBOARDING`); both paths are specs in `e2e/onboarding/dismiss.spec.ts`.

@@ -8,7 +8,9 @@ import { HIDE_PANEL, REMOVE_DIARIES, SET_COMPLETE } from '../../store/actionType
 import { DIARY_STATUS } from '../../store/diaryStatus';
 import { canSubmit, validateDiary } from '../../validation/validateDiary';
 import { getSubmitTarget, submitDiary } from '../../submission/submitDiary';
-import { dayRestriction, studyConfig, primaryRedirectUrl } from '../../config/appConfig';
+import { dayRestriction, studyConfig, diaryDays } from '../../config/appConfig';
+import { chooseDestination } from '../../submission/redirect';
+import { appSession } from '../../auth/session';
 import { dayKind, daysDiscardedByCompleting } from '../../utils/permittedDays';
 import { formatDateKeyAsLongDate } from '../../utils/time';
 import { t } from '../../i18n/i18n';
@@ -268,12 +270,25 @@ export class ValidationPanel extends TinyBase {
         // the days confirmed: gone from this device (the server keeps its copy)
         this.store.dispatch({ type: REMOVE_DIARIES, payload: { dates: discard } });
       }
-      const redirectUrl = primaryRedirectUrl();
-      if (redirectUrl) this.redirect(redirectUrl);
+      this.goAfterSubmit();
     } else {
       this.submitError = { date, text: describeFailure(result) };
     }
     this.updateActions(this.getResults());
+  }
+
+  // where the Respondent goes now the day is submitted (redirect_after_day, ADR 0013).
+  // The thank-you view itself is built in #533; until then the panel's own "submitted"
+  // message is what a 'thank-you' choice leaves showing
+  goAfterSubmit() {
+    const destination = chooseDestination({
+      general: studyConfig()?.general,
+      token: appSession.getToken(),
+      diaries: this.store.getState().diaries,
+      total: diaryDays(),
+      location: window.location,
+    });
+    if (destination.kind === 'redirect') this.redirect(destination.url);
   }
 
   redirect(url) {

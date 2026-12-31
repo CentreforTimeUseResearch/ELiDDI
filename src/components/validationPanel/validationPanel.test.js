@@ -59,6 +59,7 @@ describe('ValidationPanel', () => {
     GLOBALS.DATA.validation = originalValidation;
     GLOBALS.DATA.general.submit_completed_diary_url = originalSubmitUrl;
     GLOBALS.DATA.general.primary_redirect_url = originalRedirectUrl;
+    delete GLOBALS.DATA.general.redirect_after_day;
     appStore.dispatch({ type: HIDE_PANEL });
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -627,6 +628,42 @@ describe('ValidationPanel', () => {
 
         expect(statusOf(DATE)).toBe(DIARY_STATUS.COMPLETE);
         expect(redirect).not.toHaveBeenCalled();
+      });
+
+      // #532 (ADR 0013): redirect_after_day
+      describe('with redirect_after_day set', () => {
+        it('thank_you_page leaves the diary where it is, for now', async () => {
+          GLOBALS.DATA.general.redirect_after_day = 'thank_you_page';
+
+          button().click();
+          await settle();
+
+          expect(statusOf(DATE)).toBe(DIARY_STATUS.COMPLETE);
+          expect(redirect).not.toHaveBeenCalled();
+        });
+
+        it('url adds the diary address as return, and no token', async () => {
+          GLOBALS.DATA.general.redirect_after_day = 'url';
+          GLOBALS.DATA.general.primary_redirect_url = 'https://survey.example.org/after';
+
+          button().click();
+          await settle();
+
+          const url = redirect.mock.calls[0][0];
+          expect(url).toMatch(/^https:\/\/survey\.example\.org\/after\?return=/);
+          expect(url).not.toContain('token');
+        });
+
+        it('does not redirect at all when the submission fails', async () => {
+          GLOBALS.DATA.general.redirect_after_day = 'url';
+          GLOBALS.DATA.general.primary_redirect_url = 'https://survey.example.org/after';
+          fetchStub.mockResolvedValueOnce({ ok: false, status: 500 });
+
+          button().click();
+          await settle();
+
+          expect(redirect).not.toHaveBeenCalled();
+        });
       });
 
       it('marks the date that was sent, even if another day is viewed meanwhile', async () => {

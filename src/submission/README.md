@@ -28,6 +28,10 @@ Terminology (Diary, Entry, Dimension, Day boundary) follows [CONTEXT.md](../../C
 
 It only sends. Marking the Diary complete and showing the outcome are the caller's job.
 
+## Where the Respondent goes afterwards
+
+`chooseDestination({ general, token, diaries, total, location })` in `redirect.js` is a pure choice, made after a successful submission (#528, [ADR 0013](../../docs/adr/0013-redirect-after-a-submitted-day.md), flow [submit-redirect](../../docs/design/flows/submit-redirect.md)): `{ kind: 'none' }`, `{ kind: 'thank-you' }` or `{ kind: 'redirect', url }`. The token is only ever put in the questionnaire app's fragment, never in a `url` destination.
+
 ## Tests
 
 `submitDiary.test.js`, with `fetch` stubbed.

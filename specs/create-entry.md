@@ -39,7 +39,7 @@ Starting state unless noted: `diaryPage` fixture (onboarding done), today's Diar
 2. Drag from 07:00 back to 06:00 (right to left).
    - expect: same span, start before end
 3. Mid-drag, before release, take a screenshot.
-   - expect: a block is shown while the panel is still closed; the start/end/duration readout from the flow ("A readout shows start, end and duration") is visible. **Not seen yet: the readout was not checked mid-drag; verify.**
+   - expect: a block is shown while the panel is still closed; the start/end readout from the flow is visible (the duration is in the panel; #512).
 
 #### 1.2. A plain click makes a 30-minute block and opens the panel (Desktop and Mobile)
 
@@ -224,7 +224,7 @@ Recorded while exploring the live app on desktop. Items marked **bug?** will mak
 10. **Space on a slot does not start a create** (keyboard-interaction flow: "Space: start create (extend with arrows)"); the arrows just move focus and Enter makes the default block. Listed in #399; belongs to the keyboard-interaction plan.
 11. **The Activity combobox reports `aria-expanded="false"` while its list is open**, so a screen reader is told it is collapsed (not #203, which is about `aria-haspopup`). Listed in #399.
 12. **Slot buttons are 20px wide at the default zoom**, under the 24x24 the flow used to ask for. Decided in #525: the flow was relaxed (the slot is a deliberate exception, with zoom, 10-minute snapping and the keyboard as what makes up for it), and `target-size.spec.ts` pins it.
-13. **Unverified:** mid-drag readout, edge auto-scroll, touch gestures, mobile layout, hover highlight, weekday_weekend notice, bad saves (overlap refusal).
+13. **Unverified:** mid-drag readout, edge auto-scroll, touch gestures, mobile layout, weekday_weekend notice, bad saves (overlap refusal).
 
 Smaller deferred items (Cancel button, draft block names) are in #399.
 
@@ -238,7 +238,7 @@ Smaller deferred items (Cancel button, draft block names) are in #399.
 Built in PRs #404, #406, #408, #410, #412, #414 and the touch PR (#415); 41 specs run on desktop, 3 on the mobile project.
 
 - **Written and passing:** 1.1 (paint both ways, not an Entry until saved), 1.2 (click, cut short by a neighbour, click on the block), 1.3, 2.1 (both directions, multiple-choice not clamped), 2.2 (day start; day end on yesterday), 2.3 (now), 3.1 (Save, persistence, no overlap, status), 3.3 (chevron, leave prompt, Escape from a time field), 4.1, 4.2, 5.1 (keyboard create, Save, focus after Save and cancel), 5.2 (names), 6.1 (tap, hold-and-drag, swipe; sent as CDP touch events because Playwright can only tap), 7.1 (scroll, stop on leaving, stop on release).
-- **`test.fixme`:** two, against #512 (the hover highlight and the duration in the drag readout, both in the flow and not in the app); #396, #397 and #398 are fixed and their specs pass.
+- **`test.fixme`:** none now. #512 corrected the flow to match the app (no hover highlight; the drag readout shows start and end, the panel the duration), so its two `test.fixme` were removed; #396, #397 and #398 are fixed and their specs pass.
 - **Done later (#513):** 3.2 (`panel-times.spec.ts`: End, Start and Duration fields move the block, and Save stores the edited span), the mid-drag readout in 1.1 and the no-room / cut-short-by-now cases in 1.2 (`preview.spec.ts`), and a console-errors check across the flow (`console.spec.ts`). **Two findings, #512:** the flow's hover highlight is not in the app (a `test.fixme`), and the readout shows start and end but not the duration the flow describes (a `test.fixme`).
 - **Done later (#515):** the phone layout of the create flow (`phone.spec.ts`, mobile project): the sheet opens inside the screen with the fields and Save reachable, the status message sits at the top and clear of the Duration fields, Save by tap makes the Entry, and an edited new block is kept per Dimension across a switch (an untouched block is dropped on a switch; the flow is silent, so not asserted).
 - **Fixed (#522):** the finding that a click on the slot right after a just-saved Entry made nothing (the end handle's 44px hit area covered the whole 20px slot, and the one before the start too). Specs in `e2e/move-resize/handles.spec.ts` and `phone.spec.ts`. On a phone a tap within about 11px of an Entry's edge opens that Entry (probably the browser's touch adjustment), so the phone spec taps the far side of the slot; worth checking on a real device.

@@ -53,32 +53,6 @@ test.describe('the readout while painting', () => {
     await expect(readout(diaryPage)).toHaveText('06:00–06:20 · limit');
     await diaryPage.mouse.up();
   });
-
-  // #512: the flow says the readout shows duration too; it shows only the range
-  test.fixme('shows the duration as well (#512)', async ({ diaryPage }) => {
-    await holdPaint(diaryPage, '06:00', '07:00');
-
-    await expect(readout(diaryPage)).toContainText(/1\s*h/);
-    await diaryPage.mouse.up();
-  });
-});
-
-// docs/design/flows/create-entry.md, state 2
-test.describe('hovering empty time', () => {
-  test.use({ clockAt: EVENING });
-  test.skip(({ isMobile }) => isMobile, 'hover is pointer only');
-
-  // #512: "the 10-minute slot under the pointer is lightly highlighted"; nothing changes
-  test.fixme('highlights the slot under the pointer (#512)', async ({ diaryPage }) => {
-    const { x, y } = await pointAt(diaryPage, '06:00');
-    const clip = { x: x - 30, y: y - 40, width: 60, height: 80 };
-    await diaryPage.mouse.move(5, 5);
-    const away = await diaryPage.screenshot({ clip });
-
-    await diaryPage.mouse.move(x, y, { steps: 3 });
-
-    expect(await diaryPage.screenshot({ clip })).not.toEqual(away);
-  });
 });
 
 // docs/design/flows/create-entry.md: "If less than 10 minutes is free there, nothing is

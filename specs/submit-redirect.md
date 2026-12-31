@@ -2,16 +2,16 @@
 
 ## Application Overview
 
-Source of truth: `docs/design/flows/submit-redirect.md` (acceptance criteria) and ADR 0013. A plan only: nothing is built yet (epic #528). Each scenario maps to a criterion and to the issue that builds it. Specs are written in #534, after the thank-you view (#533).
+Source of truth: `docs/design/flows/submit-redirect.md` (acceptance criteria) and ADR 0013. Epic #528. Each scenario maps to a criterion; the specs are written in #534 (`e2e/submit-redirect/` and `e2e/navigate/restricted/thank-you.spec.ts`).
 
-Starting state unless noted: the `diaryPage` fixture, a day's Diary seeded as valid so "Diary complete" can be pressed (as `e2e/navigate/restricted/complete.spec.ts` does), submission stubbed with `stubSubmission` (`e2e/dialogs/helpers.ts`), clock fixed.
+Starting state unless noted: onboarding done (`openStudy`), a day's Diary seeded as valid so "Diary complete" can be pressed (as `e2e/navigate/restricted/complete.spec.ts` does), submission stubbed with `stubSubmission` (`e2e/dialogs/helpers.ts`), clock fixed.
 
 ### Harness decisions
 
-1. A **fourth dev server** for a 5-day study: `npm run dev:local -- --diary-days 5 --redirect-after-day thank_you_page` (new flags in `scripts/lib/devLocal.js`, #534), on its own port in `playwright.config.ts`; mobile project included, unlike the restricted server.
-2. `e2e/dialogs/helpers.ts` and `e2e/navigate/restricted/complete.spec.ts` currently wait for the stubbed `**/pages/thank-you.html`; they move to the new default (the repository's `config.json` uses `thank_you_page`) in #534. The `weekday_weekend` server keeps `primary_redirect_url` through the old behaviour only where a spec is about the absent setting.
-3. External destinations are never followed: `page.route` fulfils the target with an empty page and the spec reads the URL it was sent to (query and fragment), as `stubSubmission` does for the submit URL.
-4. The questionnaire destination needs accounts: a stubbed backend (`page.route` on `backend_url`) with a login token seeded in session storage, as the questionnaire-gate manual test does; `--with-server` is not used in CI.
+1. **No dev server of its own, and no new flags.** `openStudy(page, general, clockAt)` (`e2e/submit-redirect/helpers.ts`) merges the study settings under test (`diary_days`, `redirect_after_day`, `primary_redirect_url`) into `GLOBALS.DATA.general` as the page reads it, as `e2e/onboarding/variants.spec.ts` does for study text. The five-day and `url` specs run on the default server; the `weekday_weekend` spec runs on the existing one (port 5197).
+2. **`config/config.json` is not switched to `thank_you_page`** (ADR 0013 said it would be): that would change what every spec that submits sees, and `confirm.spec.ts` and `restricted/complete.spec.ts` rely on the stubbed `pages/thank-you.html`. They still pass untouched and are the coverage of the absent setting (1.1).
+3. External destinations are never followed to a real site: `page.route` fulfils the survey address with an empty page and the spec reads the URL the page ended up at.
+4. **The `questionnaire` destination has no e2e spec.** This suite is accounts off, with no backend; the destination needs login, sync and `/progress` stubs, a lot of fake backend for one redirect. It is covered by `redirect.test.js` (token and the extras in the fragment only, no login left falls back to the thank-you view) and the `validationPanel` tests, and by the manual script `docs/server-accounts-test.md`.
 5. Each spec is mutation-checked (break the line, see it fail, restore), as in the other flows.
 
 ## Test Scenarios
@@ -51,7 +51,7 @@ Starting state unless noted: the `diaryPage` fixture, a day's Diary seeded as va
 
 - The page navigates to `primary_redirect_url` plus `return=<diary address, encoded>`; no token in the URL; an existing query string is kept.
 
-### 4. `questionnaire`
+### 4. `questionnaire` (not in e2e, see harness decision 4)
 
 #### 4.1. The token travels in the fragment only
 
@@ -61,7 +61,7 @@ Starting state unless noted: the `diaryPage` fixture, a day's Diary seeded as va
 
 - With no token the thank-you view shows instead.
 
-### 5. `weekday_weekend` (port 5197, the clock on Wednesday 2026-06-17 12:00)
+### 5. `weekday_weekend` (port 5197, the clock on Saturday 2026-06-20 12:00)
 
 #### 5.1. Both days: no more redirect after the first only
 

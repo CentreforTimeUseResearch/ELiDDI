@@ -12,6 +12,8 @@ import {
   questionnaire,
   loginBranding,
   dayRestriction,
+  diaryDays,
+  redirectAfterDay,
 } from './appConfig';
 
 // vitest.setup.js provides the real config/config.json as GLOBALS; these
@@ -143,6 +145,46 @@ describe('appConfig', () => {
     it('does not turn the welcome text into markup', () => {
       login({ welcome_text: '<img src=x onerror=alert(1)>' });
       expect(loginBranding().welcomeText).toBe('<img src=x onerror=alert(1)>');
+    });
+  });
+
+  // #528 (ADR 0013)
+  describe('diaryDays and redirectAfterDay', () => {
+    const withGeneral = (extra) => {
+      globalThis.GLOBALS = {
+        DATA: { ...realGlobals.DATA, general: { ...realGlobals.DATA.general, ...extra } },
+      };
+    };
+
+    it('default to 2 days and no redirect setting, which is the committed config', () => {
+      expect(diaryDays()).toBe(2);
+      expect(redirectAfterDay()).toBeNull();
+    });
+
+    it('read the days the study asks for', () => {
+      withGeneral({ diary_days: 5 });
+      expect(diaryDays()).toBe(5);
+    });
+
+    it.each([0, -1, 2.5, '5', null, NaN])('fall back to 2 days for %j', (value) => {
+      withGeneral({ diary_days: value });
+      expect(diaryDays()).toBe(2);
+    });
+
+    it.each(['thank_you_page', 'url', 'questionnaire'])('read the destination %s', (value) => {
+      withGeneral({ redirect_after_day: value });
+      expect(redirectAfterDay()).toBe(value);
+    });
+
+    it.each(['', 'somewhere', 5, null])('treat %j as no destination setting', (value) => {
+      withGeneral({ redirect_after_day: value });
+      expect(redirectAfterDay()).toBeNull();
+    });
+
+    it('tolerate a missing GLOBALS', () => {
+      globalThis.GLOBALS = undefined;
+      expect(diaryDays()).toBe(2);
+      expect(redirectAfterDay()).toBeNull();
     });
   });
 

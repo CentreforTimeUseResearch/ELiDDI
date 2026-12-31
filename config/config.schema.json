@@ -59,6 +59,41 @@
           }
         },
         {
+          "$comment": "diary_days is a count only (ADR 0013). The fixed and weekday_weekend restrictions are written for exactly two days, so they cannot be combined with any other count; a longer study uses mode any.",
+          "if": {
+            "required": ["day_restriction", "diary_days"],
+            "properties": {
+              "day_restriction": {
+                "required": ["mode"],
+                "properties": { "mode": { "enum": ["fixed", "weekday_weekend"] } }
+              }
+            }
+          },
+          "then": {
+            "properties": { "diary_days": { "const": 2 } }
+          }
+        },
+        {
+          "$comment": "redirect_after_day 'url' sends the Respondent to primary_redirect_url (ADR 0013), so that address must not be empty.",
+          "if": {
+            "required": ["redirect_after_day"],
+            "properties": { "redirect_after_day": { "const": "url" } }
+          },
+          "then": {
+            "properties": { "primary_redirect_url": { "minLength": 1 } }
+          }
+        },
+        {
+          "$comment": "redirect_after_day 'questionnaire' sends the Respondent to the study's questionnaire app (ADR 0013), which must be named. Naming one already requires server_accounts and backend_url (rule above).",
+          "if": {
+            "required": ["redirect_after_day"],
+            "properties": { "redirect_after_day": { "const": "questionnaire" } }
+          },
+          "then": {
+            "required": ["questionnaire"]
+          }
+        },
+        {
           "$comment": "The no-JS diary is served by the backend (ADR 0010), so asking for it needs a backend_url. Only an explicit true asks; absent means 'if there is a backend_url'.",
           "if": {
             "properties": {
@@ -99,6 +134,15 @@
         },
         "primary_redirect_url": {
           "type": "string"
+        },
+        "diary_days": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "ELiDDI-specific extension (#528, ADR 0013). How many days the study collects from each Respondent: the N in 'n of N days'. A count only: it does not change which days are permitted. Absent = 2. Must be 2 (or absent) with a day_restriction of fixed or weekday_weekend."
+        },
+        "redirect_after_day": {
+          "enum": ["thank_you_page", "url", "questionnaire"],
+          "description": "ELiDDI-specific extension (#528, ADR 0013). Where the Respondent goes after each submitted day. thank_you_page: the diary's own thank-you view. url: primary_redirect_url, with the diary's address added as ?return=. questionnaire: the study's questionnaire app (needs questionnaire), with the login token in the URL fragment. Absent = primary_redirect_url as before."
         },
         "submit_completed_diary_url": {
           "type": "string",

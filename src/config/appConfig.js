@@ -61,6 +61,25 @@ export function primaryRedirectUrl() {
   return data()?.general?.primary_redirect_url;
 }
 
+// general.diary_days (#528, ADR 0013): how many days the study collects from each
+// Respondent, the N in "n of N days". A count only. Absent, or anything that is
+// not a whole number of at least 1, is 2, so a config that predates the setting
+// behaves exactly as before
+export const DEFAULT_DIARY_DAYS = 2;
+export function diaryDays() {
+  const days = data()?.general?.diary_days;
+  return Number.isInteger(days) && days >= 1 ? days : DEFAULT_DIARY_DAYS;
+}
+
+// general.redirect_after_day (#528, ADR 0013): where the Respondent goes after each
+// submitted day, 'thank_you_page', 'url' or 'questionnaire'. null when absent (or
+// not one of those), which means primary_redirect_url exactly as before
+const REDIRECTS_AFTER_DAY = ['thank_you_page', 'url', 'questionnaire'];
+export function redirectAfterDay() {
+  const redirect = data()?.general?.redirect_after_day;
+  return REDIRECTS_AFTER_DAY.includes(redirect) ? redirect : null;
+}
+
 // general.day_restriction (epic #294): the study's limit on which Diary days
 // can be filled in, or null for none. Absent, or mode 'any', is none, so a
 // config that predates the setting behaves exactly as before

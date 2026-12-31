@@ -38,7 +38,7 @@ The no-JS diary is a form the ELiDDI backend serves ([ADR 0010](../../adr/0010-b
 - The panel is a labelled dialog region; Escape closes it.
 - Escape cancels the new block from wherever focus is, including the timeline after a pointer gesture. In the Activity field with its list open, the first Escape closes the list and the second cancels; with an unsaved change, cancelling asks first (Save, Discard, Keep editing).
 - Clamp limits are announced in the same place, appended to the new-block message ("Limited by the next entry at 09:40.", "...by the previous entry, which ends at 09:10.", "...by the current time.", "...by the end of the day.", "...by the start of the day."), not by colour or flash alone. A click that makes nothing says why ("No room here: it is after the current time." or "...there is already an entry at this time.").
-- Pointer targets at least 24x24 CSS px (WCAG 2.2 AA).
+- Pointer targets: the controls that act on a block (the resize handles, 44x44; Save; the panel's chevron) are at least 24x24 CSS px (WCAG 2.2 AA, 2.5.8). **The slots are a deliberate exception**: 144 of them make one day, so they are 20px along the time axis at the default zoom, under the 24px. This is accepted rather than widened, because wider slots would cost horizontal space on the day view. What makes up for it: on the desktop rows the Respondent can zoom, and from 125% a slot is 25px or more; a press snaps to 10 minutes and a click or tap makes a 30-minute block that is then adjusted with the handles or the panel; and every action has a keyboard path. The phone's vertical Timeline has no zoom, so its slots stay 20px.
 
 ## Acceptance criteria
 

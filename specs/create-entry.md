@@ -179,7 +179,7 @@ The keyboard-interaction flow has its own grab/move/resize-by-key criteria; they
 1. Slot buttons are named "Add entry at HH:MM, <Dimension>".
 2. After a block is painted, a polite live region reads "New entry 09:10 to 09:40, 30 minutes". **Observed: no live region carries text (Finding 3).**
 3. The panel is a labelled dialog region.
-4. Pointer targets (slot, handle, Save, chevron) are at least 24x24 CSS px (handles measured 44x44).
+4. Pointer targets: handle, Save and chevron are at least 24x24 CSS px (handles measured 44x44); the slot is a deliberate exception, 20px at the default zoom and 25px from 125% (the flow was relaxed in #525).
 
 ### 6. Touch (Mobile)
 
@@ -223,7 +223,7 @@ Recorded while exploring the live app on desktop. Items marked **bug?** will mak
 9. **Tabbing into a Timeline stops twice**: first on the `svg` group (`Primary activity timeline`), where arrows, Space and Enter do nothing, then on the roving slot button. The keyboard-interaction flow says one tab stop. Listed in #399.
 10. **Space on a slot does not start a create** (keyboard-interaction flow: "Space: start create (extend with arrows)"); the arrows just move focus and Enter makes the default block. Listed in #399; belongs to the keyboard-interaction plan.
 11. **The Activity combobox reports `aria-expanded="false"` while its list is open**, so a screen reader is told it is collapsed (not #203, which is about `aria-haspopup`). Listed in #399.
-12. **Slot buttons are 20px wide at the default zoom**, under the flow's 24x24 minimum for pointer targets (the resize handles are 44x44). Listed in #399.
+12. **Slot buttons are 20px wide at the default zoom**, under the 24x24 the flow used to ask for. Decided in #525: the flow was relaxed (the slot is a deliberate exception, with zoom, 10-minute snapping and the keyboard as what makes up for it), and `target-size.spec.ts` pins it.
 13. **Unverified:** mid-drag readout, edge auto-scroll, touch gestures, mobile layout, hover highlight, weekday_weekend notice, bad saves (overlap refusal).
 
 Smaller deferred items (Cancel button, draft block names) are in #399.
@@ -242,6 +242,6 @@ Built in PRs #404, #406, #408, #410, #412, #414 and the touch PR (#415); 41 spec
 - **Done later (#513):** 3.2 (`panel-times.spec.ts`: End, Start and Duration fields move the block, and Save stores the edited span), the mid-drag readout in 1.1 and the no-room / cut-short-by-now cases in 1.2 (`preview.spec.ts`), and a console-errors check across the flow (`console.spec.ts`). **Two findings, #512:** the flow's hover highlight is not in the app (a `test.fixme`), and the readout shows start and end but not the duration the flow describes (a `test.fixme`).
 - **Done later (#515):** the phone layout of the create flow (`phone.spec.ts`, mobile project): the sheet opens inside the screen with the fields and Save reachable, the status message sits at the top and clear of the Duration fields, Save by tap makes the Entry, and an edited new block is kept per Dimension across a switch (an untouched block is dropped on a switch; the flow is silent, so not asserted).
 - **Fixed (#522):** the finding that a click on the slot right after a just-saved Entry made nothing (the end handle's 44px hit area covered the whole 20px slot, and the one before the start too). Specs in `e2e/move-resize/handles.spec.ts` and `phone.spec.ts`. On a phone a tap within about 11px of an Entry's edge opens that Entry (probably the browser's touch adjustment), so the phone spec taps the far side of the slot; worth checking on a real device.
-- **Still not written:** the overlap-refusal in 3.1 (a seeded overlap, belongs to the edit-entry plan) and the 24x24 target size (finding 12). Listed in #399.
+- **Still not written:** the overlap-refusal in 3.1 (a seeded overlap, belongs to the edit-entry plan). (The 24x24 target size, finding 12, is now `target-size.spec.ts`, #525.)
 - **Held for later plans:** the `weekday_weekend` deadline notice (needs a third dev server and a study with a day restriction); the submit-confirmation and discard dialog names from #388 (need a completed-day helper).
 - Findings 9-12 are small and in #399; 2-4 are #396-#398.

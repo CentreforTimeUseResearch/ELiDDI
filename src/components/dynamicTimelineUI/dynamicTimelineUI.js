@@ -7,6 +7,7 @@ import '../onboarding/onboarding';
 import '../datePicker/datePicker';
 import '../keyboardHelp/keyboardHelp';
 import '../validationPanel/validationPanel';
+import '../thankYou/thankYou';
 import '../login/login';
 import '../syncNotice/syncNotice';
 
@@ -36,6 +37,7 @@ import '../questionnaireGate/questionnaireGate';
 import '../../questionnaire/appGate';
 import { appGateStatus, BLOCKS_DIARY as GATE_BLOCKS } from '../../questionnaire/gate';
 import { appSession } from '../../auth/session';
+import { THANK_YOU_PANEL } from '../thankYou/thankYou';
 import { appSyncStatus, BLOCKS_DIARY } from '../../sync/syncStatus';
 import { t } from '../../i18n/i18n';
 
@@ -129,6 +131,8 @@ export class DynamicTimelineUI extends TinyBase {
       this.noteNewlyStartedDays();
     }
     this.toggleAttribute('data-login-required', loginRequired);
+    // after a submitted day the thank-you view stands in for the timelines (see thankYou.js)
+    this.toggleAttribute('data-thank-you', uipanel === THANK_YOU_PANEL);
     if (this.accounts.enabled) {
       if (loginRequired && !questionnaireBlocking) {
         this.loginDialogActions?.open();
@@ -362,6 +366,7 @@ export class DynamicTimelineUI extends TinyBase {
             ${this.accounts.enabled ? '<el-sync-notice></el-sync-notice>' : ''}
             <div id="stack-container"></div>
             <el-validation-panel></el-validation-panel>
+            <el-thank-you></el-thank-you>
             <el-dialog id="dialog" ${this.setProps({
               registerDialogActions: (actions) => {
                 this.onboardingDialogActions = actions;

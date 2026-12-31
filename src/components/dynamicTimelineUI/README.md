@@ -37,3 +37,7 @@ Dismissing either dialog via its own close button dispatches `DISMISS_ONBOARDING
 ---
 
 [← Back to root README](../../../README.md)
+
+## Thank-you view
+
+After a submitted day the host gets `data-thank-you` while the store's `uipanel` is `thank-you`, and its CSS hides everything but the dialogs and [`<el-thank-you>`](../thankYou/README.md), which it mounts beside the timelines.

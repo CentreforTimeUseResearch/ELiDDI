@@ -28,6 +28,11 @@ el-dynamic-timeline {
     display: none !important;
   }
 
+  /* after a submitted day: the thank-you view in place of everything but the dialogs */
+  &[data-thank-you] > :not(el-dialog):not(el-thank-you) {
+    display: none !important;
+  }
+
   /* "This day is complete, so it cannot be changed": above the timelines,
      in the flow, so it pushes them down rather than covering them */
   .view-only-note {
@@ -146,6 +151,12 @@ el-dynamic-timeline {
     #stack-container {
       grid-area: main;
       min-width: 0;
+    }
+
+    /* the thank-you view (while it shows, the nav bar and timelines are hidden) takes the whole
+       grid, sidebar column included */
+    el-thank-you {
+      grid-area: 1 / 1 / -1 / -1;
     }
   }
 }

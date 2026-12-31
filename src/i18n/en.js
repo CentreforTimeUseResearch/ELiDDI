@@ -166,6 +166,16 @@ export default {
     'You can complete only one {kind} day. Completing this one deletes the {kind} days you started but did not finish:',
   'validationPanel.discard.confirm': 'Complete and delete',
   'validationPanel.discard.goBack': 'Go back',
+  // The thank-you view after a submitted day (docs/design/flows/submit-redirect.md). Plurals
+  // are explicit keys: there is no plural engine (ADR 0008)
+  'thankYou.title': 'Thank you',
+  'thankYou.progress': 'You have completed {done} of {total} days.',
+  'thankYou.remaining.one': '1 day left.',
+  'thankYou.remaining.other': '{count} days left.',
+  'thankYou.all.one': 'You have completed your day. Thank you.',
+  'thankYou.all.other': 'You have completed all {total} days. Thank you.',
+  'thankYou.back': 'Back to the diary',
+  'thankYou.logout': 'Log out',
   'restriction.finished': 'You have completed both days. Thank you. You can still look at them.',
   'restriction.upcoming': 'There is nothing to fill in yet. Your next day opens on {day}.',
   'restriction.cutoff': 'This study has ended: the last day you could fill in was {day}.',

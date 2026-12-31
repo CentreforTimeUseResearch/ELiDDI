@@ -32,6 +32,8 @@ A study can limit which days a Respondent may fill in (`general.day_restriction`
 
 The device clock is trusted; there is no server-side check of the window.
 
+Where the Respondent goes after submitting a day (a thank-you view, or an external address) is in [After a submitted day](submit-redirect.md).
+
 ## Baseline behaviour without JavaScript
 
 The page holds one link, to the no-JS diary the ELiDDI backend serves ([ADR 0010](../../adr/0010-backend-serves-the-no-js-diary.md)); a study with no `backend_url` has no such link and no no-JS diary. The backend's page is a single form for one day. Chunk anchors (8 blocks of 3 hours) and per-card skip links (10 minutes, 1 hour) move within the day. Choosing a different day is done by the study's own link or deployment, not by the form.

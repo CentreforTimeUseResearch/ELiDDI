@@ -109,5 +109,17 @@ A check a Diary must pass before the Respondent can submit it — for example "n
 **Hard check**:
 A Validation rule that stops the Respondent submitting their Diary until it passes.
 
+**Diary days**:
+How many days a study collects from each Respondent (`general.diary_days`, default 2). A count only: it does not change which days are permitted. Behaviour: [submit-redirect flow](docs/design/flows/submit-redirect.md).
+
+**Completed days**:
+The number of different Diaries whose Diary status is complete, shown as "n of N days" (never more than the Diary days).
+
+**Post-submit destination**:
+Where a Respondent goes after each submitted day (`general.redirect_after_day`): the Thank-you view, an external address (given the diary's address to return to) or the study's questionnaire app (given the login token as at the questionnaire gate).
+
+**Thank-you view**:
+The diary's own screen shown once, straight after a submission, with the Completed days and a way back to the diary while days remain. Not a separate page.
+
 **Soft check**:
 A Validation rule that, when it fails, asks the Respondent "are you sure?" but still lets them submit.

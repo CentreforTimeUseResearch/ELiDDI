@@ -16,6 +16,7 @@ Use the terms in [`CONTEXT.md`](../../CONTEXT.md): Diary, Dimension, Timeline, E
 | [Navigate](flows/navigate.md)                         | Days, Dimensions, zoom                                          |
 | [Keyboard interaction](flows/keyboard-interaction.md) | Everything above without a pointer                              |
 | [Questionnaire gate](flows/questionnaire-gate.md)     | Blocking dialog before the diary (studies with a questionnaire) |
+| [After a submitted day](flows/submit-redirect.md)     | Thank-you view or redirect after each submitted day             |
 
 Screenshots go in `screens/<flow>/`; each flow links placeholder images there.
 

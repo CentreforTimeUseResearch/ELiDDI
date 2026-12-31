@@ -384,3 +384,88 @@ describe('config general.day_restriction', () => {
     expect(problems.join(' ')).toContain('fixed_days');
   });
 });
+
+// #530 (ADR 0013): the number of days and where the Respondent goes after each submitted day
+describe('config general.diary_days and general.redirect_after_day', () => {
+  const validate = createConfigValidator(schema);
+  const withGeneral = (extra) => ({ ...data, general: { ...data.general, ...extra } });
+  const accountsOn = { server_accounts: true, backend_url: 'https://diary.example.org' };
+  const questionnaire = { questionnaire: { url: 'https://q.example.org/' } };
+  const fixed = { mode: 'fixed', fixed_days: ['2026-03-10', '2026-03-14'] };
+
+  it('are absent from the committed config, which stays valid', () => {
+    expect(data.general.diary_days).toBeUndefined();
+    expect(data.general.redirect_after_day).toBeUndefined();
+    expect(validate(data)).toEqual([]);
+  });
+
+  describe('diary_days', () => {
+    it.each([1, 2, 5, 14])('accepts %j', (diary_days) => {
+      expect(validate(withGeneral({ diary_days }))).toEqual([]);
+    });
+
+    it.each([0, -3, 2.5, '5', null, true])('rejects %j', (diary_days) => {
+      expect(validate(withGeneral({ diary_days }))).not.toEqual([]);
+    });
+
+    it('may be 2 with a fixed or weekday_weekend restriction', () => {
+      expect(validate(withGeneral({ diary_days: 2, day_restriction: fixed }))).toEqual([]);
+      expect(
+        validate(withGeneral({ diary_days: 2, day_restriction: { mode: 'weekday_weekend' } }))
+      ).toEqual([]);
+    });
+
+    it.each([1, 3, 5])('cannot be %j with a fixed or weekday_weekend restriction', (diary_days) => {
+      for (const day_restriction of [fixed, { mode: 'weekday_weekend' }]) {
+        const problems = validate(withGeneral({ diary_days, day_restriction }));
+        expect(problems).not.toEqual([]);
+        expect(problems.join(' ')).toContain('diary_days');
+      }
+    });
+
+    it('may be any count with mode any or no restriction', () => {
+      expect(validate(withGeneral({ diary_days: 5, day_restriction: { mode: 'any' } }))).toEqual(
+        []
+      );
+      expect(validate(withGeneral({ diary_days: 5 }))).toEqual([]);
+    });
+
+    it('is not checked against a restriction when absent', () => {
+      expect(validate(withGeneral({ day_restriction: fixed }))).toEqual([]);
+    });
+  });
+
+  describe('redirect_after_day', () => {
+    it('accepts thank_you_page', () => {
+      expect(validate(withGeneral({ redirect_after_day: 'thank_you_page' }))).toEqual([]);
+    });
+
+    it.each(['', 'somewhere', 'Url', 5, null, true])('rejects %j', (redirect_after_day) => {
+      expect(validate(withGeneral({ redirect_after_day }))).not.toEqual([]);
+    });
+
+    it('url needs a primary_redirect_url that is not empty', () => {
+      expect(validate(withGeneral({ redirect_after_day: 'url' }))).toEqual([]);
+      const problems = validate(
+        withGeneral({ redirect_after_day: 'url', primary_redirect_url: '' })
+      );
+      expect(problems).not.toEqual([]);
+      expect(problems.join(' ')).toContain('primary_redirect_url');
+    });
+
+    it('thank_you_page does not need a primary_redirect_url address', () => {
+      expect(
+        validate(withGeneral({ redirect_after_day: 'thank_you_page', primary_redirect_url: '' }))
+      ).toEqual([]);
+    });
+
+    it('questionnaire needs the questionnaire, which needs accounts and a backend_url', () => {
+      const redirect = { redirect_after_day: 'questionnaire' };
+      const problems = validate(withGeneral({ ...accountsOn, ...redirect }));
+      expect(problems).not.toEqual([]);
+      expect(problems.join(' ')).toContain('questionnaire');
+      expect(validate(withGeneral({ ...questionnaire, ...redirect }))).not.toEqual([]);
+      expect(validate(withGeneral({ ...accountsOn, ...questionnaire, ...redirect }))).toEqual([]);
+    });
+  });
+});

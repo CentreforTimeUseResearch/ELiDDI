@@ -4,12 +4,13 @@ import crossIconSource from '../../assets/icons/cross-252.svg?raw';
 import '../dialogWidget/dialogWidget';
 
 import { TinyBase } from '../base';
-import { HIDE_PANEL, REMOVE_DIARIES, SET_COMPLETE } from '../../store/actionTypes';
+import { HIDE_PANEL, REMOVE_DIARIES, SET_COMPLETE, SHOW_PANEL } from '../../store/actionTypes';
 import { DIARY_STATUS } from '../../store/diaryStatus';
 import { canSubmit, validateDiary } from '../../validation/validateDiary';
 import { getSubmitTarget, submitDiary } from '../../submission/submitDiary';
 import { dayRestriction, studyConfig, diaryDays } from '../../config/appConfig';
 import { chooseDestination } from '../../submission/redirect';
+import { THANK_YOU_PANEL } from '../thankYou/thankYou';
 import { appSession } from '../../auth/session';
 import { dayKind, daysDiscardedByCompleting } from '../../utils/permittedDays';
 import { formatDateKeyAsLongDate } from '../../utils/time';
@@ -278,8 +279,7 @@ export class ValidationPanel extends TinyBase {
   }
 
   // where the Respondent goes now the day is submitted (redirect_after_day, ADR 0013).
-  // The thank-you view itself is built in #533; until then the panel's own "submitted"
-  // message is what a 'thank-you' choice leaves showing
+  // 'thank-you' shows the diary's own view (thankYou.js), which also closes this panel
   goAfterSubmit() {
     const destination = chooseDestination({
       general: studyConfig()?.general,
@@ -288,7 +288,11 @@ export class ValidationPanel extends TinyBase {
       total: diaryDays(),
       location: window.location,
     });
-    if (destination.kind === 'redirect') this.redirect(destination.url);
+    if (destination.kind === 'redirect') {
+      this.redirect(destination.url);
+    } else if (destination.kind === 'thank-you') {
+      this.store.dispatch({ type: SHOW_PANEL, payload: THANK_YOU_PANEL });
+    }
   }
 
   redirect(url) {

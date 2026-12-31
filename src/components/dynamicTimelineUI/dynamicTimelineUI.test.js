@@ -150,6 +150,25 @@ describe('DynamicTimelineUI', () => {
       expect(el.onboardingDialogActions.open).not.toHaveBeenCalled();
     });
 
+    // #533: after a submitted day the thank-you view stands in for the timelines
+    it('marks itself for the thank-you view only while uipanel is "thank-you"', () => {
+      const el = createUnmounted();
+
+      appStore.dispatch({ type: SHOW_PANEL, payload: 'thank-you' });
+      el.onStoreUpdate();
+      expect(el.hasAttribute('data-thank-you')).toBe(true);
+
+      appStore.dispatch({ type: HIDE_PANEL });
+      el.onStoreUpdate();
+      expect(el.hasAttribute('data-thank-you')).toBe(false);
+    });
+
+    it('renders the thank-you view beside the stack, not inside it', () => {
+      const el = document.createElement('el-dynamic-timeline');
+      el.render();
+      expect(el.querySelector(':scope > el-thank-you')).not.toBeNull();
+    });
+
     it('opens the date dialog when uipanel is "date"', () => {
       appStore.dispatch({ type: SHOW_PANEL, payload: 'date' });
       const el = createUnmounted();

@@ -1,0 +1,78 @@
+el-thank-you {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  text-align: center;
+  overflow-y: auto;
+  /* the page behind the diary is grey: the view brings its own surface so the words keep their contrast */
+  background: var(--color-canvas);
+
+  &[hidden] {
+    display: none;
+  }
+
+  h2,
+  p {
+    margin: 0;
+    max-width: 32rem;
+  }
+
+  h2 {
+    font-family: var(--font-display);
+    color: var(--color-ink);
+  }
+
+  h2:focus {
+    outline: none;
+  }
+
+  h2:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 4px;
+  }
+
+  .thank-you-status,
+  .thank-you-left {
+    font-family: var(--font-text);
+    font-size: var(--text-button-utility-size);
+    color: var(--color-ink);
+  }
+
+  .thank-you-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-xs);
+    margin-top: var(--space-xs);
+  }
+
+  .thank-you-primary,
+  .thank-you-secondary {
+    min-height: 44px;
+    padding: var(--space-xxs) var(--space-md);
+    font-family: var(--font-text);
+    font-size: var(--text-button-utility-size);
+    border-radius: var(--radius-xs);
+  }
+
+  .thank-you-primary {
+    color: var(--color-canvas);
+    background: var(--color-primary);
+    border: 0;
+  }
+
+  .thank-you-secondary {
+    color: var(--color-primary);
+    background: transparent;
+    border: 2px solid var(--color-primary);
+  }
+
+  button[hidden] {
+    display: none;
+  }
+}

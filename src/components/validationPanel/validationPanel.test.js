@@ -632,7 +632,7 @@ describe('ValidationPanel', () => {
 
       // #532 (ADR 0013): redirect_after_day
       describe('with redirect_after_day set', () => {
-        it('thank_you_page leaves the diary where it is, for now', async () => {
+        it('thank_you_page shows the thank-you view and does not navigate', async () => {
           GLOBALS.DATA.general.redirect_after_day = 'thank_you_page';
 
           button().click();
@@ -640,6 +640,7 @@ describe('ValidationPanel', () => {
 
           expect(statusOf(DATE)).toBe(DIARY_STATUS.COMPLETE);
           expect(redirect).not.toHaveBeenCalled();
+          expect(appStore.getState().uipanel).toBe('thank-you');
         });
 
         it('url adds the diary address as return, and no token', async () => {
@@ -663,6 +664,7 @@ describe('ValidationPanel', () => {
           await settle();
 
           expect(redirect).not.toHaveBeenCalled();
+          expect(appStore.getState().uipanel).not.toBe('thank-you');
         });
       });
 

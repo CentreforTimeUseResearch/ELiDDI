@@ -57,7 +57,7 @@ The setting needs `general.questionnaire.url`, which already needs `server_accou
 - No study changes until it sets one of the new keys. The two new keys are optional and have no effect together with the existing ones, except the schema rule on `diary_days` with a day restriction.
 - The repository's own `config.json` still says `"primary_redirect_url": "pages/thank-you.html"`, a page that does not exist, and is not switched to `thank_you_page` with this work: that would change what every end-to-end spec that submits sees. A study that wants the built-in view sets `redirect_after_day`; the sample config can be switched later as a change of its own.
 - **Open dependency (questionnaire app and backend):** when a Respondent returns from a post-day visit the page loads afresh and the gate checks `GET /progress`. A Respondent whose questionnaire state is `submitted` passes straight in; one still `in progress` would be blocked at the gate. A study that uses a post-day questionnaire must therefore keep the before-diary state `submitted` and record post-day answers separately. That is for the questionnaire repository and the backend to settle; this ADR only fixes what the diary sends.
-- The backend's registration status treats a Respondent as `submitted` after any one complete day. With `diary_days` it should wait for all of them (ELiDDI_backend#55); until then a 5-day study reports done too early.
+- The backend's registration status treats a Respondent as `submitted` after any one complete day, and stays that way: its status call carries only the `experimentID`, so it cannot read the study's `diary_days`. It already returns `submittedDays`, and the registration system, which decides what "finished" means ([0011](0011-registration-hands-login-codes-to-the-backend.md)), compares that with the study's `diary_days`. The backend's API notes say so (ELiDDI_backend#55).
 - A second questionnaire, or one per day with its own state, remains **not decided here**, as in 0012.
 
 ## Work
@@ -68,4 +68,4 @@ The setting needs `general.questionnaire.url`, which already needs `server_accou
 4. The choice of destination after a submission (#532).
 5. The thank-you view (#533).
 6. The end-to-end specs (#534).
-7. Deployer: the two fields (ELiDDI_deployer#27). Backend: the registration status (ELiDDI_backend#55).
+7. Deployer: the two fields (ELiDDI_deployer#27). Backend: a note in its registration API docs that `submittedDays` is compared with `diary_days` (ELiDDI_backend#55); no backend code change.

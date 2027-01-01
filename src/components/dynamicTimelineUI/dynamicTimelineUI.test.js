@@ -53,6 +53,16 @@ describe('DynamicTimelineUI', () => {
     expect(el.stackContainer).not.toBeNull();
   });
 
+  // #543: the page's one level-one heading, visually hidden (axe page-has-heading-one)
+  it('has one visually hidden level-one heading', () => {
+    const el = document.createElement('el-dynamic-timeline');
+    el.render();
+    const headings = el.querySelectorAll('h1');
+    expect(headings).toHaveLength(1);
+    expect(headings[0].textContent).toBe('Time use diary');
+    expect(headings[0].classList.contains('sr-only')).toBe(true);
+  });
+
   // #114: confirming in the reset dialog clears only the viewed day
   describe('reset dialog', () => {
     it('clears the current Diary and closes the dialog when confirmed', () => {

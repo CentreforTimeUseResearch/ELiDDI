@@ -362,6 +362,7 @@ export class DynamicTimelineUI extends TinyBase {
     })}></el-onboarding>`;
 
     this.innerHTML = `
+            <h1 class="diary-heading sr-only">${t('diary.heading')}</h1>
             <el-nav-bar></el-nav-bar>
             ${this.accounts.enabled ? '<el-sync-notice></el-sync-notice>' : ''}
             <div id="stack-container"></div>

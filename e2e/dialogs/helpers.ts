@@ -5,10 +5,11 @@ export const SUBMIT_URL = 'https://pipe.jspsych.org/api/data/';
 export const EATING = 'eating, drinking, meal, at home or work';
 
 /**
- * Stub the study's submit address, counting what is sent, and the thank-you page a
- * completed day goes to, so nothing leaves the machine. The page is on another
- * origin from the study's server, so the stub answers the preflight too (without
- * CORS headers the browser blocks the POST and the day is never completed).
+ * Stub the study's submit address, counting what is sent, so nothing leaves the machine.
+ * The address is on another origin from the study's server, so the stub answers the
+ * preflight too (without CORS headers the browser blocks the POST and the day is never
+ * completed). A completed day then shows the thank-you view (the sample config's
+ * redirect_after_day), which needs no page.
  */
 export async function stubSubmission(page: Page, status = 200) {
   const sent: string[] = [];
@@ -24,8 +25,5 @@ export async function stubSubmission(page: Page, status = 200) {
     sent.push(route.request().postData() ?? '');
     return route.fulfill({ status, headers: cors, body: '{}' });
   });
-  await page.route('**/pages/thank-you.html', (route) =>
-    route.fulfill({ status: 200, contentType: 'text/html', body: '<p>thank you</p>' })
-  );
   return sent;
 }

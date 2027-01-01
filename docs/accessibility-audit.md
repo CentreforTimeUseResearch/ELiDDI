@@ -47,7 +47,7 @@ The same tags and browsers, over the views the first pass did not reach, after #
 
 ### Not reached, and why
 
-- **"View stats" and "About this study"** in the menu are items with no handler (`navbar.js` `MENU_ITEMS` gives them no `buttonClass`, and nothing listens on them), so there is no view to audit. On the phone the drawer click did not land on "View stats". Focusable controls that do nothing are worth a decision of their own (build them, or leave them out until they work); this audit does not file it.
+- **"View stats" and "About this study"** in the menu are items with no handler (`navbar.js` `MENU_ITEMS` gives them no `buttonClass`, and nothing listens on them), so there is no view to audit. On the phone the drawer click did not land on "View stats". They are deliberate placeholders (confirmed by the project owner), so nothing is filed; audit them when they are built. Until then they are focusable controls that do nothing.
 - **The Activity list on desktop** was covered by the first pass, before the level-one heading existed, so it did not show the heading-order report. Re-run it after #550.
 
 ## Target size

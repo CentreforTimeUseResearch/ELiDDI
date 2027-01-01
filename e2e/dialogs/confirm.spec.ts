@@ -2,13 +2,14 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { EVENING, seedDiaries } from '../navigate/helpers';
 import { storedDays } from '../navigate/restricted/helpers';
+import { thankYou } from '../submit-redirect/helpers';
 import { EATING, stubSubmission } from './helpers';
 
 // docs/design/flows/navigate.md and the validation panel: "Diary complete" needs the checks
 // that must pass; when advice checks (enough sleep, something eaten) are not met the
 // Respondent is asked "Are you sure?", with the unmet checks listed, before anything is sent.
 // (#388 deferred this: its accessible name was only unit-tested.) The study's submit address
-// and thank-you page are stubbed: nothing leaves the machine.
+// is stubbed: nothing leaves the machine.
 test.use({ clockAt: EVENING });
 test.skip(({ isMobile }) => isMobile, 'written for the desktop layout');
 
@@ -93,7 +94,7 @@ test.describe('the "Are you sure?" confirmation', () => {
 
     await confirmDialog(diaryPage).getByRole('button', { name: 'Submit anyway' }).click();
 
-    await diaryPage.waitForURL('**/pages/thank-you.html');
+    await expect(thankYou(diaryPage)).toBeVisible();
     expect(await storedDays(diaryPage)).toEqual({ [DAY]: 100 });
     expect(sent).toHaveLength(1);
   });
@@ -116,7 +117,7 @@ test.describe('the "Are you sure?" confirmation', () => {
 
     await pressComplete(diaryPage);
 
-    await diaryPage.waitForURL('**/pages/thank-you.html');
+    await expect(thankYou(diaryPage)).toBeVisible();
     expect(sent).toHaveLength(1);
     expect(await storedDays(diaryPage)).toEqual({ [DAY]: 100 });
   });

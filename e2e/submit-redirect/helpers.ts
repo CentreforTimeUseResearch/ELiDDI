@@ -9,7 +9,10 @@ import { EATING } from '../dialogs/helpers';
 // these specs need no dev server of their own: only the default one (accounts off) and the
 // weekday_weekend one that already exist.
 
-/** The study's `general` settings to set or change, on top of the config the server serves. */
+/**
+ * The study's `general` settings to set or change, on top of the config the server serves.
+ * `null` removes a setting, for a study that predates it.
+ */
 export type General = Record<string, unknown>;
 
 /** Open the diary with `general` merged into the study's config, a fixed clock, and onboarding done. */
@@ -22,7 +25,9 @@ export async function openStudy(page: Page, general: General, clockAt: string) {
       get: () => held,
       set: (value: { DATA?: { general?: Record<string, unknown> } }) => {
         if (value?.DATA?.general) {
-          value.DATA.general = { ...value.DATA.general, ...extra };
+          const merged: Record<string, unknown> = { ...value.DATA.general, ...extra };
+          for (const key of Object.keys(merged)) if (merged[key] === null) delete merged[key];
+          value.DATA.general = merged;
         }
         held = value;
       },

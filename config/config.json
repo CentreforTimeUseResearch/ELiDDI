@@ -7,7 +7,8 @@
     "author": "John Doe",
     "language": "en",
     "instructions": true,
-    "primary_redirect_url": "pages/thank-you.html",
+    "primary_redirect_url": "",
+    "redirect_after_day": "thank_you_page",
     "submit_completed_diary_url": "https://pipe.jspsych.org/api/data/",
     "fallbackToCSV": true,
     "accessibility": {

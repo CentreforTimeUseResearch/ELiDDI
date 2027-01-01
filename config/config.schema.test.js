@@ -393,10 +393,16 @@ describe('config general.diary_days and general.redirect_after_day', () => {
   const questionnaire = { questionnaire: { url: 'https://q.example.org/' } };
   const fixed = { mode: 'fixed', fixed_days: ['2026-03-10', '2026-03-14'] };
 
-  it('are absent from the committed config, which stays valid', () => {
+  it('are, in the committed config, the default days and the built-in thank-you page (#548)', () => {
     expect(data.general.diary_days).toBeUndefined();
-    expect(data.general.redirect_after_day).toBeUndefined();
+    expect(data.general.redirect_after_day).toBe('thank_you_page');
     expect(validate(data)).toEqual([]);
+  });
+
+  it('are not needed: a config without them stays valid', () => {
+    const { redirect_after_day, ...general } = data.general;
+    expect(redirect_after_day).toBeDefined();
+    expect(validate({ ...data, general })).toEqual([]);
   });
 
   describe('diary_days', () => {
@@ -445,7 +451,14 @@ describe('config general.diary_days and general.redirect_after_day', () => {
     });
 
     it('url needs a primary_redirect_url that is not empty', () => {
-      expect(validate(withGeneral({ redirect_after_day: 'url' }))).toEqual([]);
+      expect(
+        validate(
+          withGeneral({
+            redirect_after_day: 'url',
+            primary_redirect_url: 'https://survey.example.org/',
+          })
+        )
+      ).toEqual([]);
       const problems = validate(
         withGeneral({ redirect_after_day: 'url', primary_redirect_url: '' })
       );

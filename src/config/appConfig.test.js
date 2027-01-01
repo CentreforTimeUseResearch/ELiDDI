@@ -156,8 +156,13 @@ describe('appConfig', () => {
       };
     };
 
-    it('default to 2 days and no redirect setting, which is the committed config', () => {
+    it('default to 2 days, and the committed config asks for the built-in thank-you page', () => {
       expect(diaryDays()).toBe(2);
+      expect(redirectAfterDay()).toBe('thank_you_page');
+    });
+
+    it('have no destination when the study does not set one', () => {
+      withGeneral({ redirect_after_day: undefined });
       expect(redirectAfterDay()).toBeNull();
     });
 

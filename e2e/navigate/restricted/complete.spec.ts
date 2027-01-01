@@ -1,13 +1,14 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../../fixtures';
 import { EATING, stubSubmission } from '../../dialogs/helpers';
+import { thankYou } from '../../submit-redirect/helpers';
 import { RESTRICTED_URL, WEDNESDAY, seedDiaries, storedDays, viewOnlyNote } from './helpers';
 
 // docs/design/flows/navigate.md, "Several in progress": completing a day discards the other
 // days started of its kind. When "Diary complete" is pressed the Respondent is first told
 // which, in a dialog naming each day whose focus starts on Go back and which Escape cancels;
 // nothing is deleted unless the submission then succeeds, and only from this device.
-// The study's submit address and its thank-you page are stubbed: nothing leaves the machine.
+// The study's submit address is stubbed: nothing leaves the machine.
 test.use({ baseURL: RESTRICTED_URL, clockAt: WEDNESDAY });
 
 // a day that passes the checks that must pass (no gap in Primary, Primary and Secondary
@@ -30,9 +31,9 @@ test.describe('completing a day', () => {
     page.getByRole('dialog', { name: 'Complete this day and delete the others?' });
   const completeButton = (page: Page) => page.locator('.validation-complete');
 
-  /** A completed day sends the Respondent to the thank-you page: wait for it (stubbed), then read what is stored. */
+  /** A completed day shows the thank-you view (the sample config's setting): wait for it, then read what is stored. */
   async function storedAfterThankYou(page: Page) {
-    await page.waitForURL('**/pages/thank-you.html');
+    await expect(thankYou(page)).toBeVisible();
     return storedDays(page);
   }
 

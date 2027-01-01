@@ -14,13 +14,9 @@ const DAY = '2026-06-15';
 test.describe('the url destination', () => {
   test.skip(({ isMobile }) => isMobile, 'the redirect is the same on the phone');
 
-  /** Submit a valid day in a study that redirects to `primaryRedirectUrl`; resolves to where the page ended up. */
-  async function submitDay(page: Page, primaryRedirectUrl: string) {
-    await openStudy(
-      page,
-      { redirect_after_day: 'url', primary_redirect_url: primaryRedirectUrl },
-      NOW
-    );
+  /** Submit a valid day in a study with these settings; resolves to where the page ended up. */
+  async function submitWith(page: Page, general: Record<string, unknown>) {
+    await openStudy(page, general, NOW);
     await seedDiaries(page, { [DAY]: VALID_DAY }, DAY);
     await stubSubmission(page);
     await page.route('https://survey.example.test/**', (route) =>
@@ -30,6 +26,16 @@ test.describe('the url destination', () => {
     await page.waitForURL('https://survey.example.test/**');
     return new URL(page.url());
   }
+
+  const submitDay = (page: Page, primaryRedirectUrl: string) =>
+    submitWith(page, { redirect_after_day: 'url', primary_redirect_url: primaryRedirectUrl });
+
+  // a study that predates redirect_after_day (1.1 in specs/submit-redirect.md): the address as it is
+  test('with no setting, goes to primary_redirect_url as it is', async ({ page }) => {
+    const url = await submitWith(page, { redirect_after_day: null, primary_redirect_url: SURVEY });
+
+    expect(url.href).toBe(SURVEY);
+  });
 
   test('adds the diary address as return', async ({ page, baseURL }) => {
     const url = await submitDay(page, SURVEY);

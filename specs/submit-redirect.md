@@ -9,7 +9,7 @@ Starting state unless noted: onboarding done (`openStudy`), a day's Diary seeded
 ### Harness decisions
 
 1. **No dev server of its own, and no new flags.** `openStudy(page, general, clockAt)` (`e2e/submit-redirect/helpers.ts`) merges the study settings under test (`diary_days`, `redirect_after_day`, `primary_redirect_url`) into `GLOBALS.DATA.general` as the page reads it, as `e2e/onboarding/variants.spec.ts` does for study text. The five-day and `url` specs run on the default server; the `weekday_weekend` spec runs on the existing one (port 5197).
-2. **`config/config.json` is not switched to `thank_you_page`** (ADR 0013 said it would be): that would change what every spec that submits sees, and `confirm.spec.ts` and `restricted/complete.spec.ts` rely on the stubbed `pages/thank-you.html`. They still pass untouched and are the coverage of the absent setting (1.1).
+2. **`config/config.json` was not switched to `thank_you_page` in #534** (ADR 0013 had said it would be): that would have changed what every spec that submits sees. #548 switched it and moved those specs (`confirm.spec.ts`, `restricted/complete.spec.ts`) from waiting for the stubbed `pages/thank-you.html` to waiting for the thank-you view. The absent setting is covered by a `url.spec.ts` spec (`openStudy` removes a key given as `null`) and by `redirect.test.js`.
 3. External destinations are never followed to a real site: `page.route` fulfils the survey address with an empty page and the spec reads the URL the page ended up at.
 4. **The `questionnaire` destination has no e2e spec.** This suite is accounts off, with no backend; the destination needs login, sync and `/progress` stubs, a lot of fake backend for one redirect. It is covered by `redirect.test.js` (token and the extras in the fragment only, no login left falls back to the thank-you view) and the `validationPanel` tests, and by the manual script `docs/server-accounts-test.md`.
 5. Each spec is mutation-checked (break the line, see it fail, restore), as in the other flows.
@@ -20,7 +20,7 @@ Starting state unless noted: onboarding done (`openStudy`), a day's Diary seeded
 
 #### 1.1. `primary_redirect_url` only: redirect as before
 
-- A study with neither key submits a day; the browser goes to `primary_redirect_url` with no parameters. With an empty `primary_redirect_url` the panel says the Diary was submitted. (Unit: `redirect.test.js` in #532; e2e: the existing restricted specs keep passing.)
+- A study with neither key submits a day; the browser goes to `primary_redirect_url` with no parameters. With an empty `primary_redirect_url` the panel says the Diary was submitted. (Unit: `redirect.test.js` in #532; e2e: `url.spec.ts`, "with no setting", since #548; before that the restricted specs covered it.)
 
 ### 2. `thank_you_page` (5-day server)
 

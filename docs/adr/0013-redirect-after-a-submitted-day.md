@@ -9,7 +9,7 @@ A Respondent who submits a Diary is sent to `general.primary_redirect_url`, alwa
 - A **5-day** study wants a simple thank-you after each day that says how many days are done and leads back to the diary while days remain.
 - A **2-day** study wants each submitted day to hand the Respondent to a post-survey, sometimes the study's own questionnaire app (the one used before the diary), which decides what they see and sends them back.
 
-Today a `weekday_weekend` Respondent is sent away after their first day with no way back (the item parked in #399). The repository's default `pages/thank-you.html` does not exist; the e2e suite stubs it. ELiDDI has no router and no second page ([0009](0009-multi-page-site-and-no-js-backend.md) planned a "next page of the flow" and it was never built).
+Today a `weekday_weekend` Respondent is sent away after their first day with no way back (the item parked in #399). The repository's default `pages/thank-you.html` did not exist; the e2e suite stubbed it (replaced by the built-in view in #548). ELiDDI has no router and no second page ([0009](0009-multi-page-site-and-no-js-backend.md) planned a "next page of the flow" and it was never built).
 
 ## Decision 1: the number of days is a count, nothing more
 
@@ -55,7 +55,7 @@ The setting needs `general.questionnaire.url`, which already needs `server_accou
 ## Consequences
 
 - No study changes until it sets one of the new keys. The two new keys are optional and have no effect together with the existing ones, except the schema rule on `diary_days` with a day restriction.
-- The repository's own `config.json` still says `"primary_redirect_url": "pages/thank-you.html"`, a page that does not exist, and is not switched to `thank_you_page` with this work: that would change what every end-to-end spec that submits sees. A study that wants the built-in view sets `redirect_after_day`; the sample config can be switched later as a change of its own.
+- The repository's own `config.json` now says `"redirect_after_day": "thank_you_page"` with an empty `primary_redirect_url` (#548), so the sample study shows the built-in view. It used to point at `pages/thank-you.html`, a page that never existed, which the e2e suite stubbed. A study that predates the setting, with a `primary_redirect_url` and no `redirect_after_day`, still goes to that address as before.
 - **Open dependency (questionnaire app and backend):** when a Respondent returns from a post-day visit the page loads afresh and the gate checks `GET /progress`. A Respondent whose questionnaire state is `submitted` passes straight in; one still `in progress` would be blocked at the gate. A study that uses a post-day questionnaire must therefore keep the before-diary state `submitted` and record post-day answers separately. That is for the questionnaire repository and the backend to settle; this ADR only fixes what the diary sends.
 - The backend's registration status treats a Respondent as `submitted` after any one complete day, and stays that way: its status call carries only the `experimentID`, so it cannot read the study's `diary_days`. It already returns `submittedDays`, and the registration system, which decides what "finished" means ([0011](0011-registration-hands-login-codes-to-the-backend.md)), compares that with the study's `diary_days`. The backend's API notes say so (ELiDDI_backend#55).
 - A second questionnaire, or one per day with its own state, remains **not decided here**, as in 0012.

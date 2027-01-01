@@ -21,6 +21,29 @@ export async function completeOnboarding(page: Page) {
   throw new Error('onboarding never reached its "start" button');
 }
 
+// Under a fixed or weekday_weekend study the date dialog opens by itself each
+// time the diary opens (#554, docs/design/flows/navigate.md). Most specs are
+// not about that, so this closes it the way a Respondent would (Escape), and
+// does nothing for a study that does not open it. Call it after any load or
+// reload of a restricted study's diary once onboarding is done.
+export async function dismissDayChoice(page: Page) {
+  const mode = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          GLOBALS: { DATA: { general: { day_restriction?: { mode?: string } } } };
+        }
+      ).GLOBALS.DATA.general.day_restriction?.mode
+  );
+  if (mode !== 'fixed' && mode !== 'weekday_weekend') {
+    return;
+  }
+  const dialog = page.getByRole('dialog', { name: 'Choose a day' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+}
+
 type Fixtures = {
   /**
    * Fix the browser's clock before the app loads, so "now" is the same on every
@@ -46,6 +69,7 @@ export const test = base.extend<Fixtures>({
   },
   diaryPage: async ({ freshPage }, use) => {
     await completeOnboarding(freshPage);
+    await dismissDayChoice(freshPage);
     await use(freshPage);
   },
 });

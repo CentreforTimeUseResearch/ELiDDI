@@ -212,6 +212,7 @@ export default {
   'datePicker.label': 'Choose date:',
   'datePicker.dialogLabel': 'Choose a day',
   'datePicker.daysLabel': 'Days in this diary',
+  'datePicker.intro': 'Choose the day you are filling in',
   'datePicker.dayStatus': '{date}: {status}',
   'deadline.warning': '{day} will be deleted at {time} on {deadlineDay} unless you complete it.',
   'deadline.started':

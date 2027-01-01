@@ -170,8 +170,13 @@ export class DatePicker extends TinyBase {
                 />
             </div>`
         : '';
+    const intro =
+      restrictedDays(this.store) === null
+        ? ''
+        : `<p class="day-choice-intro">${t('datePicker.intro')}</p>`;
     this.innerHTML = `
             ${dateInput}
+            ${intro}
             ${this.restrictionNote()}
             <ul class="day-choices" aria-label="${t('datePicker.daysLabel')}">${this.daysShown}</ul>
         `;

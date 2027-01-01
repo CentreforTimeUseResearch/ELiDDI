@@ -30,6 +30,17 @@ A study can limit which days a Respondent may fill in (`general.day_restriction`
   - **Notices**: the Respondent is told the deadline in four places, none of which takes focus or blocks entry. (1) When the first Entry of a day is saved, aloud (politely) and in a notice above the timelines that can be dismissed: "You have started Wednesday 11 March. Complete it by 04:00 on Saturday 14 March, or it will be deleted."; a later day started after dismissing brings the notice back. (2) When the diary opens, any started day that will be deleted is named with its deadline, once per open, in the same notice and aloud; a day completed or deleted afterwards leaves the notice. (3) One line above the timelines for the day showing, always there for a started day and not dismissable ("Complete this day by 04:00 on Saturday 14 March"); it is a single small line because screen space on a phone is the constraint. (4) Each started day's deadline in the date dialog, and read with the date by screen readers (the bar has no room to draw it).
 - **Nothing to fill in**: when no day can be opened the page says why, in words, instead of showing an empty picker: above the timelines, at the top of the date dialog, and aloud once (politely) when it changes. One message per case: both days complete ("You have completed both days. Thank you. You can still look at them."); a fixed day not here yet, naming when it opens; the cut-off date passed, naming it; one day complete and no day of the other kind in the window. Completed days can still be opened and read. The day left showing, if the study does not allow it, is shown but cannot be changed (creating, opening, moving and resizing are refused with "The study does not allow entries on this day."). The message and the day showing follow the clock (a fixed day opens at the Day boundary) without anything else changing.
 
+### Choosing a day when the diary opens (#554)
+
+Testers were confused about which days they could fill in, and the date dialog was only reachable through "change". Under `fixed` and `weekday_weekend` the date dialog therefore opens by itself, once each time the diary opens, before the Respondent starts on the timelines. Returning Respondents get it too; if that proves to be too many dialogs it is switched off in one place (`shouldOfferDayChoice` in `src/utils/permittedDays.js`).
+
+- **When**: the first time the diary can be seen in a page load: after login (server accounts), the questionnaire gate and onboarding, whichever apply. Onboarding first, then the day, then entries.
+- **Once per open**: closing the dialog or choosing a day does not bring it back, and neither does reopening onboarding from the help button. With server accounts, logging out and in again counts as a new open.
+- **Not forced**: Escape and the close button leave the day that was showing. The day the Respondent chooses works as it does from "change".
+- **What it says**: one line above the list of days: "Choose the day you are filling in". When no day can be filled in, the dialog gives the reason as above ("Nothing to fill in"), including after both days are complete.
+- **Not under `any`** or with no restriction: there is nothing to choose between.
+- **Accessibility**: it is the ordinary date dialog, so it has its name, takes focus into the dialog and returns it to where it was when closed.
+
 The device clock is trusted; there is no server-side check of the window.
 
 Where the Respondent goes after submitting a day (a thank-you view, or an external address) is in [After a submitted day](submit-redirect.md).
@@ -79,4 +90,6 @@ With a day restriction other than `any` there is no form: a plain form cannot en
 - [ ] An incomplete day past its deadline is removed from this device on the next open (and while open), a completed day never is, and the server copy is left alone.
 - [ ] The deadline is shown when the first Entry of a day is saved, as one line above the timelines for each started day that dismissing the notice cannot remove, in the date dialog and with the date for screen readers; any day about to be deleted is named with its deadline when the diary opens; none of these move focus or interrupt entry.
 - [ ] When no day is permitted, the page says why, with one message per case, above the timelines and in the date dialog, announced once; completed days can still be opened, and a day the study does not allow cannot be changed.
+- [ ] Under `fixed` and `weekday_weekend` the date dialog opens once each time the diary opens, after login, the questionnaire gate and onboarding, for new and returning Respondents alike, with the line "Choose the day you are filling in".
+- [ ] It does not open again in the same page load (closing it, choosing a day, reopening onboarding), does not open under `any` or with no restriction, and Escape closes it without forcing a choice.
 - [ ] With a restriction other than `any`, no no-JavaScript form is generated.

@@ -58,6 +58,7 @@ The slots are the known exception to WCAG 2.2 AA 2.5.8 Target Size (Minimum): 20
 
 These need a person with a screen reader, and stay open under #504:
 
+- The day dialog that opens by itself under `fixed` and `weekday_weekend` (#554): what a screen reader says as it opens straight after onboarding or on a returning Respondent's first load (the dialog's name "Choose a day", the line "Choose the day you are filling in", where focus lands). It is the ordinary date dialog, whose automated axe pass is clean, but this arrival is new.
 - A manual pass with NVDA on Windows, and VoiceOver on an iPad or iPhone if possible: create an Entry, edit it, move and resize it by keyboard, change day, complete a day.
 - The Activity picker's announcements while arrowing through Categories and Activities (`aria-activedescendant`, #113, #203).
 - Views no automated run has reached: the no-JS diary (served by the backend), the login dialog's error and signed-in states, the sync notice, the questionnaire dialog, and every state that needs a moving pointer (a block being dragged or resized).

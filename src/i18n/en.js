@@ -168,6 +168,7 @@ export default {
   'validationPanel.discard.goBack': 'Go back',
   // The thank-you view after a submitted day (docs/design/flows/submit-redirect.md). Plurals
   // are explicit keys: there is no plural engine (ADR 0008)
+  'diary.heading': 'Time use diary',
   'thankYou.title': 'Thank you',
   'thankYou.progress': 'You have completed {done} of {total} days.',
   'thankYou.remaining.one': '1 day left.',

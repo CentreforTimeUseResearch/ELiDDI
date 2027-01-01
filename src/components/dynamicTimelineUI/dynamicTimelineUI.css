@@ -29,7 +29,7 @@ el-dynamic-timeline {
   }
 
   /* after a submitted day: the thank-you view in place of everything but the dialogs */
-  &[data-thank-you] > :not(el-dialog):not(el-thank-you) {
+  &[data-thank-you] > :not(el-dialog):not(el-thank-you):not(.diary-heading) {
     display: none !important;
   }
 

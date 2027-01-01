@@ -18,7 +18,7 @@ Run over the views below with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa
 
 ### Findings
 
-1. **No level-one heading** (`page-has-heading-one`, moderate, best practice). Every diary view except the onboarding dialog. Filed as #543.
+1. **No level-one heading** (`page-has-heading-one`, moderate, best practice). Every diary view except the onboarding dialog. Filed as #543 and fixed there: a visually hidden `<h1>` ("Time use diary") in `<el-dynamic-timeline>`.
 2. **Delete button contrast** (`color-contrast`, serious): red `#d11919` on `#272729`, 2.74:1 against 4.5:1. Reported only while the Activity list is open over the panel. With the panel open and the list closed the same button passes, so this is probably the list's backdrop dimming the button rather than the button's own colours. **Not confirmed.** Check it by looking at the button with the list open and with it closed, then file it if the colours are the button's own.
 
 Nothing else was reported: names, roles, ARIA attribute values, `aria-haspopup="dialog"` on the Activity field, duplicate ids, landmarks and focusable-element rules all pass on these views.

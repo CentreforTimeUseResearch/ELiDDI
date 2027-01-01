@@ -16,7 +16,9 @@ test.describe('No-JS shell: when JavaScript is available', () => {
 
     await expect(page.locator('el-nav-bar')).toBeVisible();
     await expect(page.locator('body')).not.toHaveClass(/\bno-js\b/);
-    await expect(page.getByRole('heading', { name: words.heading })).toHaveCount(0);
+    // the shell's own header is gone (the diary's hidden h1 has the same words, #543)
+    await expect(page.locator('el-dynamic-timeline > header')).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.getByRole('link', { name: words.link })).toHaveCount(0);
     expect(toBackend).toEqual([]);
   });

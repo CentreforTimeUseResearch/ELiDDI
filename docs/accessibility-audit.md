@@ -43,12 +43,12 @@ The same tags and browsers, over the views the first pass did not reach, after #
 
 ### Findings
 
-3. **Activity list category headings skip a level** (`heading-order`, moderate, best practice): the accordion's `<h3>` follows the page's `<h1>` (#543) with no `<h2>`. The markup is the same on desktop, so it applies there too. Filed as #550.
+3. **Activity list category headings skip a level** (`heading-order`, moderate, best practice): the accordion's `<h3>` follows the page's `<h1>` (#543) with no `<h2>`. The markup is the same on desktop, so it applies there too. Filed as #550 and fixed there: the category headings are `<h2>`; axe reports nothing on the open list on desktop or phone, and the title size and heading height are unchanged.
 
 ### Not reached, and why
 
 - **"View stats" and "About this study"** in the menu are items with no handler (`navbar.js` `MENU_ITEMS` gives them no `buttonClass`, and nothing listens on them), so there is no view to audit. On the phone the drawer click did not land on "View stats". They are deliberate placeholders (confirmed by the project owner), so nothing is filed; audit them when they are built. Until then they are focusable controls that do nothing.
-- **The Activity list on desktop** was covered by the first pass, before the level-one heading existed, so it did not show the heading-order report. Re-run it after #550.
+- **The Activity list on desktop** was covered by the first pass, before the level-one heading existed, so it did not show the heading-order report. Re-run after #550: clean.
 
 ## Target size
 

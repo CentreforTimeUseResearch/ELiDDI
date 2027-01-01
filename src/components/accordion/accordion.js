@@ -75,14 +75,15 @@ export class Accordion extends TinyBase {
 
     return `
   <!-- accordion section header -->
-  <h3>
+  <!-- h2: the first heading under the page's h1 (#550); the list is a dialog whose name is a label, not a heading -->
+  <h2>
     <button type="button" aria-expanded="true" class="accordion-trigger" aria-controls="sect${section}_${this[ID]}" id="accordion${section}id_${this[ID]}">
       <span class="accordion-title">
         ${escapeHtml(name)}
         <span class="accordion-icon"></span>
       </span>
     </button>
-  </h3>
+  </h2>
 
   <!-- accordion section body -->
   <div id="sect${section}_${this[ID]}" role="region" aria-labelledby="accordion${section}id_${this[ID]}" class="accordion-panel">

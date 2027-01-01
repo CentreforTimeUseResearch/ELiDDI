@@ -23,6 +23,33 @@ Run over the views below with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa
 
 Nothing else was reported: names, roles, ARIA attribute values, `aria-haspopup="dialog"` on the Activity field, duplicate ids, landmarks and focusable-element rules all pass on these views.
 
+## Second automated pass (axe-core 4.10, 2027-01-01)
+
+The same tags and browsers, over the views the first pass did not reach, after #543 and #546 were merged.
+
+| View                                                     | Desktop     | Phone             |
+| -------------------------------------------------------- | ----------- | ----------------- |
+| Thank-you view after a submitted day (5-day study)       | no findings | no findings       |
+| Keyboard shortcuts dialog                                | no findings | no findings       |
+| Reset ("Clear this day") dialog                          | no findings | no findings       |
+| Menu items "Instructions" and "About this study" clicked | no findings | no findings       |
+| Diary checks panel                                       | no findings | no findings       |
+| "Are you sure?" confirmation                             | no findings | no findings       |
+| Unsaved-changes prompt in the panel                      | no findings | n/a               |
+| Delete confirmation in the panel                         | no findings | n/a               |
+| Details panel open on a new block                        | no findings | no findings       |
+| Activity list open                                       | not run     | 1 (heading order) |
+| Login dialog (server accounts on, backend unreachable)   | no findings | no findings       |
+
+### Findings
+
+3. **Activity list category headings skip a level** (`heading-order`, moderate, best practice): the accordion's `<h3>` follows the page's `<h1>` (#543) with no `<h2>`. The markup is the same on desktop, so it applies there too. Filed as #550.
+
+### Not reached, and why
+
+- **"View stats" and "About this study"** in the menu are items with no handler (`navbar.js` `MENU_ITEMS` gives them no `buttonClass`, and nothing listens on them), so there is no view to audit. On the phone the drawer click did not land on "View stats". They are deliberate placeholders (confirmed by the project owner), so nothing is filed; audit them when they are built. Until then they are focusable controls that do nothing.
+- **The Activity list on desktop** was covered by the first pass, before the level-one heading existed, so it did not show the heading-order report. Re-run it after #550.
+
 ## Target size
 
 The slots are the known exception to WCAG 2.2 AA 2.5.8 Target Size (Minimum): 20px along the time axis at the default zoom, under 24px. It is accepted, with the reasons and the ways round it, in `docs/design/flows/create-entry.md` (Accessibility). axe's `target-size` rule reported nothing on these views; that does not clear the exception, which is a design decision. Any later audit should name it rather than treat it as new.
@@ -33,6 +60,6 @@ These need a person with a screen reader, and stay open under #504:
 
 - A manual pass with NVDA on Windows, and VoiceOver on an iPad or iPhone if possible: create an Entry, edit it, move and resize it by keyboard, change day, complete a day.
 - The Activity picker's announcements while arrowing through Categories and Activities (`aria-activedescendant`, #113, #203).
-- Views the automated run did not reach: the thank-you view after a submitted day, the login dialog (server accounts), the validation panel, the unsaved-changes prompt, the phone with the details panel and the Activity list open, and the no-JS diary.
+- Views no automated run has reached: the no-JS diary (served by the backend), the login dialog's error and signed-in states, the sync notice, the questionnaire dialog, and every state that needs a moving pointer (a block being dragged or resized).
 - Colour contrast of states axe cannot see (hover, focus, the provisional block while dragging).
 - Forced-colours mode, 200% text size and reflow at 320px.

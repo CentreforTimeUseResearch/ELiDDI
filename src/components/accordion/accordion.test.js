@@ -35,6 +35,15 @@ describe('Accordion', () => {
     return el;
   }
 
+  // #550: the category headings are the first under the page's h1, so level 2: a level-3
+  // heading straight after an h1 fails axe's heading-order rule
+  it('has its category headings at level 2, one per Category', () => {
+    const el = createAccordion();
+    const headings = [...el.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+    expect(headings.map((h) => h.tagName)).toEqual(['H2', 'H2']);
+    expect(headings.map((h) => h.textContent.trim())).toEqual(['Personal', 'Work']);
+  });
+
   // regression coverage (#146): names went into attributes and text
   // unescaped, so a quote ended data-activity early and the wrong (or an
   // empty) activity was what got saved

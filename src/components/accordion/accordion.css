@@ -9,7 +9,7 @@ el-accordion {
     background-color: var(--color-canvas);
   }
 
-  .accordion h3 {
+  .accordion h2 {
     margin: 0;
     padding: 0;
   }
@@ -18,7 +18,7 @@ el-accordion {
     border-color: var(--color-primary-focus);
   }
 
-  .accordion:focus-within h3 {
+  .accordion:focus-within h2 {
     background-color: var(--color-canvas-parchment);
   }
 

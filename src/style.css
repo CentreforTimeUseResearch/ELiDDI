@@ -27,6 +27,9 @@
   /* Not part of the DESIGN.md palette: form validation states were an
      explicitly documented gap there, so a dedicated danger color is kept. */
   --color-danger: #d11919;
+  /* the same red lightened for dark surfaces: #d11919 on --color-surface-tile is 2.74:1,
+     under the 4.5:1 text needs (WCAG 1.4.3); this is about 5.4:1 (#546) */
+  --color-danger-on-dark: #ff6b6b;
 
   /* Typography */
   --font-display: 'SF Pro Display', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;

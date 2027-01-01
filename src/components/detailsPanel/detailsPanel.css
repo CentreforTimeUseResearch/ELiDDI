@@ -3,6 +3,10 @@ el-details-panel {
   position: sticky;
   bottom: 0;
   background-color: var(--color-surface-tile);
+  /* everything in the panel sits on the dark tile, so danger text and borders here
+     (Delete, its confirmation, Discard, error messages, also in the fields inside)
+     take the lightened red */
+  --color-danger: var(--color-danger-on-dark);
   height: 8rem;
   text-align: center;
   transition: height 0.3s ease;

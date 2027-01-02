@@ -15,8 +15,11 @@ import { EATING } from '../dialogs/helpers';
  */
 export type General = Record<string, unknown>;
 
-/** Open the diary with `general` merged into the study's config, a fixed clock, and onboarding done. */
-export async function openStudy(page: Page, general: General, clockAt: string) {
+/**
+ * Open the diary with `general` merged into the study's config, a fixed clock, and onboarding
+ * done (`onboard: false` for a study whose questionnaire gate is in the way of onboarding).
+ */
+export async function openStudy(page: Page, general: General, clockAt: string, onboard = true) {
   await page.clock.install({ time: new Date(clockAt) });
   await page.addInitScript((extra) => {
     let held: unknown;
@@ -34,7 +37,9 @@ export async function openStudy(page: Page, general: General, clockAt: string) {
     });
   }, general);
   await page.goto('/');
-  await completeOnboarding(page);
+  if (onboard) {
+    await completeOnboarding(page);
+  }
 }
 
 /** A day that passes the checks that must pass and the advice, so nothing else is asked. */

@@ -997,4 +997,117 @@ describe('DynamicTimelineUI', () => {
       expect(message(el).hidden).toBe(true);
     });
   });
+
+  // #554: under a restriction that limits the days, the date dialog opens by
+  // itself once each time the diary opens, after onboarding
+  describe('the day choice on opening', () => {
+    const realGlobals = globalThis.GLOBALS;
+    const NOW = new Date(2026, 2, 11, 12, 0); // Wednesday 11 March 2026, noon
+
+    function restrict(restriction) {
+      globalThis.GLOBALS = {
+        DATA: {
+          ...realGlobals.DATA,
+          general: { ...realGlobals.DATA.general, day_restriction: restriction },
+        },
+      };
+    }
+
+    // a fresh page load: a new element, which has not offered the day choice yet
+    function opened() {
+      const el = document.createElement('el-dynamic-timeline');
+      el.onboardingDialogActions = { open: vi.fn(), close: vi.fn() };
+      el.dateDialogActions = { open: vi.fn(), close: vi.fn() };
+      el.resetDialogActions = { open: vi.fn(), close: vi.fn() };
+      el.shortcutsDialogActions = { open: vi.fn(), close: vi.fn() };
+      el.stackContainer = document.createElement('div');
+      return el;
+    }
+
+    const panel = () => appStore.getState().uipanel;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(NOW);
+      document.body.innerHTML = '';
+    });
+
+    afterEach(() => {
+      globalThis.GLOBALS = realGlobals;
+      vi.useRealTimers();
+    });
+
+    it.each([
+      ['weekday_weekend', { mode: 'weekday_weekend' }],
+      ['fixed', { mode: 'fixed', fixed_days: ['2026-03-10', '2026-03-14'] }],
+    ])(
+      'opens the date dialog at once for a returning Respondent under %s',
+      (_name, restriction) => {
+        restrict(restriction);
+        appStore.dispatch({ type: DISMISS_ONBOARDING });
+        const el = opened();
+
+        el.onStoreUpdate();
+
+        expect(panel()).toBe('date');
+        expect(el.dateDialogActions.open).toHaveBeenCalled();
+      }
+    );
+
+    it('waits for onboarding, then opens it when onboarding is dismissed', () => {
+      restrict({ mode: 'weekday_weekend' });
+      appStore.dispatch({ type: RESET_ONBOARDING });
+      const el = opened();
+
+      el.onStoreUpdate();
+      expect(panel()).toBeUndefined();
+      expect(el.onboardingDialogActions.open).toHaveBeenCalled();
+
+      appStore.dispatch({ type: DISMISS_ONBOARDING });
+      el.onStoreUpdate();
+      expect(panel()).toBe('date');
+      expect(el.dateDialogActions.open).toHaveBeenCalled();
+    });
+
+    it('does not open it again in the same page load, even after onboarding is shown and dismissed again', () => {
+      restrict({ mode: 'weekday_weekend' });
+      appStore.dispatch({ type: DISMISS_ONBOARDING });
+      const el = opened();
+      el.onStoreUpdate();
+      appStore.dispatch({ type: HIDE_PANEL });
+      el.onStoreUpdate();
+      expect(panel()).toBeUndefined();
+
+      appStore.dispatch({ type: RESET_ONBOARDING });
+      el.onStoreUpdate();
+      appStore.dispatch({ type: DISMISS_ONBOARDING });
+      el.onStoreUpdate();
+
+      expect(panel()).toBeUndefined();
+    });
+
+    it('opens it again on the next page load', () => {
+      restrict({ mode: 'weekday_weekend' });
+      appStore.dispatch({ type: DISMISS_ONBOARDING });
+      opened().onStoreUpdate();
+      appStore.dispatch({ type: HIDE_PANEL });
+
+      opened().onStoreUpdate();
+
+      expect(panel()).toBe('date');
+    });
+
+    it.each([
+      ['any', { mode: 'any' }],
+      ['no restriction', undefined],
+    ])('does not open it under %s', (_name, restriction) => {
+      restrict(restriction);
+      appStore.dispatch({ type: DISMISS_ONBOARDING });
+      const el = opened();
+
+      el.onStoreUpdate();
+
+      expect(panel()).toBeUndefined();
+    });
+  });
 });

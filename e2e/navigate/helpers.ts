@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { dismissDayChoice } from '../fixtures';
 
 export {
   EVENING,
@@ -80,6 +81,7 @@ export async function seedDiaries(
     [diaries, currentDate] as const
   );
   await page.reload();
+  await dismissDayChoice(page);
 }
 
 /** A horizontal swipe with one finger along `y`, in steps: a touch on the phone layout. */

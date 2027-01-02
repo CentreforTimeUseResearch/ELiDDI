@@ -223,6 +223,14 @@ describe('DatePicker under a day restriction', () => {
       expect(el.querySelector('[aria-current="date"]').dataset.day).toBe(key(10));
     });
 
+    it('says what to do above the list of days (#554)', () => {
+      const el = mount();
+
+      const intro = el.querySelector('.day-choice-intro');
+      expect(intro.textContent).toBe('Choose the day you are filling in');
+      expect(intro.nextElementSibling?.classList.contains('day-choices')).toBe(true);
+    });
+
     it('switches to a day when it is chosen', () => {
       const el = mount();
 
@@ -350,6 +358,7 @@ describe('DatePicker under a day restriction', () => {
       const el = mount();
 
       expect(el.querySelector('[data-date-picker]').max).toBe('2026-03-12');
+      expect(el.querySelector('.day-choice-intro')).toBeNull();
     });
   });
 });

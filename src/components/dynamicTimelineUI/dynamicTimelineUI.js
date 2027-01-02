@@ -17,6 +17,7 @@ import {
   DISMISS_ONBOARDING,
   HIDE_PANEL,
   SET_DESKTOP_LAYOUT,
+  SHOW_PANEL,
 } from '../../store/actionTypes';
 import { watchDesktopBreakpoint } from '../../utils/breakpoint';
 import { keepOnReachableDay, restrictionOutcome } from '../../utils/navigation';
@@ -32,7 +33,8 @@ import {
 import { escapeHtml } from '../../utils/html';
 import { isDiaryViewOnly } from '../../utils/viewOnly';
 import { announce } from '../../utils/announce';
-import { accounts as serverAccounts, questionnaire } from '../../config/appConfig';
+import { accounts as serverAccounts, dayRestriction, questionnaire } from '../../config/appConfig';
+import { shouldOfferDayChoice } from '../../utils/permittedDays';
 import '../questionnaireGate/questionnaireGate';
 import '../../questionnaire/appGate';
 import { appGateStatus, BLOCKS_DIARY as GATE_BLOCKS } from '../../questionnaire/gate';
@@ -60,6 +62,7 @@ export class DynamicTimelineUI extends TinyBase {
   // just now) - and which days were started when it last looked
   lastRestrictionMessage = ''; // what the page last said about there being no day to fill in
   warnedOnOpen = false;
+  dayChoiceOffered = false; // the date dialog has been opened for this open of the diary (#554)
   deadlineNotices = new Map();
   startedDays = new Set();
   deadlineDismissed = false;
@@ -115,13 +118,13 @@ export class DynamicTimelineUI extends TinyBase {
   }
 
   onStoreUpdate() {
-    const { onboarding, uipanel, isDesktopLayout } = this.store.getState();
     const questionnaireBlocking = this.isQuestionnaireBlocking();
     const loginRequired = this.isLoginRequired() || questionnaireBlocking;
     // "when the diary opens": the first time it can be seen, which with server
     // accounts is when the Respondent's own diary has arrived after login
     if (loginRequired) {
       this.warnedOnOpen = false;
+      this.dayChoiceOffered = false;
       this.deadlineNotices.clear();
       this.startedDays.clear();
     } else if (!this.warnedOnOpen) {
@@ -130,6 +133,8 @@ export class DynamicTimelineUI extends TinyBase {
     } else {
       this.noteNewlyStartedDays();
     }
+    this.offerDayChoice(loginRequired);
+    const { onboarding, uipanel, isDesktopLayout } = this.store.getState();
     this.toggleAttribute('data-login-required', loginRequired);
     // after a submitted day the thank-you view stands in for the timelines (see thankYou.js)
     this.toggleAttribute('data-thank-you', uipanel === THANK_YOU_PANEL);
@@ -182,6 +187,21 @@ export class DynamicTimelineUI extends TinyBase {
     this.syncDeadlineNotice();
     this.syncDeadlineLine();
     this.syncRestrictionMessage();
+  }
+
+  // Under a day restriction that limits the days, the date dialog opens by
+  // itself once each time the diary opens, after login, the questionnaire gate
+  // and onboarding, so the Respondent sees which days they may fill in before
+  // they start (#554; docs/design/flows/navigate.md). Closing it does not bring
+  // it back; only the next open does
+  offerDayChoice(loginRequired) {
+    if (loginRequired || this.dayChoiceOffered || this.store.getState().onboarding) {
+      return;
+    }
+    this.dayChoiceOffered = true;
+    if (shouldOfferDayChoice(dayRestriction())) {
+      this.store.dispatch({ type: SHOW_PANEL, payload: 'date' });
+    }
   }
 
   onClick(event) {

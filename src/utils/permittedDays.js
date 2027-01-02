@@ -250,3 +250,13 @@ export function isDayPermitted(restriction, diaries, now, dayBoundaryMins, dateK
   }
   return days.some((day) => day.dateKey === dateKey && day.state !== DAY_STATE.UPCOMING);
 }
+
+// Should the date dialog open by itself when the diary opens, so the
+// Respondent sees which days they may fill in before they start (#554)? Yes
+// under a restriction that limits the days (fixed, weekday_weekend), for new
+// and returning Respondents alike; no under 'any' or none, where there is
+// nothing to choose between. The one place to change if testers find the
+// dialog too much for returning Respondents (docs/design/flows/navigate.md)
+export function shouldOfferDayChoice(restriction) {
+  return restriction?.mode === 'fixed' || restriction?.mode === 'weekday_weekend';
+}

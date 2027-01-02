@@ -11,6 +11,7 @@ import {
   isDayDiscarded,
   isDayExpired,
   isDayPermitted,
+  shouldOfferDayChoice,
 } from './permittedDays';
 
 const BOUNDARY = 240; // 04:00
@@ -605,5 +606,21 @@ describe('getRestrictionOutcome', () => {
       });
       expect(outcome(fixed, complete(10), at(14, 4, 0))).toBeNull();
     });
+  });
+});
+
+describe('shouldOfferDayChoice', () => {
+  it('is yes for a fixed study and a weekday_weekend study', () => {
+    expect(shouldOfferDayChoice({ mode: 'fixed', fixed_days: ['2026-03-10', '2026-03-12'] })).toBe(
+      true
+    );
+    expect(shouldOfferDayChoice({ mode: 'weekday_weekend' })).toBe(true);
+  });
+
+  it('is no under mode any, with no restriction, and for anything unknown', () => {
+    expect(shouldOfferDayChoice({ mode: 'any' })).toBe(false);
+    expect(shouldOfferDayChoice(null)).toBe(false);
+    expect(shouldOfferDayChoice(undefined)).toBe(false);
+    expect(shouldOfferDayChoice({ mode: 'something_new' })).toBe(false);
   });
 });

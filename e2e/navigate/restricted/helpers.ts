@@ -17,6 +17,10 @@ export {
 // The third dev server in playwright.config.ts serves it on this address.
 export const RESTRICTED_URL = 'http://localhost:5197';
 
+// A study with two fixed days, the 16th and the 18th of June 2026, on a fourth dev server (port 5196).
+// With the clock on WEDNESDAY the 16th is open and the 18th has not arrived.
+export const FIXED_URL = 'http://localhost:5196';
+
 // Wednesday 17 June 2026, noon: the window is Monday 15th, Tuesday 16th and today.
 export const WEDNESDAY = '2026-06-17T12:00:00';
 

@@ -174,6 +174,8 @@ Starting state unless noted: `diaryPage` fixture with `clockAt: EVENING` (2026-0
 
 - expect: covered by the scenarios above running on the default server.
 
+**Fixed study, the day dialog on opening (#556, follow-up to #554; `day-choice-fixed.spec.ts`, 4 specs):** a fourth dev server on port 5196 (`playwright.config.ts`: vite run directly with a `fixed` study in `ACTIONS_ENV`, the 16th and 18th of June 2026, because `dev:local` has no option for fixed days). With the clock on Wednesday 17 June the dialog follows onboarding, says "Choose the day you are filling in", lists the 16th as a button and the 18th as text ("not open yet, opens on Thursday 18 June"), opens for a returning Respondent, a day is chosen with its button, and Escape leaves the day showing. Mutation check: a `shouldOfferDayChoice` that leaves out `fixed` fails all four.
+
 ### 8. Not planned for e2e
 
 - `fixed` mode and the cut-off date: more dev servers for little extra; the pure rules are unit-tested (`permittedDays`, `restrictionMessage`).

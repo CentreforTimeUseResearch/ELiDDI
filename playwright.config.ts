@@ -15,6 +15,15 @@ const RESTRICTED_PORT = 5197;
 // restriction"), for e2e/navigate/restricted/. `dev:local` takes the restriction as
 // an option; the port goes to vite after the lone `--`.
 export const RESTRICTED_URL = `http://localhost:${RESTRICTED_PORT}`;
+// A fourth copy: a study with two fixed days (16 and 18 June 2026), for the day
+// dialog that opens by itself (#554). `dev:local` has no option for fixed days,
+// so this one runs vite itself with the config handed over as ACTIONS_ENV, like
+// the no-JS copy. With the clock on Wednesday 17 June the 16th is open and the
+// 18th has not arrived.
+const FIXED_PORT = 5196;
+export const FIXED_URL = `http://localhost:${FIXED_PORT}`;
+const fixedStudy = JSON.parse(readFileSync('config/config.json', 'utf8'));
+fixedStudy.general.day_restriction = { mode: 'fixed', fixed_days: ['2026-06-16', '2026-06-18'] };
 export const BACKEND_URL = 'http://localhost:5000';
 const studyWithBackend = JSON.parse(readFileSync('config/config.json', 'utf8'));
 studyWithBackend.general.backend_url = BACKEND_URL;
@@ -59,6 +68,13 @@ export default defineConfig({
     {
       command: `node scripts/dev-local.js --day-restriction weekday_weekend -- --port ${RESTRICTED_PORT} --strictPort`,
       url: RESTRICTED_URL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: `node node_modules/vite/bin/vite.js --port ${FIXED_PORT} --strictPort`,
+      url: FIXED_URL,
+      env: { ACTIONS_ENV: JSON.stringify(fixedStudy) },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

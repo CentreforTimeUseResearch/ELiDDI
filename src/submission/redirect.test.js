@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { chooseDestination, diaryAddress } from './redirect';
+import { questionnaireLink } from '../questionnaire/gate';
 import { DIARY_STATUS } from '../store/diaryStatus';
 
 const location = { origin: 'https://study.example.org', pathname: '/diary/' };
@@ -79,7 +80,7 @@ describe('chooseDestination', () => {
       expect(choose(general, { token: 'tok en' })).toEqual({
         kind: 'redirect',
         url:
-          'https://q.example.org/app/#token=tok%20en' +
+          'https://q.example.org/app/#token=tok%20en&form=after_day' +
           `&return=${encodeURIComponent(ADDRESS)}&done=2&of=5`,
       });
     });
@@ -89,6 +90,11 @@ describe('chooseDestination', () => {
       const beforeFragment = url.slice(0, url.indexOf('#'));
       expect(beforeFragment).toBe('https://q.example.org/app/');
       expect(beforeFragment).not.toContain('?');
+    });
+
+    it('names the post-day form, which the before-diary gate link never does', () => {
+      expect(choose(general, { token: 'a' }).url).toContain('&form=after_day&');
+      expect(questionnaireLink('https://q.example.org/app/', 'a')).not.toContain('form');
     });
 
     it('does not go to primary_redirect_url', () => {

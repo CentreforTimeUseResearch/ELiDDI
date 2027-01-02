@@ -19,6 +19,7 @@ A Respondent logs in, or the page is reloaded with a login still valid. The diar
 
 - The dialog cannot be dismissed (no close button, Escape does nothing), like the login dialog, and the nav bar, timelines and onboarding are hidden behind it: on a shared device what is behind it would be someone else's diary.
 - **Start** and **Continue** open the questionnaire in the **same tab** at `<questionnaire url>#token=<login token>`. The token is in the URL fragment only, so it is never sent to the questionnaire's host, and it is not in the page's markup. The questionnaire removes it from the address bar itself.
+- The gate's link names no form, so it is always the main (before-diary) questionnaire. A post-day questionnaire is a separate record (`form=after_day`, see [submit-redirect](submit-redirect.md)); `GET /progress` does not read it, so it never blocks the gate.
 - When the Respondent comes back from the questionnaire the diary checks again (the page loads afresh), so a submitted questionnaire lets them straight in.
 - Visiting the page again while `in progress` or `not started` shows the dialog again; the check repeats at each login and each reload.
 - Log out works in every state and goes through the normal logout (sending anything unsent first).

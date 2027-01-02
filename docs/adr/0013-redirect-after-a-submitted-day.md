@@ -48,7 +48,7 @@ For `url` the diary adds one query parameter, `return`, the diary's own address 
 
 For `questionnaire` the diary goes to `<questionnaire url>#token=<login token>`, the same link, built by the same code, as the gate ([0012](0012-questionnaire-is-a-separate-app-sharing-the-backend.md), Decision 3): in the fragment, so no server sees it, and the questionnaire removes it from the address bar. The token is therefore sent to exactly two places: `backend_url` and `general.questionnaire.url`.
 
-Three more values ride in the same fragment, all optional and ignorable: `return` (the diary address), `done` and `of`. They let a post-day questionnaire know which day it is and where to send the Respondent back. A questionnaire that ignores them behaves as at the gate.
+The fragment also names the post-day questionnaire, `form=after_day`, and three more values ride in it, all optional and ignorable: `return` (the diary address), `done` and `of`. They let a post-day questionnaire know which day it is and where to send the Respondent back. A questionnaire that ignores them behaves as at the gate.
 
 The setting needs `general.questionnaire.url`, which already needs `server_accounts` and `backend_url`; the schema rejects it otherwise. If the login has ended when the redirect would happen, the diary shows the thank-you view rather than leaving with nothing.
 
@@ -56,9 +56,9 @@ The setting needs `general.questionnaire.url`, which already needs `server_accou
 
 - No study changes until it sets one of the new keys. The two new keys are optional and have no effect together with the existing ones, except the schema rule on `diary_days` with a day restriction.
 - The repository's own `config.json` now says `"redirect_after_day": "thank_you_page"` with an empty `primary_redirect_url` (#548), so the sample study shows the built-in view. It used to point at `pages/thank-you.html`, a page that never existed, which the e2e suite stubbed. A study that predates the setting, with a `primary_redirect_url` and no `redirect_after_day`, still goes to that address as before.
-- **Open dependency (questionnaire app and backend):** when a Respondent returns from a post-day visit the page loads afresh and the gate checks `GET /progress`. A Respondent whose questionnaire state is `submitted` passes straight in; one still `in progress` would be blocked at the gate. A study that uses a post-day questionnaire must therefore keep the before-diary state `submitted` and record post-day answers separately. That is for the questionnaire repository and the backend to settle; this ADR only fixes what the diary sends.
+- **Post-day questionnaire (resolved):** the backend keeps one questionnaire record per Respondent, study and form (ELiDDI_backend#57, optional `?form=`), and `GET /progress` reads only the main one. The redirect sends `form=after_day`; the questionnaire app passes it on every call (ELiDDI_questionnaire#9). A post-day record, in whatever state, therefore never blocks the gate on return. What the post-day questionnaire asks is study content and is not decided here.
 - The backend's registration status treats a Respondent as `submitted` after any one complete day, and stays that way: its status call carries only the `experimentID`, so it cannot read the study's `diary_days`. It already returns `submittedDays`, and the registration system, which decides what "finished" means ([0011](0011-registration-hands-login-codes-to-the-backend.md)), compares that with the study's `diary_days`. The backend's API notes say so (ELiDDI_backend#55).
-- A second questionnaire, or one per day with its own state, remains **not decided here**, as in 0012.
+- One post-day record per Respondent is what `form=after_day` gives; one per day, each with its own state, remains **not decided here**.
 
 ## Work
 

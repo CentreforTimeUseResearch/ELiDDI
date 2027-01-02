@@ -1,6 +1,10 @@
 import { questionnaireLink } from '../questionnaire/gate';
 import { daysShown } from '../utils/completedDays';
 
+// The name of the questionnaire record a post-day visit reads and writes. The backend keeps it
+// apart from the before-diary questionnaire, which the gate opens with no form (ADR 0013).
+export const AFTER_DAY_FORM = 'after_day';
+
 // Where the Respondent goes after a day is submitted (#528, ADR 0013, and the flow in
 // docs/design/flows/submit-redirect.md). A pure choice: the caller does the navigating
 // and the showing.
@@ -58,6 +62,7 @@ export function chooseDestination({ general, token, diaries, total, location }) 
       }
       // everything after the token is in the fragment too, so none of it reaches the host
       const extras = [
+        ['form', AFTER_DAY_FORM],
         ['return', address],
         ['done', daysShown(diaries, total)],
         ['of', total],

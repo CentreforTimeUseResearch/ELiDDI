@@ -49,14 +49,15 @@ What the Respondent sees there, and how they come back, is up to that app.
 
 Needs `general.questionnaire.url`, and therefore server accounts and a backend URL ([ADR 0012](../../adr/0012-questionnaire-is-a-separate-app-sharing-the-backend.md)). The browser goes, in the same tab, to the same address the [questionnaire gate](questionnaire-gate.md) uses, built the same way (`questionnaireLink`):
 
-`<questionnaire url>#token=<login token>&return=<diary address>&done=<days shown>&of=<diary_days>`
+`<questionnaire url>#token=<login token>&form=after_day&return=<diary address>&done=<days shown>&of=<diary_days>`
 
 - Everything is in the **fragment**, so none of it reaches the questionnaire's host and it is not in the page's markup; the questionnaire reads and removes it, as for the gate.
 - The token is sent here and to `backend_url` only. It is the login token the Respondent already holds, handed over exactly as in the gate.
+- `form=after_day` names the **post-day questionnaire**: the questionnaire app sends it to the backend as `?form=after_day`, and the backend keeps that record apart from the before-diary one (ELiDDI_backend#57, ELiDDI_questionnaire#9). The gate's link has no `form`, so it is still the main questionnaire.
 - `return`, `done` and `of` are extra and optional: an app that does not read them is unaffected, and the questionnaire must ignore a parameter it does not know. They let a post-day questionnaire tell which day this is and where to send the Respondent back.
 - If the login has ended (no token in the tab), the diary shows the thank-you view instead of leaving with nothing.
 
-When the Respondent comes back, the page loads afresh, so the [questionnaire gate](questionnaire-gate.md) checks their progress as at any login. A study that uses a post-day questionnaire must make sure that check lets a Respondent through (questionnaire state `submitted`); that is the questionnaire app's and backend's side and is recorded as an open dependency in the ADR.
+When the Respondent comes back, the page loads afresh, so the [questionnaire gate](questionnaire-gate.md) checks their progress as at any login. That check (`GET /progress`) reads the before-diary questionnaire only, so a post-day record, whatever its state, never blocks the gate.
 
 ## With a day restriction
 
@@ -80,7 +81,7 @@ Not applicable to the settings above: the no-JS diary is served by the backend (
 - [ ] Back to the diary shows the diary again without a reload, at the submitted day.
 - [ ] Reloading shows the diary, not the thank-you view.
 - [ ] `url`: the browser goes to `primary_redirect_url` with `return=<diary address, encoded>`, no token anywhere, and an existing query string is kept.
-- [ ] `questionnaire`: the browser goes to `<questionnaire url>#token=…` with the token in the fragment only, never in the query; with the login ended the thank-you view is shown.
+- [ ] `questionnaire`: the browser goes to `<questionnaire url>#token=…` with the token (and `form=after_day`) in the fragment only, never in the query; with the login ended the thank-you view is shown.
 - [ ] A failed submission never redirects and never shows the thank-you view.
 - [ ] `fixed` and `weekday_weekend` studies with `diary_days` other than 2 are rejected by the schema.
 - [ ] The thank-you view's status is announced, its focus handling and keyboard operation are as above.
